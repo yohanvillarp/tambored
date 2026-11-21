@@ -43,11 +43,6 @@
     },
     "repositories": [
         {
-            "name": "local_packages",
-            "type": "path",
-            "url": "./packages/*"
-        },
-        {
             "name": "packages",
             "type": "path",
             "url": "./packages/*"

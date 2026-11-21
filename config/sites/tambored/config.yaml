@@ -14,7 +14,7 @@ languages:
     enabled: true
     languageId: 0
     base: /
-    locale: es-PE
+    locale: es_PE.UTF-8
     navigationTitle: Español
     flag: pe
 
