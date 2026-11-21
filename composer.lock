@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9cf561b4735849f57efe003432265c05",
+    "content-hash": "04296afe2dcce9a7d598f9c753ec9f3d",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -5773,6 +5773,36 @@
             "published-time": "2026-11-04T11:28:41+00:00"
         },
         {
+            "name": "tambored/sitepackage",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "./packages/tambored_sitepackage",
+                "reference": "374378999815598425da7a2f9fb0663a8a501b42"
+            },
+            "require": {
+                "typo3/cms-core": "^14.3"
+            },
+            "type": "typo3-cms-extension",
+            "extra": {
+                "typo3/cms": {
+                    "extension-key": "tambored_sitepackage"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "TamboRed\\Sitepackage\\": "Classes/"
+                }
+            },
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "description": "Site Package for the TamboRed institutional platform",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
             "name": "typo3/class-alias-loader",
             "version": "v2.0.1",
             "source": {
@@ -7953,7 +7983,9 @@
     "packages-dev": [],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "tambored/sitepackage": 20
+    },
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {},

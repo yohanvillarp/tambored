@@ -1,0 +1,21 @@
+base: 'http://tambored.ddev.site/portal-ambiental/'
+
+websiteTitle: 'TamboRed Ambiental'
+
+rootPageId: 13
+
+dependencies:
+  - tambored/sitepackage
+
+languages:
+  -
+    title: Español
+    enabled: true
+    languageId: 0
+    base: /
+    locale: es-PE
+    navigationTitle: Español
+    flag: pe
+
+errorHandling: {}
+routes: {}

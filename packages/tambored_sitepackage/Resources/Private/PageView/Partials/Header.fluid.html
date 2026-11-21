@@ -1,9 +1,9 @@
 <header class="site-header">
     <div class="container">
-        <a class="brand" href="/">
+        <f:link.page pageUid="{site.rootPageId}" class="brand">
             <span class="brand-mark">T</span>
-            <span>TamboRed</span>
-        </a>
+            <span>{site.configuration.websiteTitle}</span>
+        </f:link.page>
         
 <nav class="site-nav" aria-label="Navegación principal">
     <f:link.page pageUid="{site.rootPageId}">

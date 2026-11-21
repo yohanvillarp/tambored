@@ -1,0 +1,11 @@
+
+# tipo(ámbito): descripción en español
+#
+# Tipos: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert
+# El ámbito es opcional. La descripción empieza en minúscula y no lleva punto final.
+#
+# feat(multisitio): incorpora el portal ambiental
+# fix(typo3): corrige la configuración del sitio
+# refactor(fluid): extrae componentes reutilizables
+# docs: actualiza la documentación técnica
+# chore(git): configura Husky y Commitlint

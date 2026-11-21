@@ -1,29 +1,17 @@
-<f:render partial="Header" arguments="{_all}" />
+<f:layout name="Page" />
 
+<f:section name="Main">
 <main>
-    <section class="hero">
+    <section class="page-header">
         <div class="container">
-            <span class="eyebrow">
-                PROTOTIPO INSTITUCIONAL
-            </span>
-
-            <h1>Una ciudad,<br>
-                información conectada.
-            </h1>
-
-            <p>
-                Un espacio para organizar programas,
-                actividades e información pública
-                de manera clara y accesible.
-            </p>
+            <h1>{page.pageRecord.title}</h1>
         </div>
     </section>
 
-    <section class="content container">
+    <section class="content content--interior container">
         <f:render.contentArea
             contentArea="{content.main}"
         />
     </section>
 </main>
-
-<f:render partial="Footer" arguments="{_all}" />
+</f:section>

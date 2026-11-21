@@ -85,6 +85,22 @@ body {
     padding-bottom: 64px;
 }
 
+.page-header {
+    padding-top: 48px;
+}
+
+.page-header h1 {
+    margin: 0;
+    color: #163a45;
+    font-size: clamp(28px, 4vw, 42px);
+    letter-spacing: -1px;
+    line-height: 1.15;
+}
+
+.content--interior {
+    padding-top: 32px;
+}
+
 .site-footer {
     background: #102d37;
     color: white;

@@ -1,0 +1,22 @@
+
+base: 'http://tambored.ddev.site/'
+
+websiteTitle: 'TamboRed'
+
+rootPageId: 9
+
+dependencies:
+  - tambored/sitepackage
+
+languages:
+  -
+    title: Español
+    enabled: true
+    languageId: 0
+    base: /
+    locale: es-PE
+    navigationTitle: Español
+    flag: pe
+
+errorHandling: {}
+routes: {}

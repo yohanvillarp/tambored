@@ -1,9 +1,28 @@
-
 mod {
     web_layout {
         BackendLayouts {
             default {
-                title = TamboRed - Estándar
+                title = TamboRed - Interior
+                config {
+                    backend_layout {
+                        colCount = 1
+                        rowCount = 1
+                        rows {
+                            1 {
+                                columns {
+                                    1 {
+                                        name = Contenido principal
+                                        colPos = 0
+                                        identifier = main
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Home {
+                title = TamboRed - Portada
                 config {
                     backend_layout {
                         colCount = 1

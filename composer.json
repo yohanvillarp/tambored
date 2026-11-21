@@ -14,6 +14,7 @@
         "sort-packages": true
     },
     "require": {
+        "tambored/sitepackage": "@dev",
         "typo3/cms-backend": "^14.3",
         "typo3/cms-belog": "^14.3",
         "typo3/cms-beuser": "^14.3",
@@ -40,10 +41,16 @@
         "typo3/cms-webhooks": "^14.3",
         "typo3/theme-camino": "^14.3"
     },
-    "repositories": {
-        "packages": {
+    "repositories": [
+        {
+            "name": "local_packages",
+            "type": "path",
+            "url": "./packages/*"
+        },
+        {
+            "name": "packages",
             "type": "path",
             "url": "./packages/*"
         }
-    }
+    ]
 }

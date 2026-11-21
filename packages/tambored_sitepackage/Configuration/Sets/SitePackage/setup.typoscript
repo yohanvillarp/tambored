@@ -14,6 +14,8 @@ dataProcessing {
     20 = menu
     20 {
         as = mainMenu
+        special = directory
+        special.value.data = site:rootPageId
         levels = 1
         titleField = nav_title // title
     }
