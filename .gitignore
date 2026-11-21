@@ -1,0 +1,28 @@
+.DS_Store
+.idea
+nbproject
+/var/*
+!/var/labels
+/vendor
+/public/*
+!/public/.htaccess
+
+/vendor/
+/var/
+/public/fileadmin/
+/public/typo3temp/
+/public/_assets/
+/public/index.php
+/public/typo3/
+
+# Configuración privada
+/config/system/settings.php
+/config/system/additional.php
+/config/system/credentials.php
+.env
+.env.*
+!.env.example
+auth.json
+
+# Dependencias frontend
+/node_modules/
