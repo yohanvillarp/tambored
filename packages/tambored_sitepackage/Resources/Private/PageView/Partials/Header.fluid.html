@@ -1,0 +1,22 @@
+<header class="site-header">
+    <div class="container">
+        <a class="brand" href="/">
+            <span class="brand-mark">T</span>
+            <span>TamboRed</span>
+        </a>
+        
+<nav class="site-nav" aria-label="Navegación principal">
+    <f:link.page pageUid="{site.rootPageId}">
+        Inicio
+    </f:link.page>
+
+    <f:for each="{mainMenu}" as="item">
+        <a href="{item.link}"
+           title="{item.title}">
+            {item.title}
+        </a>
+    </f:for>
+</nav>
+
+    </div>
+</header>

@@ -1,0 +1,32 @@
+
+page = PAGE
+page {
+    10 = PAGEVIEW
+    10 {
+        paths {
+            100 = EXT:tambored_sitepackage/Resources/Private/PageView/
+        }
+
+        
+dataProcessing {
+    10 = page-content
+
+    20 = menu
+    20 {
+        as = mainMenu
+        levels = 1
+        titleField = nav_title // title
+    }
+}
+
+    }
+
+    includeCSS {
+        tambored = EXT:tambored_sitepackage/Resources/Public/Css/main.css
+    }
+
+    meta {
+        viewport = width=device-width, initial-scale=1
+        description = Plataforma institucional TamboRed
+    }
+}

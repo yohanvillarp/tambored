@@ -1,0 +1,139 @@
+
+:root {
+    font-family: Inter, system-ui, sans-serif;
+    color: #172b3a;
+    background: #f8fafc;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+}
+
+.container {
+    width: min(1120px, 90%);
+    margin-inline: auto;
+}
+
+.site-header {
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 20px 0;
+}
+
+.site-header .container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #163a45;
+    font-size: 22px;
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.brand-mark {
+    background: #137b68;
+    color: white;
+    padding: 8px 13px;
+    border-radius: 9px;
+}
+
+.header-label {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.hero {
+    background: linear-gradient(135deg, #123a45, #146b60);
+    color: #ffffff;
+    padding: 110px 0;
+}
+
+.eyebrow {
+    font-size: 12px;
+    letter-spacing: 2px;
+    font-weight: 700;
+}
+
+.hero h1 {
+    font-size: clamp(38px, 5vw, 68px);
+    letter-spacing: -2px;
+    line-height: 1.1;
+    margin: 24px 0;
+}
+
+.hero p {
+    max-width: 620px;
+    font-size: 18px;
+    line-height: 1.7;
+    color: #d5ece7;
+}
+
+.content {
+    min-height: 200px;
+    padding-top: 64px;
+    padding-bottom: 64px;
+}
+
+.site-footer {
+    background: #102d37;
+    color: white;
+    padding: 35px 0;
+}
+
+.site-footer p {
+    color: #b9cbd0;
+    font-size: 13px;
+}
+
+@media (max-width: 640px) {
+    .header-label {
+        display: none;
+    }
+
+    .hero {
+        padding: 75px 0;
+    }
+}
+
+
+.site-nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 24px;
+}
+
+.site-nav a {
+    color: #334155;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: color 0.2s ease;
+}
+
+.site-nav a:hover,
+.site-nav a:focus-visible {
+    color: #137b68;
+}
+
+@media (max-width: 768px) {
+    .site-header .container {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .site-nav {
+        gap: 14px;
+    }
+}
