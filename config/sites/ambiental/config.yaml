@@ -1,4 +1,4 @@
-base: 'http://tambored.ddev.site/portal-ambiental/'
+base: 'https://tambored.ddev.site/portal-ambiental/'
 
 websiteTitle: 'TamboRed Ambiental'
 

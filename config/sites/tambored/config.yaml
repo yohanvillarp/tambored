@@ -1,5 +1,5 @@
 
-base: 'http://tambored.ddev.site/'
+base: 'https://tambored.ddev.site/'
 
 websiteTitle: 'TamboRed'
 
