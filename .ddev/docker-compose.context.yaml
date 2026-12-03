@@ -1,0 +1,6 @@
+# Contexto de aplicación para web y CLI.
+# https://docs.typo3.org/m/typo3/tutorial-getting-started/14.3/en-us/Installation/ApplicationContext.html
+services:
+  web:
+    environment:
+      - TYPO3_CONTEXT=Development/Local
