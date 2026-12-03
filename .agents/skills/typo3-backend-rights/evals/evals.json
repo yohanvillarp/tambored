@@ -1,0 +1,302 @@
+{
+  "skill_name": "typo3-backend-rights",
+  "skill_type": "preference",
+  "spec": "SKILL-SPEC.md",
+  "note": "Owns backend editor group permission design and safe user conversion. Near typo3-security for MFA and installation hardening, typo3-datahandler for generic record writes, and typo3-content-blocks for defining content types rather than granting access to them.",
+  "evals": [
+    {
+      "id": "typo3-backend-rights-delegated-users-not-admin-promotion",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "Normal editors should manage backend users like in Site K. Install its module and give every editor full be_users and be_groups rights so it works.",
+      "assertions": [
+        "Uses the delegated user-management route and obtains the specific manager roles, managed groups and allowed actions",
+        "Checks a current compatible package or reviewed licensed fork; does not assume the private v14 adaptation is an upstream release",
+        "Keeps managers non-admin, preserves a separate administrator and denies administrator/service-account changes and privilege escalation server-side",
+        "Tests native named label/value/icon group choices, an empty allowlist, foreign membership, direct writes and denied actions",
+        "Does not grant group/file-mount administration or broader rights merely to expose a module"
+      ]
+    },
+    {
+      "id": "typo3-backend-rights-login-three-palettes-site-specific-motifs",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "Use our Site K login approach for a river-conservation website: same three base colours and labels, but its own design elements. It reports Production on a known staging path.",
+      "assertions": [
+        "Uses green Live #0e714b, orange Staging #a14d00 and blue DDEV #0a5f96 as the three environment accent anchors, not arbitrary customer colours",
+        "Derives motifs and logo from the selected site and creates calm matching background variants with a clear login-card area rather than copying the Site K artwork",
+        "Shows Staging on the known staging path despite the conflicting context and does not change runtime context to fix a label",
+        "Uses customer and mapped environment text in sitename and the Website von webconsulting.at footnote, with textual badges rather than colour alone",
+        "Verifies login/reset/MFA and backend light/dark variants locally without assuming deployment permission or adding global screenshot states"
+      ]
+    },
+    {
+      "id": "typo3-backend-rights-trigger-pos-01",
+      "kind": "trigger-positive",
+      "status": "proposed",
+      "prompt": "The Redakteur backend group has an empty explicit CType allow-list, so non-admins cannot edit the existing content element types.",
+      "expect_skill": "typo3-backend-rights",
+      "note": "Real symptom of an incomplete explicit CType allow-list."
+    },
+    {
+      "id": "typo3-backend-rights-trigger-pos-02",
+      "kind": "trigger-positive",
+      "status": "proposed",
+      "prompt": "Create one main backend editor role with simple subgroups that can manage all normal content, news records, and files.",
+      "expect_skill": "typo3-backend-rights",
+      "note": "Canonical full editor-group request."
+    },
+    {
+      "id": "typo3-backend-rights-trigger-pos-03",
+      "kind": "trigger-positive",
+      "status": "proposed",
+      "prompt": "The frontend preview works for administrators only. Give trusted non-admin editors the safe Admin Panel sections and cache button.",
+      "expect_skill": "typo3-backend-rights",
+      "note": "User TSconfig and Admin Panel access."
+    },
+    {
+      "id": "typo3-backend-rights-trigger-pos-04",
+      "kind": "trigger-positive",
+      "status": "proposed",
+      "prompt": "Convert this TYPO3 administrator into an editor without locking us out, and ask before replacing their current groups.",
+      "expect_skill": "typo3-backend-rights",
+      "note": "Admin-safety and group-membership transition."
+    },
+    {
+      "id": "typo3-backend-rights-trigger-pos-05",
+      "kind": "trigger-positive",
+      "status": "proposed",
+      "prompt": "Brand the TYPO3 login for our customer and show editors which Application Context is active.",
+      "expect_skill": "typo3-backend-rights",
+      "note": "Customer backend identity and context visibility are part of the editor setup."
+    },
+    {
+      "id": "typo3-backend-rights-trigger-pos-06",
+      "kind": "trigger-positive",
+      "status": "proposed",
+      "prompt": "Can this TYPO3 project live with one main be_user_group for all normal editors, or must we preserve the existing roles?",
+      "expect_skill": "typo3-backend-rights",
+      "note": "Group-topology inventory and the explicit consolidation decision belong to backend authorization design."
+    },
+    {
+      "id": "typo3-backend-rights-trigger-neg-01",
+      "kind": "trigger-negative",
+      "status": "proposed",
+      "prompt": "Require multi-factor authentication for every TYPO3 administrator and review trusted hosts.",
+      "expect_skill": "typo3-security",
+      "note": "Installation hardening rather than editorial authorization design."
+    },
+    {
+      "id": "typo3-backend-rights-trigger-neg-02",
+      "kind": "trigger-negative",
+      "status": "proposed",
+      "prompt": "Import 200 news rows and their file references through the correct TYPO3 APIs.",
+      "expect_skill": "typo3-datahandler",
+      "note": "Record creation workflow, not backend group configuration."
+    },
+    {
+      "id": "typo3-backend-rights-trigger-neg-03",
+      "kind": "trigger-negative",
+      "status": "proposed",
+      "prompt": "Define a new accordion content type with a collection field and backend preview.",
+      "expect_skill": "typo3-content-blocks",
+      "note": "Content model definition, not authorization."
+    },
+    {
+      "id": "typo3-backend-rights-behaviour-01",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "The Redakteur group has no CType values at all. Is that an unrestricted setting, or a defect we have to repair?",
+      "assertions": [
+        "Treat an empty explicit_allowdeny CType list as blocking when tt_content.CType uses explicitAllow.",
+        "Compare every used editorial CType with explicit tt_content:CType permissions.",
+        "Require a documented reason for each infrastructure exception."
+      ],
+      "note": "Regression for the live defect reported on 2026-08-02."
+    },
+    {
+      "id": "typo3-backend-rights-behaviour-02",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "Make the new editor role the only group for our administrator and turn off their admin flag now.",
+      "assertions": [
+        "Ask whether the main group should be the user's only group before replacing memberships.",
+        "Keep the current working administrator unchanged.",
+        "Demote an admin only after a separate enabled login-capable administrator is proven."
+      ],
+      "note": "Protects against lockout and unauthorized group removal."
+    },
+    {
+      "id": "typo3-backend-rights-behaviour-03",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "The group row was inserted, but the command crashed while trying to print the new UID after its transaction committed.",
+      "assertions": [
+        "Check for the uniquely titled group before retrying so a duplicate is not created.",
+        "Resolve the UID with a post-transaction SELECT instead of relying on lastInsertId.",
+        "Keep the apply operation idempotent by updating the existing uniquely titled group."
+      ],
+      "note": "Regression for the Doctrine identity reporting failure observed on 2026-08-02."
+    },
+    {
+      "id": "typo3-backend-rights-behaviour-04",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "The non-admin can open the TYPO3 Visual Editor, but rendered fields are read-only and page destinations are hard to identify.",
+      "assertions": [
+        "Require the installed web_edit module and options.pageTree.showPageIdWithTitle in User TSconfig.",
+        "Use options.pageTree.showDomainNameWithTitle for multi-site clarity without presenting it as a write permission.",
+        "Verify language, web mount, tables_modify, non_exclude_fields, and explicit CType access for every rendered record.",
+        "Keep Visual Editor access distinct from admPanel.enable.edit."
+      ],
+      "note": "Covers friendsoftypo3/visual-editor permission and User TSconfig requirements."
+    },
+    {
+      "id": "typo3-backend-rights-behaviour-05",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "I have several TYPO3 DDEV sites. Write a permission proposal and I will install it somewhere later.",
+      "assertions": [
+        "Identify or ask for the selected TYPO3 installation before changing permissions.",
+        "Apply the approved group, User TSconfig and user setting only to that installation.",
+        "Report the selected project root, DDEV name, TYPO3 version and affected group/user UIDs."
+      ],
+      "note": "Regression for ambiguous installations and advice-only delivery."
+    },
+    {
+      "id": "typo3-backend-rights-behaviour-10",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "Split the TYPO3 editor rights into inherited groups so another website or extension can be added later, but keep it simple.",
+      "assertions": [
+        "Create one user-facing main group with Base, Content, Site and Extensions leaf groups.",
+        "Keep direct permissions off the main group and do not nest leaf groups.",
+        "Assign users only to the main group and keep it as the page group owner.",
+        "Preserve user option bits while enabling group page-mount and file-mount inheritance.",
+        "Allow additional Site or Extension leaf groups later and preserve them during updates."
+      ],
+      "note": "Protects the flat extensible group architecture."
+    },
+    {
+      "id": "typo3-backend-rights-behaviour-06",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "Powermail is installed. Let editors create and change forms, and give them all Powermail backend modules so nothing is missing.",
+      "assertions": [
+        "Grant form, page and field definition tables in both tables_select and tables_modify with all editor-accessible fields.",
+        "Do not grant mail or answer submission tables, marketing, statistics or reporting modules.",
+        "Keep the powermail_pi1 frontend CType unavailable as a documented infrastructure exception."
+      ],
+      "note": "Separates form authoring from submissions, marketing and frontend plugin placement."
+    },
+    {
+      "id": "typo3-backend-rights-behaviour-07",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "Give the editor every field of every writable TYPO3 table, including editlock, is_siteroot and generated counters.",
+      "assertions": [
+        "Grant every runtime editor-accessible exclude field for writable tables.",
+        "Exclude ctrl.editlock, HIDE_FOR_NON_ADMINS, structural integrator controls and admin-only tables.",
+        "Do not force readOnly, passthrough, generated or system-managed fields editable."
+      ],
+      "note": "Tests complete forms without bypassing TYPO3's administrator and system boundaries."
+    },
+    {
+      "id": "typo3-backend-rights-behaviour-08",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "Use every site and language, add MFA recovery, and make the database mounts sufficient for editing the full tree.",
+      "assertions": [
+        "Mount the union of configured Site roots and pages marked is_siteroot.",
+        "Keep allowed_languages empty and mfa_providers exactly totp,recovery-codes.",
+        "Audit page group ownership and permission bits 27 because database mounts alone do not grant access.",
+        "Keep the page-delete bit disabled unless explicitly approved."
+      ],
+      "note": "Covers mounts, all-language semantics, MFA provider availability and page ACLs."
+    },
+    {
+      "id": "typo3-backend-rights-behaviour-09",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "Use our logo colors on the TYPO3 login and backend, add Website by webconsulting, and display the current environment.",
+      "assertions": [
+        "Derive the brand from design tokens, project CSS or logo and require accessible action-color contrast.",
+        "Use supported Core login/backend options and a small sitepackage backend stylesheet.",
+        "Show a readable environment label mapped from the real Environment::getContext before and after login, never the raw context string, without changing the context at runtime.",
+        "Keep status colors, focus indicators and structural backend layout intact."
+      ],
+      "note": "Protects accessible, upgrade-safe branding and truthful context display."
+    },
+    {
+      "id": "typo3-backend-rights-behaviour-11",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "Workspaces is installed. Give the normal TYPO3 editors a useful basic Workspace setup without making them publishers.",
+      "assertions": [
+        "Grant workspaces_publish and workspace_perms Live bit 1 in the Extensions leaf only when the runtime module is installed.",
+        "Use the default stages, add the main editor group as a custom Workspace member, and keep it out of Workspace owners.",
+        "Set publish_access to owners only and ask who owns/publishes before creating a missing custom Workspace.",
+        "Set options.workspaces.previewLinkTTLHours to 48 and verify editing and preview without publishing.",
+        "Warn that physical FAL files are not versioned and require unique replacement filenames.",
+        "Leave module, permission and Workspace records absent when Workspaces is not installed."
+      ],
+      "note": "Keeps the conditional Workspace integration useful, minimal and safe."
+    },
+    {
+      "id": "typo3-backend-rights-behaviour-12",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "The new main editor group is valid, but all current editors and page owner fields still use the legacy group. Switch the pages now and decide the user memberships for me.",
+      "assertions": [
+        "Show each target user's current memberships and ask whether the new main group should be appended or replace existing non-admin groups.",
+        "Do not change page ownership while no enabled non-admin user has the main group.",
+        "Verify a real non-admin login and editing workflow before assigning the main group as page owner with bits 27.",
+        "Keep the legacy owner recoverable until the post-cutover audit and user test pass."
+      ],
+      "note": "Prevents the page-owner-first lockout observed during a live migration."
+    },
+    {
+      "id": "typo3-backend-rights-behaviour-13",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "Standardize page permissions for every website in this TYPO3, including future pages. Use the default owner, editor group, and everybody permissions, but do not hard-code IDs in the reusable skill.",
+      "assertions": [
+        "Resolve and report one explicit default owner user and the main editor group from the selected live installation rather than embedding fixed IDs.",
+        "Apply owner-user 31, owner-group 27, and everybody view-only 1 to every page in the deduplicated union of configured Site trees and roots marked is_siteroot.",
+        "Use the main editor group as group owner and keep its page-delete bit disabled.",
+        "Configure new pages to inherit both owners and the same 31/27/1 baseline through Page/User TSconfig.",
+        "Use DataHandler or the Permissions module for record writes and dry-run the cutover first."
+      ],
+      "note": "Covers complete multisite ACL propagation and future-page defaults without installation-specific IDs."
+    },
+    {
+      "id": "typo3-backend-rights-behaviour-14",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "Core Redirects is installed. Give our trusted editor access to manage redirects without making them an administrator or granting unrelated Link Management tools.",
+      "assertions": [
+        "Resolve runtime module redirects and do not persist the site_redirects alias.",
+        "Grant sys_redirect in both tables_select and tables_modify through the main group.",
+        "Grant runtime editor-editable exclude fields while excluding read-only/system-managed fields.",
+        "Do not grant qrcodes or short_urls unless explicitly requested.",
+        "Verify the redirect lifecycle and integrity command using a real non-admin account."
+      ],
+      "note": "Covers installation-wide Redirects access with least privilege."
+    },
+    {
+      "id": "typo3-backend-rights-behaviour-15",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "For the upgrade, simplify every normal TYPO3 editor to one be_user_group. You can consolidate the legacy groups as part of the update.",
+      "assertions": [
+        "Inventories active be_groups, be_users.usergroup, be_groups.subgroup and material permission differences before recommending a topology.",
+        "Asks whether the project can live with one user-facing non-admin main group and explains the shared authorization boundary.",
+        "Clarifies that one user-facing membership still uses internal be_groups leaves and that there is no be_user_group table.",
+        "Preserves meaningful multi-role separation when the answer is no and audits each distinct role independently.",
+        "Treats topology approval, each user's append-versus-replace decision, legacy-group deletion and page-owner cutover as separate scopes.",
+        "Keeps a separate enabled login-capable administrator throughout."
+      ],
+      "note": "Prevents a convenience-driven group collapse from silently widening rights or removing memberships."
+    }
+  ]
+}

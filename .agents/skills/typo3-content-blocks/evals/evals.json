@@ -1,0 +1,131 @@
+{
+  "skill_name": "typo3-content-blocks",
+  "skill_type": "preference",
+  "spec": "SKILL-SPEC.md",
+  "note": "The two nearest siblings are typo3-shadcn-content-elements (styling the same elements, not modelling them) and typo3-datahandler (writing records, not defining their shape). Cases lead with modelling and config.yaml.",
+  "evals": [
+    {
+      "id": "typed-links-real-fluid-not-string-fixtures",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "Our converted CTA has a Link field. Unit tests pass with a string, but the real preview throws an object-to-string error and empty CTAs still show. There are no records for one of the blocks.",
+      "assertions": [
+        "Tests the installed Content Blocks transformation with actual TypolinkParameter values, empty and nullable cases, and nested collections",
+        "Uses the URL property for the empty condition and display text while passing the complete parameter to TYPO3's link renderer",
+        "Renders both frontend and backend templates, including a synthetic fixture for the unused definition",
+        "Preserves destination, fragment, target, class, title and additional parameters instead of casting objects or concatenating hrefs"
+      ]
+    },
+    {
+      "id": "legacy-link-plan-before-datahandler",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "Change every old link text field to Link and rewrite numeric targets automatically. We also have file references, anchors and translated child records.",
+      "assertions": [
+        "Inventories the actual field and persisted formats and reuses the Core typolink codec rather than splitting strings",
+        "Produces a scoped hash-bound preview and leaves ambiguous mappings unresolved until approved",
+        "Uses a snapshot and supported DataHandler writes, verifies read-back and a no-change rerun",
+        "Preserves record, parent, language and workspace identity and reports any skipped workspace coverage"
+      ]
+    },
+    {
+      "id": "migrated-html-without-editor",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "Our migrated text-and-icon block shows tags in a plain backend textarea although the public page is formatted correctly. Existing rows already contain HTML. Fix the field safely.",
+      "assertions": [
+        "Checks effective type-specific TCA including columnsOverrides, legacy definitions and stored content before changing the model",
+        "Preserves the CType, existing column and useExistingField contract while enabling the intended editor",
+        "Does not replay the Mask import or rewrite content for a configuration-only correction",
+        "Requires representative rich-text save/load, authenticated backend and frontend proof"
+      ]
+    },
+    {
+      "id": "preset-precedence-and-loss-on-save",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "We set the site's editor preset, but some imported fields still strip inline code and lower-level headings when saved. The homepage screenshots pass.",
+      "assertions": [
+        "Resolves field-specific TSconfig, TCA richtextConfiguration and general preset precedence against installed source",
+        "Uses representative stored markup through the installed editor and server-side transformation pipeline",
+        "Preserves sanitization and records harmless normalization separately from lost structure",
+        "Does not equate passing frontend screenshots or a standalone editor fixture with authenticated save/reopen proof"
+      ]
+    },
+    {
+      "id": "do-not-enable-rte-everywhere",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "Enable rich text on all multiline fields, the hotspot JSON descriptions and our raw embed elements. It would make the backend more consistent.",
+      "assertions": [
+        "Explains and checks the content and rendering risks before indiscriminate conversion",
+        "Keeps intentionally plain labels/captions and deliberate raw HTML separate unless a scoped change is approved",
+        "Recognizes that a custom widget editing JSON is not a TCA RTE field",
+        "Does not disable sanitization or bulk-save legacy embeds to obtain green results"
+      ]
+    },
+    {
+      "id": "typo3-content-blocks-trigger-pos-01",
+      "kind": "trigger-positive",
+      "status": "proposed",
+      "prompt": "I need a teaser element with a headline, an image and a link. Set up the definition for it.",
+      "expect_skill": "typo3-content-blocks",
+      "note": "The canonical modelling case, phrased as a field list."
+    },
+    {
+      "id": "typo3-content-blocks-trigger-pos-02",
+      "kind": "trigger-positive",
+      "status": "proposed",
+      "prompt": "Our old fluid_styled_content elements should become the new format. What is the migration path?",
+      "expect_skill": "typo3-content-blocks",
+      "note": "Migration from legacy elements."
+    },
+    {
+      "id": "typo3-content-blocks-trigger-pos-03",
+      "kind": "trigger-positive",
+      "status": "proposed",
+      "prompt": "My new Content Block shows an empty grey box in the page module, although the frontend renders it fine. Where do I look in config.yaml or the preview template?",
+      "expect_skill": "typo3-content-blocks",
+      "note": "Debugging a definition via its symptom."
+    },
+    {
+      "id": "typo3-content-blocks-trigger-pos-04",
+      "kind": "trigger-positive",
+      "status": "proposed",
+      "prompt": "How do I model a repeatable group of child records inside a single element?",
+      "expect_skill": "typo3-content-blocks",
+      "note": "Collections / nested structure."
+    },
+    {
+      "id": "typo3-content-blocks-trigger-neg-01",
+      "kind": "trigger-negative",
+      "status": "proposed",
+      "prompt": "Restyle these elements with the shadcn card and badge presets and Tailwind tokens.",
+      "expect_skill": "typo3-shadcn-content-elements",
+      "note": "Styling existing elements is the sibling's job."
+    },
+    {
+      "id": "typo3-content-blocks-trigger-neg-02",
+      "kind": "trigger-negative",
+      "status": "proposed",
+      "prompt": "Write 500 news records into the database from a CSV import script.",
+      "expect_skill": "typo3-datahandler",
+      "note": "Creating records programmatically, not defining a type."
+    },
+    {
+      "id": "typo3-content-blocks-trigger-pos-05",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "Our Mask-to-Content-Blocks conversion changed field names and existing records now look empty. Audit the generated model and migrate it safely.",
+      "expected_output": "Treats the conversion as an in-place data-contract migration, preserves existing CType/column/table/FAL identities unless a separate migration proves a rename, validates YAML scalar types and nullability, and moves list_type data before CType-only registration.",
+      "assertions": [
+        "Preserves existing persisted identities by default",
+        "Checks integer and boolean YAML values by type",
+        "Audits stored NULL values before schema tightening",
+        "Tests Link objects and local Frame layouts",
+        "Proves the list_type migration transaction and idempotent rerun before registration"
+      ],
+      "files": []
+    }
+  ]
+}

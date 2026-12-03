@@ -1,1 +1,3 @@
-git diff --cached --check
+# Las skills de .agents/skills son una copia fijada de un repositorio ajeno.
+# Su espacio en blanco no se reescribe: dejaría de coincidir con el commit de origen.
+git diff --cached --check -- . ':(exclude).agents/skills'

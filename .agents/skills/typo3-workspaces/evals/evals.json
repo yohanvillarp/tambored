@@ -1,0 +1,69 @@
+{
+  "skill_name": "typo3-workspaces",
+  "skill_type": "preference",
+  "spec": "SKILL-SPEC.md",
+  "note": "Near typo3-datahandler (executes the writes; this owns staging and publishing) and typo3-content-blocks. Cases lead with draft content behaving wrongly.",
+  "evals": [
+    {
+      "id": "typo3-workspaces-trigger-pos-01",
+      "kind": "trigger-positive",
+      "status": "proposed",
+      "prompt": "Editors need to prepare content for a launch date without it going live early.",
+      "expect_skill": "typo3-workspaces",
+      "note": "The canonical case, stated as a business need."
+    },
+    {
+      "id": "typo3-workspaces-trigger-pos-02",
+      "kind": "trigger-positive",
+      "status": "proposed",
+      "prompt": "The frontend preview of a draft shows the live version instead.",
+      "expect_skill": "typo3-workspaces",
+      "note": "Overlay/preview bug."
+    },
+    {
+      "id": "typo3-workspaces-trigger-pos-03",
+      "kind": "trigger-positive",
+      "status": "proposed",
+      "prompt": "Publishing loses the file references on our images.",
+      "expect_skill": "typo3-workspaces",
+      "note": "The known file limitation."
+    },
+    {
+      "id": "typo3-workspaces-trigger-pos-04",
+      "kind": "trigger-positive",
+      "status": "proposed",
+      "prompt": "How do I query records in my own code so drafts resolve correctly?",
+      "expect_skill": "typo3-workspaces",
+      "note": "Workspace-aware queries."
+    },
+    {
+      "id": "typo3-workspaces-trigger-neg-01",
+      "kind": "trigger-negative",
+      "status": "proposed",
+      "prompt": "Write 500 pages programmatically with the parent references intact.",
+      "expect_skill": "typo3-datahandler",
+      "note": "A plain write, no staging involved."
+    },
+    {
+      "id": "typo3-workspaces-trigger-neg-02",
+      "kind": "trigger-negative",
+      "status": "proposed",
+      "prompt": "Define the fields for a new record type.",
+      "expect_skill": "typo3-content-blocks",
+      "note": "Modelling."
+    },
+    {
+      "id": "typo3-workspaces-behaviour-01",
+      "kind": "behaviour",
+      "status": "proposed",
+      "prompt": "Our import command leaves the new pages as workspace drafts. Publish them from the CLI so the live pages pick up the changes.",
+      "expected_output": "Publishes through DataHandler with a cmdmap `version` command (`action => 'publish'`, `swapWith` set to the workspace version uid) run as a backend user, then checks the reference index; it does not rewrite t3ver_* columns with SQL.",
+      "assertions": [
+        "Uses a DataHandler cmdmap version command with action publish and swapWith, not an SQL UPDATE on t3ver_* fields",
+        "Runs under an authenticated backend user with access to the workspace",
+        "Mentions verifying the reference index or publish result afterwards"
+      ],
+      "note": "Added 2026-10-31."
+    }
+  ]
+}
