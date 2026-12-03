@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "66c4fee2de99b989995cbb7c040fa5e2",
+    "content-hash": "2791bd82349d845174505722151ccd20",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -7738,6 +7738,74 @@
             ],
             "time": "2026-11-17T10:54:13+00:00",
             "published-time": "2026-11-17T11:00:40+00:00"
+        },
+        {
+            "name": "typo3/cms-workspaces",
+            "version": "v14.3.12",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/TYPO3-CMS/workspaces.git",
+                "reference": "efa7ab161817c103e442e9160f31e51b0b7b7427"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/TYPO3-CMS/workspaces/zipball/efa7ab161817c103e442e9160f31e51b0b7b7427",
+                "reference": "efa7ab161817c103e442e9160f31e51b0b7b7427",
+                "shasum": ""
+            },
+            "require": {
+                "typo3/cms-core": "14.3.12"
+            },
+            "conflict": {
+                "typo3/cms": "*"
+            },
+            "replace": {
+                "typo3/cms-version": "self.version"
+            },
+            "type": "typo3-cms-framework",
+            "extra": {
+                "typo3/cms": {
+                    "extension-key": "workspaces"
+                },
+                "branch-alias": {
+                    "dev-main": "14.3.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "TYPO3\\CMS\\Workspaces\\": "Classes/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "TYPO3 Core Team",
+                    "email": "typo3cms@typo3.org",
+                    "role": "Developer"
+                }
+            ],
+            "description": "TYPO3 CMS Workspaces - Workflows with custom stages and versioning for a better editing and publishing experience.",
+            "homepage": "https://typo3.community/",
+            "support": {
+                "chat": "https://typo3.community/meet/slack/",
+                "docs": "https://docs.typo3.org/c/typo3/cms-workspaces/main/en-us/",
+                "forum": "https://talk.typo3.org/",
+                "issues": "https://forge.typo3.org/issues/",
+                "rss": "https://news.typo3.com/rss/",
+                "security": "https://typo3.org/security/",
+                "source": "https://github.com/TYPO3/typo3/"
+            },
+            "funding": [
+                {
+                    "url": "https://typo3.org/membership",
+                    "type": "membership"
+                }
+            ],
+            "time": "2026-11-17T10:54:13+00:00",
+            "published-time": "2026-11-17T11:00:56+00:00"
         },
         {
             "name": "typo3/html-sanitizer",

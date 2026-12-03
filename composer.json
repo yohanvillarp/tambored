@@ -39,6 +39,7 @@
         "typo3/cms-tstemplate": "^14.3",
         "typo3/cms-viewpage": "^14.3",
         "typo3/cms-webhooks": "^14.3",
+        "typo3/cms-workspaces": "^14.3",
         "typo3/theme-camino": "^14.3"
     },
     "repositories": [
