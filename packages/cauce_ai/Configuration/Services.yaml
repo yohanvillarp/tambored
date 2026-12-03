@@ -1,0 +1,19 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  Cauce\Ai\:
+    resource: '../Classes/*'
+
+  _instanceof:
+    Cauce\Ai\Tool\Tool:
+      tags: ['cauce.ai.tool']
+
+  Cauce\Ai\Tool\ToolRegistry:
+    arguments:
+      $tools: !tagged_iterator cauce.ai.tool
+
+  Cauce\Ai\Log\OperationLog:
+    alias: Cauce\Ai\Log\DatabaseOperationLog

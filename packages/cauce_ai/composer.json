@@ -1,0 +1,30 @@
+{
+    "name": "cauce/ai",
+    "description": "Cliente central de inteligencia artificial para Cauce",
+    "type": "typo3-cms-extension",
+    "license": "GPL-2.0-or-later",
+    "version": "0.1.0",
+    "require": {
+        "php": "^8.2",
+        "typo3/cms-core": "^14.3"
+    },
+    "autoload": {
+        "psr-4": {
+            "Cauce\\Ai\\": "Classes/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Cauce\\Ai\\Tests\\": "Tests/"
+        }
+    },
+    "extra": {
+        "typo3/cms": {
+            "extension-key": "cauce_ai",
+            "version": "0.1.0",
+            "Package": {
+                "providesPackages": {}
+            }
+        }
+    }
+}

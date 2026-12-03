@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cauce\Ai\Schema;
+
+/**
+ * Esquemas de salida. Las capacidades están documentadas por Meta y no verificadas en esta cuenta.
+ */
+final class SchemaCatalog
+{
+    public const CLASSIFY = 'cauce_incident_classification';
+    public const DOCUMENT = 'cauce_document_extraction';
+    public const TRANSCRIPT = 'cauce_transcript';
+    public const SEGMENT = 'cauce_segmentation';
+    public const GENERATED = 'cauce_generated_image';
+    public const TOOL = 'cauce_tool_result';
+
+    public function nameFor(string $operation): string
+    {
+        return match ($operation) {
+            'image.classify' => self::CLASSIFY,
+            'document.extract' => self::DOCUMENT,
+            'audio.transcribe' => self::TRANSCRIPT,
+            'image.segment' => self::SEGMENT,
+            'image.generate' => self::GENERATED,
+            'tools.call' => self::TOOL,
+            default => throw new SchemaException('Operación desconocida: ' . $operation),
+        };
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function get(string $name): array
+    {
+        $category = ['type' => 'string', 'enum' => ['bache', 'residuos', 'inundacion', 'alumbrado', 'senalizacion', 'espacio_publico', 'otro']];
+        $department = ['type' => 'string', 'enum' => ['obras', 'limpieza', 'medio_ambiente', 'servicios_publicos', 'revision_manual']];
+        $schemas = [
+            self::CLASSIFY => $this->object([
+                'is_valid_urban_incident' => ['type' => 'boolean'],
+                'category' => $category,
+                'scope' => ['type' => 'string', 'enum' => ['participacion', 'ambiente']],
+                'suggested_department' => $department,
+                'suggested_title' => ['type' => 'string'],
+                'suggested_description' => ['type' => 'string'],
+                'severity_proposal' => ['type' => 'string', 'enum' => ['baja', 'media', 'alta']],
+                'confidence' => ['type' => 'number'],
+                'privacy_warning' => ['type' => 'boolean'],
+                'visual_evidence_notes' => ['type' => 'array', 'items' => ['type' => 'string']],
+            ]),
+            self::DOCUMENT => $this->object([
+                'document_title' => ['type' => 'string'],
+                'plain_language_summary' => ['type' => 'string'],
+                'citations' => [
+                    'type' => 'array',
+                    'items' => $this->object([
+                        'page' => ['type' => 'number'],
+                        'quote' => ['type' => 'string'],
+                    ]),
+                ],
+            ]),
+            self::TRANSCRIPT => $this->object([
+                'transcript' => ['type' => 'string'],
+                'language' => ['type' => 'string'],
+            ]),
+            self::SEGMENT => $this->object([
+                'prompt' => ['type' => 'string'],
+                'boxes' => [
+                    'type' => 'array',
+                    'items' => $this->object([
+                        'x' => ['type' => 'number'],
+                        'y' => ['type' => 'number'],
+                        'width' => ['type' => 'number'],
+                        'height' => ['type' => 'number'],
+                    ]),
+                ],
+                'physical_measurement' => ['type' => 'boolean'],
+            ]),
+            self::GENERATED => $this->object([
+                'alt' => ['type' => 'string'],
+                'simulated' => ['type' => 'boolean'],
+            ]),
+            self::TOOL => $this->object([
+                'tool' => ['type' => 'string'],
+                'result' => ['type' => 'array', 'items' => ['type' => 'string']],
+            ]),
+        ];
+        if (!isset($schemas[$name])) {
+            throw new SchemaException('Esquema desconocido: ' . $name);
+        }
+        return $schemas[$name];
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $properties
+     * @return array<string, mixed>
+     */
+    private function object(array $properties): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => array_keys($properties),
+            'properties' => $properties,
+        ];
+    }
+}

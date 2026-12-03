@@ -1,0 +1,14 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  Cauce\Reports\:
+    resource: '../Classes/*'
+
+  Cauce\Reports\Middleware\ReportApiMiddleware:
+    public: true
+
+  Cauce\Reports\Tool\ListCategoriesTool:
+    tags: ['cauce.ai.tool']
