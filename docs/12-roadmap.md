@@ -1,23 +1,21 @@
 # Hoja de ruta
 
-Fecha de corte de la auditoría: jueves 3 de diciembre de 2026. Presentación: lunes 7 de diciembre de 2026.
+La auditoría de partida es del 3 de diciembre de 2026. El orden siguiente no depende de una fecha de presentación.
 
-La base técnica local de sitios y árboles ya está hecha. Las interfaces definitivas y los módulos de IA siguen sin implementarse.
+La base técnica local de sitios y árboles ya está hecha. Las interfaces de producto y los módulos de IA siguen sin implementarse. Una capacidad se da por hecha cuando el recorrido correspondiente queda verificado, no cuando existe un esqueleto.
 
 ## Decisiones confirmadas
 
-- Esta fase solo documenta y propone.
 - DDEV no se reconfigura otra vez para los hostnames que ya resuelve.
-- No se accede a Azure en esta fase.
-- El flujo demostrable es el reporte de un bache y su consecuencia editorial, descrito en [02-requirements.md](02-requirements.md).
+- No se accede a Azure sin autorización.
+- El primer conjunto integrado es el reporte de un bache y su consecuencia editorial, descrito en [02-requirements.md](02-requirements.md). Después siguen el resto de portales y las capacidades de IA de la visión.
 
-## Hallazgos que ordenan el trabajo
+## Hechos que ordenan el trabajo
 
-1. Los dominios nuevos no tienen sitio TYPO3. El certificado y DDEV ya están bien.
-2. El contexto efectivo es `Production` en CLI y, por el mismo entorno heredado, en la web. Las variantes de base no pueden distinguir DDEV de producción hasta que eso cambie.
-3. El contenido de Cauce no está en Git. Un despliegue de código llega con la base vacía de páginas de producto.
-4. No hay Compose de producción, ni workflow de GitHub Actions, ni pruebas automatizadas.
-5. La IA del proveedor está documentada y no está probada con esta cuenta.
+1. Los siete sitios locales resuelven por HTTPS con `Development/Local`.
+2. Los árboles iniciales salen de `tambored:sites:ensure`. El contenido editorial rico sigue viviendo en la base, no en Git.
+3. Hay un Compose de borrador y un workflow que solo valida Composer. No hay pruebas de extensión ni imagen construida.
+4. La IA del proveedor está documentada y no está probada con esta cuenta. El cliente común precede a la clasificación, a SAM, al PDF y a la voz.
 
 ## Hecho en esta fase
 
@@ -28,38 +26,33 @@ La base técnica local de sitios y árboles ya está hecha. Las interfaces defin
 5. Siete sitios, árboles idempotentes y retirada de la configuración pública de TamboRed y Camino.
 6. Borrador de Compose y workflow que solo valida Composer. Azure no se ha tocado.
 
-## Propuesta — antes del lunes
+## Orden siguiente
 
-El orden que queda:
+Cada bloque espera al anterior cuando consume sus registros. Dentro de un bloque, la calidad y la seguridad mandan sobre el número de pantallas.
 
-1. Decidir con la investigación de Antigravity si SAM, voz y PDF entran en la demo, sin bloquear el reporte.
-2. Implementar `cauce_reports`: alta confirmada, clasificación asistida con alternativa manual, moderación, mapa y estados.
-3. Calcular un indicador de transparencia desde esos registros y publicar un comunicado editado a mano.
-4. Autorizar el primer arranque en Azure usando [09-deployment.md](09-deployment.md), fijando imágenes y certificado antes de exponerlo.
+1. Cliente de IA único: esquema, tiempos, reintentos, registro, tope de uso y degradación. Una prueba con imagen ficticia, cuando haya autorización para usar la clave.
+2. `cauce_reports`: alta confirmada, clasificación asistida, moderación, mapa, estados e historial. Participación y ambiente leen el mismo modelo.
+3. Intervención, comparación de evidencias e indicador de transparencia calculado en PHP.
+4. Comunicado institucional revisado por un editor, con borrador asistido.
+5. Documentos de transparencia con el archivo original y extracción citada.
+6. SAM 3.1 como superposición orientativa, sin medidas físicas.
+7. Voz, catálogo de trámites con interfaz generativa, y turismo con itinerarios y postales. Cada uno reutiliza el cliente de IA y el contenido ya administrado en TYPO3.
+8. Permisos de editor para los árboles nuevos y, si el comunicado lo necesita, los workspaces ya existentes.
+9. Pruebas del recorrido y endurecimiento del despliegue descrito en [09-deployment.md](09-deployment.md). El arranque en Azure espera autorización, digest de imágenes y certificado.
 
-La prueba de Meta Model API puede ir en paralelo con los pasos 6 y 7, con una imagen ficticia. Si falla o no hay clave, el formulario se entrega con selección manual.
-
-## Propuesta — después de la presentación
-
-- Segmentación, voz, PDF con referencias, trámites y turismo administrable.
-- Renombre coordinado del site package, solo si sigue haciendo falta.
-- Pruebas de extensión y una prueba de humo de los hosts.
-- Workspaces aplicados al comunicado, reutilizando los grupos que ya existen, si el estado simple se queda corto.
-- Vendorizar en `.agents/skills/` las skills elegidas, en el commit fijado y con su aviso de licencia.
+El renombre de `tambored_sitepackage` se hace cuando deje de arrastrar identificadores de sitio, no como un reemplazo masivo de textos.
 
 ## Dependencias pendientes
 
-- Aprobación de este documento.
 - Decisión de infraestructura: región, tamaño, créditos, proxy y certificado para nombres de dos niveles bajo `cauce.nikelyh.com`.
 - Autorización explícita antes de leer o configurar una clave de Meta, y antes de tocar Azure.
 
 ## Riesgos
 
-- El paso 9 no publica el sitio. Si la presentación exige una URL pública el lunes y Azure se decide el domingo, el despliegue es el riesgo principal, por encima de las plantillas.
-- Un cambio de bases con el contexto todavía en `Production` apuntaría los enlaces locales a `nikelyh.com`.
-- Meter SAM, voz y siete paquetes en los mismos días deja el reporte sin cerrar.
+- Un despliegue que importe la base local encima de producción borraría datos reales del servidor.
+- Conectar SAM, voz o PDF sin el cliente común repetiría credenciales, timeouts y registros en cada portal.
+- El guardia de etapas revierte un salto después de aplicarlo. Conviene un rechazo previo antes de apoyarse en él para la publicación.
 
 ## Preguntas abiertas
 
-- ¿Se autoriza el paso 3, el contexto `Development/Local`, como primer cambio de la siguiente fase?
-- ¿Quién ejecuta la parte de DNS y de la VM mientras el código avanza en local?
+- ¿Quién ejecuta DNS y la VM cuando el despliegue esté listo para salir de local?

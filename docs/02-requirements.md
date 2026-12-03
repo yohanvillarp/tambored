@@ -1,13 +1,13 @@
 # Requisitos
 
-Los requisitos funcionales completos describen el producto. El alcance del lunes es un subconjunto. Lo que no está en ese subconjunto no se implementa antes de la presentación salvo aprobación explícita.
+Los requisitos describen el producto. El primer conjunto integrado es la primera entrega coherente, ordenada por dependencias. No es el límite de Cauce y una fecha de presentación no lo recorta.
 
 ## Decisiones confirmadas
 
 - Un ciudadano debe poder entender que el sitio es un prototipo académico independiente.
 - La inteligencia artificial apoya el proceso y no sustituye la confirmación humana.
 - La clasificación del reporte por IA es una función central. La clasificación manual existe solo cuando el proveedor falla.
-- SAM 3.1, la transcripción de voz y el análisis de PDF no forman parte de esta fase de sitios, y tampoco se descartan. Antigravity los investiga antes de decidir cuáles entran.
+- SAM 3.1, el procesamiento documental, la transcripción de voz y las interfaces generativas forman parte de la visión. Se implementan cuando sus dependencias y una prueba verificable lo permiten. Antigravity sigue investigándolas.
 - No se calculan dimensiones físicas ni profundidad de un daño sin datos suficientes para hacerlo.
 - No se inventan requisitos legales de trámites.
 - Las cifras públicas se calculan desde registros del sistema.
@@ -26,21 +26,21 @@ Noticias, comunicados, información municipal, directorio, agenda, indicadores c
 
 ### Participación ciudadana
 
-Es el módulo protagonista: fotografía, propuesta de categoría y descripción, ubicación autorizada por la persona, confirmación, registro, moderación, mapa, estados, historial, derivación, posibles duplicados y comparación antes/después. La segmentación SAM 3.1 y la transcripción de voz solo entran si una prueba verifica que están disponibles.
+Es el módulo protagonista: fotografía, propuesta de categoría y descripción, ubicación autorizada por la persona, confirmación, registro, moderación, mapa, estados, historial, derivación, posibles duplicados y comparación antes/después. La segmentación SAM 3.1 y la transcripción de voz forman parte del mismo módulo cuando una prueba con esta cuenta las confirme.
 
 Categorías previstas del reporte urbano: bache, residuos, inundación, señalización, alumbrado y espacio público deteriorado.
 
 ### Transparencia
 
-Documentos simulados, visualización del original, extracción con referencias al documento, presupuestos e indicadores, y vínculo con intervenciones y reportes. La comparación documental queda fuera del mínimo del lunes.
+Documentos simulados, visualización del original, extracción con referencias al documento, presupuestos e indicadores, vínculo con intervenciones y reportes, y comparación documental. La extracción entra cuando el cliente de IA ya guarda una respuesta estructurada y verificable.
 
 ### Servicios
 
-Catálogo de trámites mantenido en TYPO3. La búsqueda por intención, los formularios adaptativos, el dictado y la revisión documental son ampliaciones. Los requisitos mostrados salen de registros editados, no de texto generado.
+Catálogo de trámites mantenido en TYPO3, búsqueda por intención, formularios adaptativos, dictado y revisión documental. Los requisitos mostrados salen de registros editados, no de texto generado. La interfaz generativa se apoya en ese catálogo.
 
 ### Turismo
 
-Atractivos administrados en TYPO3. Itinerarios, traducción y postales generadas son ampliaciones.
+Atractivos administrados en TYPO3, recomendaciones a partir de esos registros, itinerarios, traducción, accesibilidad y postales generadas.
 
 ### Medio ambiente
 
@@ -61,27 +61,21 @@ Información, mapa e indicadores ambientales. Los reportes de residuos usan el m
 
 Si el proveedor de IA no responde, los pasos 2 y 9 siguen siendo posibles: la persona o el editor completan la propuesta a mano. El registro, el mapa y el indicador no dependen del modelo.
 
-## Propuesta — alcance que sí cabe antes del lunes 7
+## Primer conjunto integrado
 
-Entra:
+Es la primera entrega porque cada paso deja un registro que el siguiente puede usar. Los otros portales y las demás capacidades siguen en el producto.
 
-- Aviso visible de prototipo académico en todos los portales publicados.
-- Cuatro superficies utilizables: Cauce, Tambopata institucional, participación y transparencia.
-- Un reporte con fotografía, categoría confirmada, ubicación consentida, estado y moderación.
-- Mapa público con los reportes ya moderados.
-- Una intervención con evidencia posterior y un indicador calculado desde esos registros.
-- Un comunicado institucional publicado por un editor. El borrador asistido aparece solo si hay una prueba previa y autorizada del proveedor.
-- Servicios, turismo y ambiente como páginas que explican el alcance y no prometen trámites, itinerarios ni clasificadores que no existen.
-- Configuración de sitios reproducible para desarrollo y producción.
-- Una semilla idempotente de páginas que no borre contenido ya existente.
+1. Aviso visible de prototipo académico.
+2. Configuración de sitios reproducible y semilla idempotente. Ya está en local.
+3. Un modelo de reporte compartido por participación y ambiente.
+4. Cliente de IA con esquema, límites y respuesta degradada.
+5. Alta de un reporte con fotografía, propuesta de categoría, confirmación humana y ubicación consentida.
+6. Moderación, mapa público, estados e historial.
+7. Intervención con evidencia posterior.
+8. Indicador de transparencia calculado desde esos registros.
+9. Borrador de comunicado revisado y publicado por un editor.
 
-No entra antes del lunes:
-
-- SAM 3.1, vídeo, postales, dictado, búsqueda semántica de trámites y comparación libre de PDF.
-- Siete productos con modelos de datos distintos.
-- Chatbot.
-- Workspaces como requisito del recorrido, mientras el estado del reporte y los permisos de editor cubran la revisión humana. Los workspaces ya existentes se conservan.
-- Acceso o cambios en Azure. El despliegue queda diseñado y no aplicado, hasta nueva autorización. Esto pone en riesgo la URL pública del lunes si la infraestructura no se decide en paralelo.
+La clasificación manual cubre el fallo del proveedor. Un chatbot convencional no forma parte del producto. Los workspaces editoriales que ya existen se conservan y se usan cuando el flujo de publicación lo necesite. Azure sigue exigiendo autorización antes de crear o cambiar infraestructura.
 
 ## Hallazgos verificados que condicionan el alcance
 
@@ -90,9 +84,8 @@ No entra antes del lunes:
 
 ## Dependencias pendientes
 
-- Confirmación de que el recorte del lunes es aceptable para la presentación.
 - Una prueba autorizada con Meta Model API, usando una imagen ficticia, antes de conectar el análisis al formulario.
-- Región, tamaño de VM, créditos, DNS y certificado de Azure si la demo debe ser pública el lunes.
+- Región, tamaño de VM, créditos, DNS y certificado antes de crear la infraestructura en Azure.
 
 ## Riesgos
 
@@ -101,6 +94,6 @@ No entra antes del lunes:
 
 ## Preguntas abiertas
 
-- ¿El mapa del lunes puede usar coordenadas elegidas en el mapa, además de la geolocalización del navegador?
+- ¿El mapa debe aceptar un punto elegido por la persona además de la geolocalización del navegador?
 - ¿Qué departamentos ficticios reciben los reportes: obras, limpieza, medio ambiente y otro cerrado, o hace falta el directorio completo?
-- ¿El comunicado del lunes se publica en el árbol que hoy es TamboRed (PID 9) o en un árbol nuevo?
+- ¿El comunicado vive en el árbol de Tambopata (PID 9) o en un tipo de contenido propio?

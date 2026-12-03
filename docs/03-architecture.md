@@ -26,8 +26,8 @@ Los trámites y los atractivos, cuando existan, son contenido estructurado admin
 | Paquete | Decisión de esta fase |
 |---|---|
 | `tambored_sitepackage` | Se conserva. Cambiar su clave ahora rompe `config/sites/*/config.yaml` y el set `tambored/sitepackage`. La identidad visual puede decir Cauce antes de renombrar el paquete. |
-| `cauce_reports` | Primer paquete nuevo, cuando empiece el flujo del reporte. Ahí viven el modelo, la moderación y la consulta del mapa. |
-| `cauce_ai` | Se crea cuando exista un cliente HTTP real, no antes. Ningún portal llama al proveedor por su cuenta. |
+| `cauce_reports` | Dominio compartido de territorios, reportes, evidencias, historial, intervenciones e indicadores. Los contratos están en `docs/contracts/`. |
+| `cauce_ai` | Cliente único. Hoy corre en modo simulado. La llamada real espera autorización y una clave de servidor. |
 | `cauce_documents`, `cauce_services`, `cauce_core` | No se crean vacíos. Documentos simples pueden usar FAL y páginas. Un paquete aparece cuando la lógica ya no cabe en el site package ni en reportes. |
 
 El frontend de páginas sigue en Fluid. El CSS actual es `packages/tambored_sitepackage/Resources/Public/Css/main.css`. TypeScript, Tailwind, Vite o un componente React se justifican solo para una interfaz que Fluid no cubra bien, como el mapa y la confirmación del reporte. El sitio no se convierte en una aplicación React separada.
@@ -42,14 +42,14 @@ Estados de capacidad:
 
 | Capacidad | Estado el 3 de diciembre de 2026 |
 |---|---|
-| Muse Spark, salida estructurada y tool calling | Documentados por Meta. No hay prueba con esta cuenta. |
-| Comprensión de imagen | Documentada. No probada aquí. Es la candidata del reporte. |
-| Análisis de PDF y de vídeo | Documentados como comprensión de archivos. Fuera del mínimo del lunes. |
-| SAM 3.1 (`sam-3.1`) | Documentado para cajas y máscaras. No mide dimensiones. Fuera del mínimo. |
-| Muse Voice Transcribe | Documentado. Fuera del mínimo. |
-| Muse Image | Documentado. Fuera del mínimo. |
-| Search grounding | Documentado. Sin un caso que lo necesite en la demo. |
-| Muse Wonder, Muse Ember, Muse Spark Open, Muse Glimmer | Documentados. No forman parte del diseño de Cauce. |
+| Muse Spark, salida estructurada y tool calling | Documentados por Meta. No hay prueba con esta cuenta. Base del cliente común. |
+| Comprensión de imagen | Documentada. No probada aquí. Alimenta la clasificación del reporte. |
+| Análisis de PDF y de vídeo | Documentados. Parte de la visión documental y de la comparación de evidencias. |
+| SAM 3.1 (`sam-3.1`) | Documentado para cajas y máscaras. No mide dimensiones. Parte de la visión del reporte. |
+| Muse Voice Transcribe | Documentado. Parte de la visión de participación y de servicios. |
+| Muse Image | Documentado. Parte de la visión turística, para postales a partir de contenido existente. |
+| Search grounding | Documentado. Se usa cuando una respuesta deba citar una fuente externa comprobable. |
+| Muse Wonder, Muse Ember, Muse Spark Open, Muse Glimmer | Documentados como modelos del mismo proveedor. La elección de modelo es técnica y se hace al construir el cliente; no sustituye las capacidades de producto de la tabla. |
 
 Contributor mode aparece en la documentación como un modo más barato de Muse Spark. Esta auditoría no verificó si conserva entradas. No se usa hasta leer esa política. Tampoco se leyeron claves ni se hizo una llamada.
 
@@ -58,7 +58,7 @@ Si el modelo propone una categoría, el formulario la muestra como propuesta edi
 ## Hallazgos verificados
 
 - PHP de ejecución 8.4.28, restricción de `typo3/cms-core` `^8.2`, y `config.platform.php` de Composer fijado en `8.2.0`. El código actual corre en 8.4; Composer resuelve como si el runtime fuera 8.2.
-- `ext_localconf.php` registra `WorkspaceStageTransitionGuard` en el hook `processCmdmapClass`, y ese hook todavía se invoca en `DataHandler` de 14.3.12. El guardia está en la caché de `ext_localconf`, así que esta instalación lo carga. Revierte un cambio de etapa con un `UPDATE` directo si un miembro no administrador intenta saltar etapas. No es una validación transaccional y no está en Git.
+- `ext_localconf.php` registra `WorkspaceStageTransitionGuard` en el hook `processCmdmapClass`, y ese hook todavía se invoca en `DataHandler` de 14.3.12. Revierte un cambio de etapa con un `UPDATE` directo si un miembro no administrador intenta saltar etapas. No es una validación previa.
 - Hay dos workspaces editoriales y dos grupos de editores no administradores. Sirven al flujo de revisión de contenido ya probado en TamboRed. No obligan a que el reporte ciudadano use workspaces.
 
 ## Dependencias pendientes
@@ -75,7 +75,7 @@ Si el modelo propone una categoría, el formulario la muestra como propuesta edi
 
 ## Preguntas abiertas
 
-- ¿La clave de extensión debe seguir siendo `tambored_sitepackage` durante toda la presentación?
+- ¿La clave de extensión debe seguir siendo `tambored_sitepackage` mientras los sitios dependan de ese set?
 - ¿El borrador de comunicado lo guarda el editor como contenido oculto de TYPO3, o basta un texto mostrado en el backend para que lo copie al elemento de contenido?
 
 ## Referencias

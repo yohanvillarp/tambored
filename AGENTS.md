@@ -16,7 +16,15 @@ Estas reglas aplican al agente de ingeniería y a Antigravity. El detalle vive e
 - No leer credenciales de AWS, Azure, GitHub o Meta, ni copiarlas a la conversación, a Git o al frontend.
 - No desactivar la validación TLS.
 - No acceder a Azure ni a producción sin autorización explícita.
-- No implementar fuera de la tarea aprobada. La transformación funcional espera aprobación después de la auditoría del 3 de diciembre de 2026.
+- Una decisión técnica dentro del alcance asignado se toma y se documenta. Se pide intervención cuando hay una decisión de producto importante, un riesgo significativo, una operación destructiva, un coste externo o un cambio de infraestructura real.
+
+## Estrategia
+
+La fecha de una presentación no recorta el alcance, no descarta una tecnología y no justifica una implementación superficial.
+
+El orden de trabajo sale de las dependencias técnicas, la calidad, la mantenibilidad, la seguridad, la experiencia de uso, las capacidades nativas de TYPO3, la innovación con IA, la reutilización entre portales y el valor funcional.
+
+El primer conjunto integrado —reporte, moderación, mapa, intervención, indicador y comunicado— es la primera entrega coherente. El producto sigue incluyendo los siete portales y las capacidades investigadas: SAM 3.1, procesamiento documental, transcripción de voz e interfaces generativas. Cada una entra cuando sus dependencias están resueltas y la implementación es verificable.
 
 ## Cómo cambiar el sistema
 
@@ -52,19 +60,20 @@ Una skill no autoriza a reinstalar TYPO3, borrar la base, ejecutar instaladores 
 
 ## Coordinación
 
-Antigravity investiga IA, extensiones y experiencia de uso. La clasificación automática de reportes es una función central; la clasificación manual queda como alternativa si el proveedor falla. SAM 3.1, la transcripción de voz y el análisis de PDF siguen abiertos hasta esa investigación.
+Antigravity investiga IA, extensiones y experiencia de uso. La clasificación automática de reportes es una función central; la clasificación manual queda como alternativa si el proveedor falla. SAM 3.1, el procesamiento documental, la transcripción de voz y las interfaces generativas forman parte de la visión.
 
-No editar a la vez un archivo que el otro agente esté cambiando. Los documentos de `docs/research/` que Antigravity tenga asignados no se reescriben desde aquí.
+No editar a la vez un archivo que el otro agente esté cambiando. Los documentos de `docs/research/` asignados a Antigravity no se reescriben desde aquí. Si uno de ellos todavía planifica contra el 7 de diciembre de 2026, manda esta estrategia y `docs/02-requirements.md`.
 
 ## Dónde leer
 
 | Tema | Documento |
 |---|---|
 | Producto y estado | `docs/01-project-overview.md` |
-| Requisitos y alcance del lunes | `docs/02-requirements.md` |
+| Requisitos y primer conjunto | `docs/02-requirements.md` |
 | Arquitectura y paquetes | `docs/03-architecture.md` |
 | Dominios y sitios | `docs/04-multisite.md` |
 | Entorno local | `docs/08-development.md` |
 | Orden de trabajo | `docs/12-roadmap.md` |
+| Despliegue | `docs/09-deployment.md` |
 | Evidencia de la auditoría | `docs/research/current-state-audit.md` |
 | Arquitectura histórica de TamboRed | `docs/ARCHITECTURE.md` |
