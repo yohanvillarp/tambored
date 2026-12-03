@@ -4,7 +4,14 @@ docroot: public
 php_version: "8.4"
 webserver_type: nginx-fpm
 xdebug_enabled: false
-additional_hostnames: []
+additional_hostnames:
+    - cauce
+    - tambopata.cauce
+    - participa.cauce
+    - transparencia.cauce
+    - servicios.cauce
+    - turismo.cauce
+    - ambiente.cauce
 additional_fqdns: []
 database:
     type: mariadb
