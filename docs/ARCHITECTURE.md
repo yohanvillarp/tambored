@@ -1,5 +1,10 @@
 # TamboRed — Arquitectura del sistema
 
+> Documento histórico del prototipo TamboRed. Se conserva porque describe decisiones que siguen vigentes: TYPO3 como CMS, no modificar el núcleo y no presentarse como un portal gubernamental.
+> El contexto actual del producto Cauce está en [docs/01-project-overview.md](01-project-overview.md), [docs/03-architecture.md](03-architecture.md) y [AGENTS.md](../AGENTS.md).
+
+
+
 ## 1. Descripción
 
 TamboRed es una plataforma multisitio para la gestión,

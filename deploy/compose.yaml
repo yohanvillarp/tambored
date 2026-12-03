@@ -1,0 +1,48 @@
+# Borrador para una VM Linux. No está aplicado en Azure.
+# No usa DDEV. Las imágenes no están fijadas por digest: hay que fijarlas
+# antes del primer arranque real.
+name: cauce
+
+services:
+  db:
+    image: mariadb:11.8
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-cauce}
+      MARIADB_USER: ${DB_USER:-cauce}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TYPO3_CONTEXT: Production
+      WEB_DOCUMENT_ROOT: /app/public
+      PHP_DISPLAY_ERRORS: "0"
+      TYPO3_DB_HOST: db
+      TYPO3_DB_NAME: ${DB_NAME:-cauce}
+      TYPO3_DB_USER: ${DB_USER:-cauce}
+      TYPO3_DB_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - fileadmin:/app/public/fileadmin
+      - typo3-var:/app/var
+
+volumes:
+  db:
+  fileadmin:
+  typo3-var:
