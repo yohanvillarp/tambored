@@ -1,12 +1,12 @@
-base: 'https://tambored.ddev.site/portal-ambiental/'
-
-websiteTitle: 'TamboRed Ambiental'
-
-rootPageId: 13
-
+base: 'https://tambopata.cauce.nikelyh.com/'
+baseVariants:
+  -
+    base: 'https://tambopata.cauce.ddev.site/'
+    condition: 'applicationContext == "Development/Local"'
+websiteTitle: 'Tambopata'
+rootPageId: 9
 dependencies:
   - tambored/sitepackage
-
 languages:
   -
     title: Español
@@ -16,6 +16,5 @@ languages:
     locale: es_PE.UTF-8
     navigationTitle: Español
     flag: pe
-
 errorHandling: {}
 routes: {}

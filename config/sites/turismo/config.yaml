@@ -1,13 +1,12 @@
-
-base: 'https://tambored.ddev.site/'
-
-websiteTitle: 'TamboRed'
-
-rootPageId: 9
-
+base: 'https://turismo.cauce.nikelyh.com/'
+baseVariants:
+  -
+    base: 'https://turismo.cauce.ddev.site/'
+    condition: 'applicationContext == "Development/Local"'
+websiteTitle: 'Turismo'
+rootPageId: 240
 dependencies:
   - tambored/sitepackage
-
 languages:
   -
     title: Español
@@ -17,6 +16,5 @@ languages:
     locale: es_PE.UTF-8
     navigationTitle: Español
     flag: pe
-
 errorHandling: {}
 routes: {}

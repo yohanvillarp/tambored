@@ -1,0 +1,20 @@
+base: 'https://ambiente.cauce.nikelyh.com/'
+baseVariants:
+  -
+    base: 'https://ambiente.cauce.ddev.site/'
+    condition: 'applicationContext == "Development/Local"'
+websiteTitle: 'Ambiente'
+rootPageId: 13
+dependencies:
+  - tambored/sitepackage
+languages:
+  -
+    title: Español
+    enabled: true
+    languageId: 0
+    base: /
+    locale: es_PE.UTF-8
+    navigationTitle: Español
+    flag: pe
+errorHandling: {}
+routes: {}

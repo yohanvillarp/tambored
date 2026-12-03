@@ -29,6 +29,6 @@ dataProcessing {
 
     meta {
         viewport = width=device-width, initial-scale=1
-        description = Plataforma institucional TamboRed
+        description = Cauce, prototipo académico de participación ciudadana
     }
 }

@@ -2,7 +2,7 @@ mod {
     web_layout {
         BackendLayouts {
             default {
-                title = TamboRed - Interior
+                title = Cauce - Interior
                 config {
                     backend_layout {
                         colCount = 1
@@ -22,7 +22,7 @@ mod {
                 }
             }
             Home {
-                title = TamboRed - Portada
+                title = Cauce - Portada
                 config {
                     backend_layout {
                         colCount = 1
