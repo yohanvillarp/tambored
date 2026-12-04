@@ -174,7 +174,7 @@ final class CatalogSeeder
 
     private function grantEditors(): void
     {
-        $tables = 'tx_caucereports_report,tx_caucereports_evidence,tx_caucereports_status_event,tx_caucereports_intervention,tx_caucereports_document,tx_caucereports_procedure,tx_caucereports_attraction,tx_caucereports_category,tx_caucereports_department,tx_caucereports_territory';
+        $tables = 'tx_caucereports_report,tx_caucereports_evidence,tx_caucereports_status_event,tx_caucereports_intervention,tx_caucereports_communique,tx_caucereports_document,tx_caucereports_procedure,tx_caucereports_attraction,tx_caucereports_category,tx_caucereports_department,tx_caucereports_territory';
         $query = $this->connectionPool->getQueryBuilderForTable('be_groups');
         $groups = $query->select('uid', 'db_mountpoints', 'tables_modify', 'tables_select', 'groupMods')
             ->from('be_groups')

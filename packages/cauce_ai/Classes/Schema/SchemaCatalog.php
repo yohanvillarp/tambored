@@ -15,6 +15,7 @@ final class SchemaCatalog
     public const SEGMENT = 'cauce_segmentation';
     public const GENERATED = 'cauce_generated_image';
     public const TOOL = 'cauce_tool_result';
+    public const COMMUNIQUE = 'cauce_communique';
 
     public function nameFor(string $operation): string
     {
@@ -25,6 +26,7 @@ final class SchemaCatalog
             'image.segment' => self::SEGMENT,
             'image.generate' => self::GENERATED,
             'tools.call' => self::TOOL,
+            'communique.draft' => self::COMMUNIQUE,
             default => throw new SchemaException('Operación desconocida: ' . $operation),
         };
     }
@@ -84,6 +86,10 @@ final class SchemaCatalog
             self::TOOL => $this->object([
                 'tool' => ['type' => 'string'],
                 'result' => ['type' => 'array', 'items' => ['type' => 'string']],
+            ]),
+            self::COMMUNIQUE => $this->object([
+                'title' => ['type' => 'string'],
+                'body' => ['type' => 'string'],
             ]),
         ];
         if (!isset($schemas[$name])) {

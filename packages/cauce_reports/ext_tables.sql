@@ -49,6 +49,22 @@ CREATE TABLE tx_caucereports_status_event (
     note text
 );
 
+CREATE TABLE tx_caucereports_communique (
+    uid int(11) unsigned NOT NULL auto_increment,
+    pid int(11) DEFAULT '0' NOT NULL,
+    tstamp int(11) unsigned DEFAULT '0' NOT NULL,
+    crdate int(11) unsigned DEFAULT '0' NOT NULL,
+    deleted smallint(5) unsigned DEFAULT '0' NOT NULL,
+    report int(11) DEFAULT '0' NOT NULL,
+    title varchar(255) DEFAULT '' NOT NULL,
+    body mediumtext,
+    status varchar(16) DEFAULT '' NOT NULL,
+    origin varchar(16) DEFAULT '' NOT NULL,
+    source_json mediumtext,
+    PRIMARY KEY (uid),
+    KEY report (report)
+);
+
 CREATE TABLE tx_caucereports_intervention (
     report int(11) DEFAULT '0' NOT NULL,
     department int(11) DEFAULT '0' NOT NULL,

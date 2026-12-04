@@ -97,6 +97,23 @@ Lista reportes `published`, `in_intervention` y `resolved`.
 
 No incluye la propuesta de IA ni la nota interna. Cada reporte público incluye `evidence`, con `role` (`before` o `after`) y `url`. Esa URL solo responde cuando el reporte ya es público.
 
+## `GET /cauce/api/communiques`
+
+Lista comunicados en estado `published` cuyo reporte sigue siendo público. Un borrador no aparece. El cuerpo ya incluye el código del reporte y la frase de indicadores calculada en el servidor.
+
+```json
+{
+  "communiques": [
+    {
+      "publicCode": "CAU-20261203-AB12CD",
+      "title": "Comunicado CAU-20261203-AB12CD",
+      "body": "Texto revisado por un editor.",
+      "reportStatus": "resolved"
+    }
+  ]
+}
+```
+
 ## `GET /cauce/api/reports/{publicCode}`
 
 Detalle de un reporte público: los mismos campos de la lista, más `history` (`from`, `to`, `actor`, `note`) e `intervention` (`summary`, `status`) o `null`. Un código pendiente o desconocido responde 404.

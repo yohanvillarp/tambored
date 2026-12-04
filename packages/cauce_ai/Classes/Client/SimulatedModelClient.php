@@ -53,6 +53,10 @@ final class SimulatedModelClient
                 'alt' => self::MARK,
                 'simulated' => true,
             ],
+            'communique.draft' => [
+                'title' => 'Comunicado ' . (is_string($userData['publicCode'] ?? null) ? $userData['publicCode'] : 'sin código'),
+                'body' => self::MARK . ' Reporte ' . (is_string($userData['publicCode'] ?? null) ? $userData['publicCode'] : '') . '. ' . (is_string($userData['interventionSummary'] ?? null) ? $userData['interventionSummary'] : ''),
+            ],
             'tools.call' => [
                 'tool' => 'list_categories',
                 'arguments' => [],

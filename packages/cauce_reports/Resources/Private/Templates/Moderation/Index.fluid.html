@@ -32,6 +32,22 @@
                         </form>
                     </td>
                 </tr>
+                <f:if condition="{report.canDraft}">
+                    <tr>
+                        <td colspan="4">
+                            <form method="post">
+                                <input type="hidden" name="token" value="{token}" />
+                                <input type="hidden" name="publicCode" value="{report.publicCode}" />
+                                <p>Comunicado {report.communiqueStatus}</p>
+                                <input type="text" name="communiqueTitle" value="{report.communiqueTitle}" maxlength="255" />
+                                <textarea name="communiqueBody" rows="6">{report.communiqueBody}</textarea>
+                                <button type="submit" name="action" value="draft">Redactar</button>
+                                <button type="submit" name="action" value="save_communique">Guardar</button>
+                                <button type="submit" name="action" value="publish_communique">Publicar comunicado</button>
+                            </form>
+                        </td>
+                    </tr>
+                </f:if>
             </f:for>
         </tbody>
     </table>

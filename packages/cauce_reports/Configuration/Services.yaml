@@ -10,5 +10,8 @@ services:
   Cauce\Reports\Middleware\ReportApiMiddleware:
     public: true
 
+  Cauce\Reports\Service\CommuniqueService:
+    public: true
+
   Cauce\Reports\Tool\ListCategoriesTool:
     tags: ['cauce.ai.tool']

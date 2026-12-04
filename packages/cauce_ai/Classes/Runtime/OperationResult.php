@@ -22,9 +22,9 @@ final class OperationResult
     /**
      * @param array<string, mixed> $proposal
      */
-    public static function proposal(string $mode, int $uid, array $proposal, bool $cached = false): self
+    public static function proposal(string $mode, int $uid, array $proposal, bool $cached = false, bool $accountVerified = false): self
     {
-        return new self($mode, false, false, $cached, $uid, $proposal, '');
+        return new self($mode, $accountVerified, false, $cached, $uid, $proposal, '');
     }
 
     public static function fallback(string $mode, int $uid, string $reason): self

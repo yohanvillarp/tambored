@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Cauce\Ai\Runtime;
 
+use Cauce\Ai\Client\ChatCompletion;
+use Cauce\Ai\Client\HttpPoster;
 use Cauce\Ai\Client\SimulatedModelClient;
 use Cauce\Ai\Log\OperationLog;
 use Cauce\Ai\Schema\SchemaCatalog;
@@ -19,6 +21,7 @@ final class OperationService
         private readonly SchemaValidatorAdapter $validator,
         private readonly ToolRegistry $tools,
         private readonly OperationLog $log,
+        private readonly HttpPoster $http,
     ) {}
 
     /**
@@ -32,19 +35,30 @@ final class OperationService
         } catch (SchemaException $exception) {
             return $this->storeFallback($modeName, $operation, '', $userData, $exception->getMessage(), $subjectTable, $subjectUid);
         }
-        $hash = hash('sha256', $operation . '|' . json_encode($userData, JSON_THROW_ON_ERROR));
+        $hash = hash('sha256', $operation . '|' . json_encode($this->hashable($userData), JSON_THROW_ON_ERROR));
         $cached = $this->log->findValidated($operation, $hash);
         if (is_array($cached) && is_string($cached['response_json'] ?? null)) {
             $payload = json_decode($cached['response_json'], true);
-            if (is_array($payload)) {
-                return OperationResult::proposal($modeName, (int)$cached['uid'], $payload, true);
+            $cachedLive = ($cached['run_mode'] ?? '') === 'live';
+            if (is_array($payload) && ($modeName === 'live') === $cachedLive) {
+                return OperationResult::proposal(
+                    $modeName,
+                    (int)$cached['uid'],
+                    $payload,
+                    true,
+                    $cachedLive,
+                );
             }
         }
         if ($this->log->countToday() >= $this->mode->dailyLimit()) {
             return $this->storeFallback($modeName, $operation, $schemaName, $userData, 'daily_limit', $subjectTable, $subjectUid, $hash);
         }
         try {
-            $raw = $this->dispatch($operation, $userData);
+            $dispatched = $this->dispatch($operation, $userData);
+            $raw = $dispatched['payload'];
+            if (!$dispatched['live']) {
+                $modeName = 'simulated';
+            }
             if ($operation === 'tools.call') {
                 $toolName = is_string($raw['tool'] ?? null) ? $raw['tool'] : '';
                 $arguments = is_array($raw['arguments'] ?? null) ? $raw['arguments'] : [];
@@ -57,6 +71,9 @@ final class OperationService
             }
             $this->validator->validate($this->schemas->get($schemaName), $payload);
         } catch (\Throwable $exception) {
+            if ($exception->getMessage() === 'missing_key') {
+                $modeName = 'simulated';
+            }
             return $this->storeFallback($modeName, $operation, $schemaName, $userData, $exception->getMessage(), $subjectTable, $subjectUid, $hash);
         }
         $uid = $this->log->append([
@@ -71,22 +88,37 @@ final class OperationService
             'subject_table' => $subjectTable,
             'subject_uid' => $subjectUid,
         ]);
-        return OperationResult::proposal($modeName, $uid, $payload);
+        return OperationResult::proposal($modeName, $uid, $payload, false, $modeName === 'live');
+    }
+
+    /**
+     * Las operaciones de chat usan la clave. La voz y SAM siguen simuladas:
+     * su contrato HTTP distinto no se ha verificado con esta cuenta.
+     *
+     * @param array<string, mixed> $userData
+     * @return array{payload: array<string, mixed>, live: bool}
+     */
+    private function dispatch(string $operation, array $userData): array
+    {
+        $chat = in_array($operation, ['image.classify', 'document.extract', 'communique.draft'], true);
+        if (!$this->mode->isLive() || !$chat) {
+            return ['payload' => $this->simulated->complete($operation, $userData), 'live' => false];
+        }
+        if (!$this->mode->hasKey()) {
+            throw new \RuntimeException('missing_key');
+        }
+        $payload = (new ChatCompletion($this->http, $this->schemas, $this->mode->key()))->complete($operation, $userData);
+        return ['payload' => $payload, 'live' => true];
     }
 
     /**
      * @param array<string, mixed> $userData
      * @return array<string, mixed>
      */
-    private function dispatch(string $operation, array $userData): array
+    private function hashable(array $userData): array
     {
-        if (!$this->mode->isLive()) {
-            return $this->simulated->complete($operation, $userData);
-        }
-        if (!$this->mode->hasKey()) {
-            throw new \RuntimeException('missing_key');
-        }
-        throw new \RuntimeException('La llamada en vivo todavía no está autorizada');
+        unset($userData['imageBase64'], $userData['audioBase64']);
+        return $userData;
     }
 
     /**

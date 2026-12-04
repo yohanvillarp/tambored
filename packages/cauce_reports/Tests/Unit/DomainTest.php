@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Cauce\Reports\Tests\Unit;
 
+use Cauce\Reports\Domain\CommuniqueFacts;
+use Cauce\Reports\Domain\CommuniqueText;
 use Cauce\Reports\Domain\Geo;
 use Cauce\Reports\Domain\IndicatorSummary;
 use Cauce\Reports\Domain\ReportStatus;
@@ -35,5 +37,43 @@ final class DomainTest extends TestCase
         self::assertSame(2, $summary['publicTotal']);
         self::assertSame(1, $summary['countsByScope']['ambiente']);
         self::assertSame(1, $summary['countsByStatus'][ReportStatus::PENDING]);
+    }
+
+    public function testCommuniqueFactsRejectCoordinatesAndImages(): void
+    {
+        $facts = [
+            'publicCode' => 'CAU-1',
+            'category' => 'bache',
+            'territory' => 'Tambopata',
+            'status' => 'en intervención',
+            'title' => 'Hundimiento',
+            'interventionSummary' => 'Se cerró el carril.',
+        ];
+        CommuniqueFacts::assertAllowed($facts);
+        $encoded = json_encode($facts, JSON_THROW_ON_ERROR);
+        self::assertStringNotContainsString('latitude', $encoded);
+        self::assertStringNotContainsString('image', $encoded);
+        $this->expectException(\InvalidArgumentException::class);
+        CommuniqueFacts::assertAllowed($facts + ['latitude' => '-12.5']);
+    }
+
+    public function testCommuniqueKeepsTheCodeAndTheCountedSentence(): void
+    {
+        $facts = [
+            'publicCode' => 'CAU-1',
+            'category' => 'bache',
+            'territory' => 'Tambopata',
+            'status' => 'resuelto',
+            'title' => 'Hundimiento',
+            'interventionSummary' => 'Se reparó.',
+        ];
+        $indicators = IndicatorSummary::fromRows([
+            ['status' => ReportStatus::RESOLVED, 'scope' => 'participacion'],
+            ['status' => ReportStatus::INTERVENTION, 'scope' => 'participacion'],
+        ]);
+        $text = CommuniqueText::fromProposal('Aviso', 'La vía quedó abierta.', $facts, $indicators);
+        self::assertStringContainsString('CAU-1', $text['body']);
+        self::assertStringContainsString('2 reportes públicos, 1 en intervención y 1 resueltos', $text['body']);
+        self::assertStringNotContainsString('999 reportes', $text['body']);
     }
 }

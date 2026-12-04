@@ -7,6 +7,7 @@ namespace Cauce\Reports\Middleware;
 use Cauce\Ai\Runtime\OperationService;
 use Cauce\Reports\Image\ImageInspector;
 use Cauce\Reports\Image\ImageRejected;
+use Cauce\Reports\Service\CommuniqueService;
 use Cauce\Reports\Service\ReportWorkflow;
 use Cauce\Reports\Service\WorkflowException;
 use Psr\Http\Message\ResponseInterface;
@@ -21,6 +22,7 @@ final class ReportApiMiddleware implements MiddlewareInterface
 {
     public function __construct(
         private readonly ReportWorkflow $workflow,
+        private readonly CommuniqueService $communiques,
         private readonly OperationService $operations,
         private readonly ImageInspector $images,
     ) {}
@@ -42,6 +44,7 @@ final class ReportApiMiddleware implements MiddlewareInterface
                 'POST /cauce/api/audio/transcribe' => $this->transcribe($request),
                 'POST /cauce/api/reports/segment' => $this->segment($request),
                 'GET /cauce/api/reports/public' => new JsonResponse(['reports' => $this->workflow->publicReports()]),
+                'GET /cauce/api/communiques' => new JsonResponse(['communiques' => $this->communiques->published()]),
                 'GET /cauce/api/indicators' => new JsonResponse($this->workflow->indicators()),
                 'GET /cauce/api/documents' => new JsonResponse(['documents' => $this->workflow->documents()]),
                 'GET /cauce/api/procedures' => new JsonResponse(['procedures' => $this->workflow->procedures()]),
@@ -78,6 +81,7 @@ final class ReportApiMiddleware implements MiddlewareInterface
             'scope' => $scope,
             'note' => (string)($payload['note'] ?? ''),
             'imageSha256' => $image['sha256'],
+            'imageBase64' => base64_encode($image['bytes']),
         ]);
         return new JsonResponse($result->toArray());
     }

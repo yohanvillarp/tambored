@@ -21,7 +21,7 @@ final class LiveChatClient
      */
     public function post(array $payload): array
     {
-        $body = json_encode($payload, JSON_THROW_ON_ERROR);
+        $body = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $headers = [
             'Authorization' => 'Bearer ' . $this->apiKey,
             'Content-Type' => 'application/json',
@@ -30,7 +30,7 @@ final class LiveChatClient
         $attempt = 0;
         while (true) {
             $attempt++;
-            $response = $this->poster->post($this->baseUrl . '/chat/completions', $headers, $body, 15);
+            $response = $this->poster->post($this->baseUrl . '/chat/completions', $headers, $body, 30);
             if ($response['status'] >= 200 && $response['status'] < 300) {
                 $decoded = json_decode($response['body'], true);
                 if (!is_array($decoded)) {

@@ -6,6 +6,25 @@ namespace Cauce\Ai\Runtime;
 
 final class AiMode
 {
+    public function __construct()
+    {
+        if (defined('PHPUNIT_COMPOSER_INSTALL')) {
+            return;
+        }
+        $root = dirname(__DIR__, 4);
+        if (class_exists(\TYPO3\CMS\Core\Core\Environment::class)) {
+            try {
+                $project = \TYPO3\CMS\Core\Core\Environment::getProjectPath();
+                if ($project !== '') {
+                    $root = $project;
+                }
+            } catch (\Throwable) {
+                // El arranque de TYPO3 todavía no fijó la ruta. Sirve la del paquete.
+            }
+        }
+        EnvFile::loadMissing($root . '/.env');
+    }
+
     public function isLive(): bool
     {
         return getenv('CAUCE_AI_MODE') === 'live';
@@ -13,8 +32,13 @@ final class AiMode
 
     public function hasKey(): bool
     {
+        return $this->key() !== '';
+    }
+
+    public function key(): string
+    {
         $key = getenv('CAUCE_META_API_KEY');
-        return is_string($key) && $key !== '';
+        return is_string($key) ? trim($key) : '';
     }
 
     public function dailyLimit(): int
