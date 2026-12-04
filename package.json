@@ -4,11 +4,21 @@
     "description": "Herramientas de desarrollo de Git para TamboRed",
     "scripts": {
         "prepare": "husky",
-        "commitlint": "commitlint --edit"
+        "commitlint": "commitlint --edit",
+        "typecheck": "tsc --noEmit",
+        "build:icons": "node scripts/build-icons.mjs",
+        "build:frontend": "node scripts/build-icons.mjs && vite build",
+        "dev:frontend": "vite build --watch"
     },
     "devDependencies": {
         "@commitlint/cli": "^21.2.4",
         "@commitlint/config-conventional": "^21.2.4",
-        "husky": "^9.1.7"
+        "@phosphor-icons/core": "^2.1.1",
+        "husky": "^9.1.7",
+        "typescript": "^7.0.2",
+        "vite": "^8.4.1"
+    },
+    "dependencies": {
+        "motion": "^14.14.0"
     }
 }
