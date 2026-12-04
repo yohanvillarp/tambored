@@ -2,7 +2,13 @@
 
 La auditoría de partida es del 3 de diciembre de 2026. El orden siguiente no depende de una fecha de presentación.
 
-La base técnica local de sitios y árboles ya está hecha. Las interfaces de producto y los módulos de IA siguen sin implementarse. Una capacidad se da por hecha cuando el recorrido correspondiente queda verificado, no cuando existe un esqueleto.
+Los siete sitios y sus árboles ya existen en DDEV. Las portadas tienen bloques nativos en TYPO3 y el catálogo de cada portal consume sus registros funcionales. Queda por verificar el recorrido editorial completo y el contenido residual. El detalle está en [11-editorial-inventory.md](11-editorial-inventory.md).
+
+## Coordinación activa
+
+- Codex mantiene la semilla editorial, las relaciones IRRE y FAL, sus pruebas de persistencia y el modelo de permisos. Consulta esta lista y el diff antes de intervenir en configuración compartida.
+- Antigravity mantiene la integración visual de los CTypes y del contenido residual. Las plantillas, TypeScript, CSS, Kori, Motion y los artefactos de Vite forman parte de ese trabajo.
+- Los cambios de payload de catálogo o publicación se registran en [los contratos](contracts/README.md) antes de ajustar frontend y backend.
 
 ## Decisiones confirmadas
 
@@ -19,7 +25,7 @@ La base técnica local de sitios y árboles ya está hecha. Las interfaces de pr
 
 ## Hecho en esta fase
 
-1. Skills revisadas en `.agents/skills/`, con enlaces para Cursor y Antigravity.
+1. Skills revisadas en `.agents/skills/` y compartidas entre Codex y Antigravity.
 2. Commits locales de hostnames, HTTPS, workspaces y el guardia de etapas. Sin push.
 3. Contexto `Development/Local` comprobado en CLI y en la web.
 4. Respaldo `var/backups/pre-cauce-sites-2026-12-03.sql.gz`.
@@ -56,3 +62,8 @@ El renombre de `tambored_sitepackage` se hace cuando deje de arrastrar identific
 ## Preguntas abiertas
 
 - ¿Quién ejecuta DNS y la VM cuando el despliegue esté listo para salir de local?
+
+## Coordinación activa
+
+- **Antigravity (frontend / editorial):** completado el corte de migración editorial de frontend (`Cauce*.fluid.html`, `ReportTracker.fluid.html`, `tracker.ts`, `Language/locallang.xlf`, eliminación de `serviceGuides`, `ATTRACTIONS`, `SAMPLE_DOCS`, `STORY_STAGES` y notas fijas de muestra en Tambopata, previsualización backend con miniatura FAL en `CauceBlock.fluid.html`, reacción de Kori ante `is_valid_urban_incident: false`). Sin archivos abiertos en conflicto.
+- **Coordinación pendiente con Codex (backend / TYPO3):** revisión de `DataHandler` sin `UPDATE` manual en `SeedCauceEditorialCommand.php`, localización en `tx_tamboredsitepackage_item`, permisos `be_groups` para los 5 CTypes nuevos y definición de modelo/contrato para publicaciones y agenda territorial de Tambopata.

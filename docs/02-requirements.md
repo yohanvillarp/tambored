@@ -11,6 +11,7 @@ Los requisitos describen el producto. El primer conjunto integrado es la primera
 - No se calculan dimensiones físicas ni profundidad de un daño sin datos suficientes para hacerlo.
 - No se inventan requisitos legales de trámites.
 - Las cifras públicas se calculan desde registros del sistema.
+- El texto, las imágenes y los enlaces editoriales se administran en TYPO3. Fluid no es su almacén. El inventario está en [11-editorial-inventory.md](11-editorial-inventory.md).
 - No se envían datos personales reales a un proveedor externo. El prototipo usa datos ficticios.
 - Las credenciales del proveedor de IA permanecen en el servidor.
 

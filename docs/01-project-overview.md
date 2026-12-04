@@ -16,6 +16,10 @@ Hay siete sitios con base de producción y variante `Development/Local`. El coma
 - Hay una sola instalación TYPO3 14.3.12 para todos los portales.
 - El producto comprende los siete portales y las capacidades de IA investigadas. El primer conjunto integrado no es el límite.
 
+## Fuente editorial
+
+El contenido que un editor debe poder cambiar sale de TYPO3. El inventario de portadas, páginas interiores y registros está en [11-editorial-inventory.md](11-editorial-inventory.md). Los principios están en [03-architecture.md](03-architecture.md).
+
 ## Hallazgos verificados
 
 La configuración de sitios posterior a la auditoría dejó los siete portales respondiendo por HTTPS en sus hosts de DDEV. `tambored.ddev.site` ya no publica un sitio. El árbol de Camino sigue en la base, sin configuración de sitio. El detalle y las comprobaciones están en [04-multisite.md](04-multisite.md). La auditoría del estado anterior está en [research/current-state-audit.md](research/current-state-audit.md).

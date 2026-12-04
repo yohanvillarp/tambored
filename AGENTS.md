@@ -1,8 +1,8 @@
 # Reglas de trabajo — Cauce
 
-Cauce es un prototipo académico de gobierno digital. El repositorio y el proyecto DDEV siguen llamándose `tambored`. El nombre público del producto es Cauce.
+Cauce es una plataforma independiente de gobierno digital para Madre de Dios. Su primera implementación territorial es Tambopata. Conserva avisos claros sobre su carácter independiente y sobre los datos simulados. El repositorio, el proyecto DDEV y el paquete principal conservan los identificadores `tambored` y `tambored_sitepackage`.
 
-Estas reglas aplican al agente de ingeniería y a Antigravity. El detalle vive en `docs/`. La documentación oficial de las versiones instaladas prevalece sobre cualquier skill comunitaria.
+Estas reglas aplican a Codex y Antigravity. El detalle vive en `docs/`. La documentación oficial de las versiones instaladas prevalece sobre cualquier skill comunitaria.
 
 ## Límites
 
@@ -26,6 +26,25 @@ El orden de trabajo sale de las dependencias técnicas, la calidad, la mantenibi
 
 El primer conjunto integrado —reporte, moderación, mapa, intervención, indicador y comunicado— es la primera entrega coherente. El producto sigue incluyendo los siete portales y las capacidades investigadas: SAM 3.1, procesamiento documental, transcripción de voz e interfaces generativas. Cada una entra cuando sus dependencias están resueltas y la implementación es verificable.
 
+## Contenido editorial
+
+TYPO3 es la fuente principal del contenido editorial. El detalle y el inventario están en `docs/03-architecture.md` y `docs/11-editorial-inventory.md`.
+
+- Los títulos, descripciones, imágenes, enlaces y secciones editoriales se administran desde el CMS.
+- Fluid define la presentación. No guarda el texto editorial que un editor debería poder cambiar.
+- CSS define el sistema visual. Ese diseño personalizado se conserva.
+- Motion y TypeScript definen animaciones e interacciones, no el contenido.
+- Las extensiones de dominio administran operaciones y registros funcionales.
+- Los indicadores salen de registros y de cálculos verificables.
+- Site Settings guarda la configuración global y las variantes que de verdad cambian por sitio.
+- Las etiquetas funcionales traducibles de interfaz se mantienen en XLIFF.
+- FAL administra los recursos multimedia editoriales.
+- El contenido inicial se instala de forma reproducible. Una migración no pisa lo que un editor ya cambió.
+- Cada contenido tiene una fuente. Los estados vacío, oculto y eliminado de esa fuente se respetan también en Fluid y TypeScript.
+- Una fecha no justifica dejar el texto fijo en la plantilla.
+
+No todo vive en `tt_content`. Un reporte, su evidencia, su intervención, su comunicado, un indicador calculado y el catálogo que sostiene una operación siguen siendo registros de dominio. La excepción se documenta cuando el registro tiene estado, permisos o un cálculo que una página no expresa.
+
 ## Cómo cambiar el sistema
 
 - Preferir Site Handling, Site Sets, TypoScript, Fluid, TCA, FAL, permisos de backend y Workspaces antes de escribir un sustituto.
@@ -45,14 +64,14 @@ El primer conjunto integrado —reporte, moderación, mapa, intervención, indic
 
 ## Verificación mínima
 
-- Comprobar `git status` antes de editar.
+- Comprobar `git status` y `git diff` antes de editar.
 - Después de tocar sitios, comprobar el contexto con `ddev exec php vendor/bin/typo3 --version` y una solicitud HTTPS real.
 - Después de cambiar configuración de sitio, validar con `ddev exec php vendor/bin/typo3 site:validate`.
 - No dar por corregido un dominio solo porque DDEV lo anuncia. TYPO3 tiene que resolver un sitio.
 
 ## Skills compartidas
 
-La copia canónica está en `.agents/skills/`. Cursor las ve por `.cursor/skills/` y Antigravity por `.gemini/skills/`. Procedencia, licencia y exclusiones: `.agents/skills/PROVENANCE.md`.
+Codex usa la copia canónica de `.agents/skills/`. Antigravity dispone de los enlaces de `.gemini/skills/`. Los enlaces de Cursor quedan como parte del historial de incorporación de las skills. La procedencia, las licencias y las exclusiones están en `.agents/skills/PROVENANCE.md`.
 
 Una skill no autoriza a reinstalar TYPO3, borrar la base, ejecutar instaladores ni cambiar grupos de backend. Si discrepa con `vendor/` o con la documentación de TYPO3 14.3.12, manda la instalación.
 
@@ -60,9 +79,11 @@ Una skill no autoriza a reinstalar TYPO3, borrar la base, ejecutar instaladores 
 
 ## Coordinación
 
-Antigravity investiga IA, extensiones y experiencia de uso. La clasificación automática de reportes es una función central; la clasificación manual queda como alternativa si el proveedor falla. SAM 3.1, el procesamiento documental, la transcripción de voz y las interfaces generativas forman parte de la visión.
+**Codex** lleva arquitectura, extensiones TYPO3, PHP, dominio, persistencia, TCA, DataHandler, IRRE, FAL, Workspaces, permisos, APIs, IA, seguridad, pruebas automatizadas e infraestructura de producción.
 
-No editar a la vez un archivo que el otro agente esté cambiando. Los documentos de `docs/research/` asignados a Antigravity no se reescriben desde aquí. Si uno de ellos todavía planifica contra el 7 de diciembre de 2026, manda esta estrategia y `docs/02-requirements.md`.
+**Antigravity** lleva identidad visual, sistema de diseño, Fluid, CSS, TypeScript, Motion, Kori, Phosphor Icons, Leaflet, experiencia de usuario, componentes editoriales, interfaces interactivas y pruebas de navegador.
+
+En un cambio compartido, cada agente revisa el diff y deja su alcance y los archivos en uso en [la hoja de ruta](docs/12-roadmap.md#coordinación-activa). Actualiza la nota al terminar. Los cambios de datos entre backend y frontend se acuerdan en `docs/contracts/` antes de cambiar a sus consumidores. Los informes de `docs/research/` conservan su autoría y contexto histórico.
 
 ## Dónde leer
 
@@ -71,6 +92,7 @@ No editar a la vez un archivo que el otro agente esté cambiando. Los documentos
 | Producto y estado | `docs/01-project-overview.md` |
 | Requisitos y primer conjunto | `docs/02-requirements.md` |
 | Arquitectura y paquetes | `docs/03-architecture.md` |
+| Inventario editorial | `docs/11-editorial-inventory.md` |
 | Dominios y sitios | `docs/04-multisite.md` |
 | Entorno local | `docs/08-development.md` |
 | Orden de trabajo | `docs/12-roadmap.md` |

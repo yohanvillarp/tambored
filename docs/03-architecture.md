@@ -9,6 +9,21 @@
 - No hay `sys_template` en la base. La presentación sale de Site Sets, que es el mecanismo actual de TYPO3 14.
 - El tema `typo3/theme-camino` v14.3.12 permanece instalado hasta una decisión de retiro. No es la identidad de Cauce.
 
+## Fuente editorial
+
+TYPO3 es el CMS del contenido, no solo el enrutador. Fluid presenta, CSS define el sistema visual y Motion y TypeScript animan e interactúan. Esas capas no sustituyen el texto, la imagen ni el enlace que un editor debe poder cambiar. El diseño personalizado se conserva al mover el contenido.
+
+| Qué | Dónde vive |
+|---|---|
+| Títulos, bajadas, secciones, imágenes y enlaces editoriales | Páginas y `tt_content`, con archivos en FAL |
+| Variante real de un sitio: nombre corto, antetítulo, titular y bajada de portada, color | Site Settings `cauce.portal*` |
+| Etiquetas fijas de interfaz, como «Publicar» o «Cerrar» | Archivos de traducción |
+| Reportes, evidencias, intervenciones, comunicados, categorías y territorios | Tablas de `cauce_reports` |
+| Indicadores | Cálculo sobre esos registros, nunca un número escrito en la plantilla |
+| Trámites, atractivos y documentos de muestra | Registros editables. La semilla PHP solo crea la primera versión y no la reescribe si el editor ya la cambió |
+
+El inventario de lo que hoy está fijo, lo que ya sale de un registro y lo que ya está en `tt_content` está en [11-editorial-inventory.md](11-editorial-inventory.md). El 4 de diciembre de 2026 las portadas de Cauce, Participación, Transparencia, Servicios y Turismo no tenían ningún elemento visible. Tambopata y Ambiente tenían uno cada una, y no es el contenido que el visitante ve en la portada.
+
 ## Propuesta — responsabilidades
 
 TYPO3 sigue siendo dueño de páginas, contenido editorial, archivos FAL, usuarios de backend y publicación.
