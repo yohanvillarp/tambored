@@ -1,29 +1,108 @@
 <f:layout name="Page" />
 
 <f:section name="Main">
-<main>
-    <section class="hero">
-        <div class="container">
-            <span class="eyebrow">
-                PROTOTIPO INSTITUCIONAL
-            </span>
+<f:variable name="activePortal" value="{settings.cauce.portalKey -> f:or(alternative: site.identifier)}" />
 
-            <h1>Una ciudad,<br>
-                información conectada.
-            </h1>
+<main id="contenido-principal" data-is-home="true">
+    <f:if condition="{activePortal} == 'cauce'">
+        <f:render partial="Portals/CauceHome" arguments="{_all}" />
+    </f:if>
 
-            <p>
-                Un espacio para organizar programas,
-                actividades e información pública
-                de manera clara y accesible.
-            </p>
-        </div>
-    </section>
+    <f:if condition="{activePortal} == 'participa'">
+        <section class="portal-masthead">
+            <div class="wrap portal-masthead__grid">
+                <div>
+                    <span class="kicker" data-motion-hero>{settings.cauce.portalEyebrow}</span>
+                    <h1 data-motion-hero>{settings.cauce.portalHeadline}</h1>
+                </div>
+                <div data-motion-hero>
+                    <p class="portal-masthead__lead">{settings.cauce.portalLead}</p>
+                    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:22px;">
+                        <a class="cta cta--solid" href="#estudio-reporte">Reportar incidencia</a>
+                        <a class="cta cta--outline" href="#mapa-publico">Ver mapa público</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <f:render partial="Portals/ParticipaStudio" arguments="{_all}" />
+    </f:if>
 
-    <section class="content container">
-        <f:render.contentArea
-            contentArea="{content.main}"
-        />
+    <f:if condition="{activePortal} == 'transparencia'">
+        <section class="portal-masthead">
+            <div class="wrap portal-masthead__grid">
+                <div>
+                    <span class="kicker" data-motion-hero>{settings.cauce.portalEyebrow}</span>
+                    <h1 data-motion-hero>{settings.cauce.portalHeadline}</h1>
+                </div>
+                <div data-motion-hero>
+                    <p class="portal-masthead__lead">{settings.cauce.portalLead}</p>
+                </div>
+            </div>
+        </section>
+        <f:render partial="Portals/TransparenciaPanel" arguments="{_all}" />
+    </f:if>
+
+    <f:if condition="{activePortal} == 'tambopata'">
+        <f:render partial="Portals/TambopataHome" arguments="{_all}" />
+    </f:if>
+
+    <f:if condition="{activePortal} == 'servicios'">
+        <section class="portal-masthead">
+            <div class="wrap">
+                <span class="kicker" data-motion-hero>{settings.cauce.portalEyebrow}</span>
+                <h1 data-motion-hero style="max-width:18ch;">{settings.cauce.portalHeadline}</h1>
+                <p class="portal-masthead__lead" data-motion-hero style="margin-top:16px;max-width:56ch;">{settings.cauce.portalLead}</p>
+
+                <form class="intent-search" role="search" data-cauce-service-search>
+                    <label for="cauce-service-query" class="sr-only">¿Qué trámite o servicio buscas?</label>
+                    <input id="cauce-service-query" type="search" placeholder="Ej. Licencia de funcionamiento, recojo de residuos, constancia…" />
+                    <button type="submit" class="cta cta--solid">
+                        <f:render partial="Icon" arguments="{name: 'search', size: 18}" />
+                        <span>Buscar</span>
+                    </button>
+                </form>
+                <p class="field__hint" style="margin-top:10px;" data-service-search-hint>
+                    Orientación basada únicamente en las guías publicadas en este portal.
+                </p>
+            </div>
+        </section>
+        <f:render partial="Portals/ServiciosHome" arguments="{_all}" />
+    </f:if>
+
+    <f:if condition="{activePortal} == 'turismo'">
+        <section class="portal-masthead portal-masthead--photo">
+            <img src="{f:uri.resource(path: 'Images/tambopata-canopy.jpg', extensionName: 'TamboredSitepackage')}" alt="Amanecer en el lago Sandoval y palmeras de aguaje en Tambopata, Madre de Dios" />
+            <div class="flagship-hero__scrim"></div>
+            <div class="wrap" style="padding-bottom:12px;">
+                <span class="kicker kicker--light" data-motion-hero>{settings.cauce.portalEyebrow}</span>
+                <h1 data-motion-hero style="color:#ffffff;max-width:18ch;">{settings.cauce.portalHeadline}</h1>
+                <p class="portal-masthead__lead" data-motion-hero style="color:var(--ink-on-dark-soft);margin-top:14px;max-width:54ch;">{settings.cauce.portalLead}</p>
+            </div>
+        </section>
+        <f:render partial="Portals/TurismoHome" arguments="{_all}" />
+    </f:if>
+
+    <f:if condition="{activePortal} == 'ambiente'">
+        <section class="portal-masthead portal-masthead--night">
+            <div class="wrap portal-masthead__grid">
+                <div>
+                    <span class="kicker kicker--light" data-motion-hero>{settings.cauce.portalEyebrow}</span>
+                    <h1 data-motion-hero style="color:#ffffff;">{settings.cauce.portalHeadline}</h1>
+                </div>
+                <div data-motion-hero>
+                    <p class="portal-masthead__lead">{settings.cauce.portalLead}</p>
+                    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:22px;">
+                        <a class="cta cta--light" data-cauce-portal="participa" href="https://participa.cauce.ddev.site/#estudio-reporte">Reportar alerta ambiental</a>
+                        <a class="cta cta--outline-dark" href="#mapa-publico">Explorar mapa</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <f:render partial="Portals/AmbienteMap" arguments="{_all}" />
+    </f:if>
+
+    <section class="cms-editorial wrap" aria-label="Contenido del portal">
+        <f:render.contentArea contentArea="{content.main}" />
     </section>
 </main>
 </f:section>

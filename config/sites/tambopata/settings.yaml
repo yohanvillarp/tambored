@@ -1,0 +1,10 @@
+cauce:
+  portalKey: 'tambopata'
+  portalLabel: 'Tambopata'
+  portalEyebrow: 'Boletín y gestión territorial'
+  portalHeadline: 'Información local, comunicados y avances del territorio.'
+  portalLead: 'Consulta anuncios, programas en marcha y acciones vinculadas a las necesidades reportadas por los vecinos de Puerto Maldonado y Tambopata.'
+  portalAccent: '#0F3D4C'
+  portalAccentSoft: '#E3EFF3'
+  portalAccentInk: '#0A2933'
+  showPrototypeBanner: false

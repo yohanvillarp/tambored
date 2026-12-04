@@ -1,0 +1,258 @@
+<section class="flagship-hero">
+    <div class="flagship-hero__media" aria-hidden="true">
+        <img src="{f:uri.resource(path: 'Images/madre-de-dios-hero.jpg', extensionName: 'TamboredSitepackage')}" alt="" />
+        <div class="flagship-hero__scrim"></div>
+    </div>
+
+    <div class="wrap flagship-hero__grid">
+        <div class="flagship-hero__content">
+            <span class="kicker kicker--light" data-motion-hero>Madre de Dios · Iniciativa cívica territorial</span>
+            <h1 data-motion-hero>Madre de Dios, conectada <em>desde su gente</em>.</h1>
+            <p class="flagship-hero__lead" data-motion-hero>
+                Una plataforma independiente que reúne participación ciudadana, información local, transparencia, servicios y territorio. Inicia en Tambopata y Puerto Maldonado.
+            </p>
+            <div class="flagship-hero__actions" data-motion-hero>
+                <a class="cta cta--solid" href="#ecosistema">
+                    <span>Explorar los portales</span>
+                    <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16}" />
+                </a>
+                <a class="cta cta--outline-dark" href="#territorios">
+                    Conocer los territorios
+                </a>
+            </div>
+        </div>
+
+        <aside class="flagship-hero__aside" aria-label="Accesos directos del territorio" data-motion-hero>
+            <div class="hero-aside__head">
+                <span class="mono hero-aside__coords">12°35'S · 69°11'W</span>
+                <span class="hero-aside__place">Tambopata · Puerto Maldonado</span>
+            </div>
+            <ul class="hero-aside__links">
+                <li>
+                    <a data-cauce-portal="participa" href="https://participa.cauce.ddev.site/">
+                        <f:render partial="Icon" arguments="{name: 'portal-participa', size: 22, class: 'hero-aside__icon'}" />
+                        <span>Participación ciudadana</span>
+                        <f:render partial="Icon" arguments="{name: 'arrow-up-right', size: 15, class: 'hero-aside__arrow'}" />
+                    </a>
+                </li>
+                <li>
+                    <a data-cauce-portal="transparencia" href="https://transparencia.cauce.ddev.site/">
+                        <f:render partial="Icon" arguments="{name: 'portal-transparencia', size: 22, class: 'hero-aside__icon'}" />
+                        <span>Transparencia y datos</span>
+                        <f:render partial="Icon" arguments="{name: 'arrow-up-right', size: 15, class: 'hero-aside__arrow'}" />
+                    </a>
+                </li>
+                <li>
+                    <a data-cauce-portal="ambiente" href="https://ambiente.cauce.ddev.site/">
+                        <f:render partial="Icon" arguments="{name: 'portal-ambiente', size: 22, class: 'hero-aside__icon'}" />
+                        <span>Ambiente y conservación</span>
+                        <f:render partial="Icon" arguments="{name: 'arrow-up-right', size: 15, class: 'hero-aside__arrow'}" />
+                    </a>
+                </li>
+            </ul>
+        </aside>
+    </div>
+</section>
+
+<!-- 1. PROTAGONISTA DE CAUCE: Explorador interactivo del ecosistema de portales -->
+<section id="ecosistema" class="section-band section-band--compact-top" data-motion-reveal>
+    <div class="wrap">
+        <div class="section-intro">
+            <div>
+                <span class="kicker">Ecosistema de portales</span>
+                <h2>Cada necesidad ciudadana tiene su propio espacio conectado.</h2>
+            </div>
+            <p>
+                Cauce articula seis portales especializados sobre una misma estructura editorial y de datos. Filtra según lo que buscas explorar hoy.
+            </p>
+        </div>
+
+        <div class="ecosystem-filters" role="tablist" aria-label="Filtrar portales por propósito" data-cauce-ecosystem-filters>
+            <button type="button" class="eco-tab" role="tab" aria-selected="true" data-eco-filter="all">Todos los portales</button>
+            <button type="button" class="eco-tab" role="tab" aria-selected="false" data-eco-filter="ciudadania">Ciudadanía y entorno</button>
+            <button type="button" class="eco-tab" role="tab" aria-selected="false" data-eco-filter="institucion">Gestión y datos</button>
+            <button type="button" class="eco-tab" role="tab" aria-selected="false" data-eco-filter="guia">Servicios y territorio</button>
+        </div>
+
+        <ol class="portal-directory" data-cauce-portal-directory>
+            <li class="portal-row" data-motion-item data-eco-group="institucion">
+                <a class="portal-row__link" data-cauce-portal="tambopata" href="https://tambopata.cauce.ddev.site/" style="--row-accent:#0F3D4C;">
+                    <f:render partial="Icon" arguments="{name: 'portal-tambopata', size: 32, class: 'portal-row__icon'}" />
+                    <span>
+                        <span class="portal-row__name">Tambopata</span>
+                        <span class="portal-row__state">Información local · Tambopata</span>
+                    </span>
+                    <p class="portal-row__desc">Comunicados, programas locales y avances territoriales vinculados a las acciones realizadas en la provincia.</p>
+                    <span class="portal-row__action">
+                        <span>Entrar</span>
+                        <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16, class: 'portal-row__arrow'}" />
+                    </span>
+                </a>
+            </li>
+            <li class="portal-row" data-motion-item data-eco-group="ciudadania">
+                <a class="portal-row__link" data-cauce-portal="participa" href="https://participa.cauce.ddev.site/" style="--row-accent:#C84B24;">
+                    <f:render partial="Icon" arguments="{name: 'portal-participa', size: 32, class: 'portal-row__icon'}" />
+                    <span>
+                        <span class="portal-row__name">Participación</span>
+                        <span class="portal-row__state">Reportes y mapa · Activo en Tambopata</span>
+                    </span>
+                    <p class="portal-row__desc">Reporta problemas urbanos con fotografía, revisa sugerencias editables, ubica el punto en el mapa y sigue su atención.</p>
+                    <span class="portal-row__action">
+                        <span>Entrar</span>
+                        <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16, class: 'portal-row__arrow'}" />
+                    </span>
+                </a>
+            </li>
+            <li class="portal-row" data-motion-item data-eco-group="institucion">
+                <a class="portal-row__link" data-cauce-portal="transparencia" href="https://transparencia.cauce.ddev.site/" style="--row-accent:#1D352D;">
+                    <f:render partial="Icon" arguments="{name: 'portal-transparencia', size: 32, class: 'portal-row__icon'}" />
+                    <span>
+                        <span class="portal-row__name">Transparencia</span>
+                        <span class="portal-row__state">Indicadores y registro · Activo en Tambopata</span>
+                    </span>
+                    <p class="portal-row__desc">Cifras obtenidas directamente de los registros del sistema y trazabilidad pública. La consulta documental asistida llegará en la siguiente etapa.</p>
+                    <span class="portal-row__action">
+                        <span>Entrar</span>
+                        <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16, class: 'portal-row__arrow'}" />
+                    </span>
+                </a>
+            </li>
+            <li class="portal-row" data-motion-item data-eco-group="guia">
+                <a class="portal-row__link" data-cauce-portal="servicios" href="https://servicios.cauce.ddev.site/" style="--row-accent:#1E4E68;">
+                    <f:render partial="Icon" arguments="{name: 'portal-servicios', size: 32, class: 'portal-row__icon'}" />
+                    <span>
+                        <span class="portal-row__name">Servicios</span>
+                        <span class="portal-row__state">Trámites y orientación · En desarrollo</span>
+                    </span>
+                    <p class="portal-row__desc">Espacio orientado a trámites claros, requisitos ordenados y guía ciudadana basada en información verificada.</p>
+                    <span class="portal-row__action">
+                        <span>Entrar</span>
+                        <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16, class: 'portal-row__arrow'}" />
+                    </span>
+                </a>
+            </li>
+            <li class="portal-row" data-motion-item data-eco-group="guia">
+                <a class="portal-row__link" data-cauce-portal="turismo" href="https://turismo.cauce.ddev.site/" style="--row-accent:#B57415;">
+                    <f:render partial="Icon" arguments="{name: 'portal-turismo', size: 32, class: 'portal-row__icon'}" />
+                    <span>
+                        <span class="portal-row__name">Turismo</span>
+                        <span class="portal-row__state">Descubrimiento territorial · En desarrollo</span>
+                    </span>
+                    <p class="portal-row__desc">Atractivos naturales, ríos, cultura amazónica y rutas curadas de Tambopata y Madre de Dios.</p>
+                    <span class="portal-row__action">
+                        <span>Entrar</span>
+                        <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16, class: 'portal-row__arrow'}" />
+                    </span>
+                </a>
+            </li>
+            <li class="portal-row" data-motion-item data-eco-group="ciudadania">
+                <a class="portal-row__link" data-cauce-portal="ambiente" href="https://ambiente.cauce.ddev.site/" style="--row-accent:#156B45;">
+                    <f:render partial="Icon" arguments="{name: 'portal-ambiente', size: 32, class: 'portal-row__icon'}" />
+                    <span>
+                        <span class="portal-row__name">Ambiente</span>
+                        <span class="portal-row__state">Monitoreo y conservación · Mapa activo</span>
+                    </span>
+                    <p class="portal-row__desc">Comparte la base de reportes para alertas ambientales de residuos e inundaciones junto a programas de conservación.</p>
+                    <span class="portal-row__action">
+                        <span>Entrar</span>
+                        <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16, class: 'portal-row__arrow'}" />
+                    </span>
+                </a>
+            </li>
+        </ol>
+    </div>
+</section>
+
+<!-- 2. TERRITORIOS DE MADRE DE DIOS -->
+<section id="territorios" class="section-band section-band--stone" data-motion-reveal>
+    <div class="wrap">
+        <div class="section-intro">
+            <div>
+                <span class="kicker">Alcance territorial</span>
+                <h2>Pensado desde Tambopata, preparado para Madre de Dios.</h2>
+            </div>
+            <p>
+                Cauce inicia su despliegue en Puerto Maldonado y Tambopata. Manu y Tahuamanu figuran como posibles expansiones futuras del mismo modelo, sin servicios activos por ahora.
+            </p>
+        </div>
+
+        <div class="territory-split">
+            <div id="cauce-territory-map" class="territory-map" role="application" aria-label="Mapa geográfico de Madre de Dios mostrando Tambopata como primera implementación y Manu y Tahuamanu como posibles expansiones"></div>
+
+            <div>
+                <ul class="territory-provinces">
+                    <li class="territory-province" data-motion-item>
+                        <div class="territory-province__head">
+                            <h3>Tambopata</h3>
+                            <span class="territory-province__state">Primera implementación</span>
+                        </div>
+                        <p>Territorio inicial centrado en Puerto Maldonado. Integra los portales activos, seguimiento ciudadano, mapa e indicadores verificables.</p>
+                    </li>
+                    <li class="territory-province" data-motion-item>
+                        <div class="territory-province__head">
+                            <h3>Manu</h3>
+                            <span class="territory-province__state" style="color:var(--ink-muted);">Expansión posible</span>
+                        </div>
+                        <p>Sin servicios activos en esta etapa. Previsto a futuro con énfasis en conservación, información local y territorio.</p>
+                    </li>
+                    <li class="territory-province" data-motion-item>
+                        <div class="territory-province__head">
+                            <h3>Tahuamanu</h3>
+                            <span class="territory-province__state" style="color:var(--ink-muted);">Expansión posible</span>
+                        </div>
+                        <p>Sin servicios activos en esta etapa. Previsto para extender la misma base hacia el corredor norte e Iñapari.</p>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 3. PROPÓSITO, CONEXIÓN E INTELIGENCIA ARTIFICIAL RESPONSABLE -->
+<section id="principios" class="section-band section-band--night" data-motion-reveal>
+    <div class="wrap">
+        <div class="section-intro">
+            <div>
+                <span class="kicker kicker--light">Principios de diseño</span>
+                <h2>Información conectada, datos reales e inteligencia artificial con criterio.</h2>
+            </div>
+            <p>
+                Cauce busca superar la fragmentación habitual entre portales locales: enlaza participación, gestión y rendición de cuentas manteniendo claridad y control humano.
+            </p>
+        </div>
+
+        <div class="principles-grid">
+            <article class="principle-item" data-motion-item>
+                <f:render partial="Icon" arguments="{name: 'portal-cauce', size: 26, class: 'principle-item__icon'}" />
+                <h3>Un solo ecosistema, no sitios aislados</h3>
+                <p>
+                    Lo que ocurre en Participación y Ambiente alimenta directamente las cifras de Transparencia y los avances de Tambopata, sin duplicar esfuerzos ni perder trazabilidad.
+                </p>
+            </article>
+
+            <article class="principle-item" data-motion-item>
+                <f:render partial="Icon" arguments="{name: 'ai-sparkle', size: 26, class: 'principle-item__icon'}" />
+                <h3>La inteligencia artificial asiste, las personas deciden</h3>
+                <p>
+                    La IA ayuda a estructurar propuestas, documentos y orientación, pero ninguna clasificación o publicación se da por definitiva sin confirmación ciudadana o revisión humana.
+                </p>
+            </article>
+
+            <article class="principle-item" data-motion-item>
+                <f:render partial="Icon" arguments="{name: 'scales', size: 26, class: 'principle-item__icon'}" />
+                <h3>Cifras verificables, nunca inventadas</h3>
+                <p>
+                    Los indicadores se calculan exclusivamente a partir de registros comprobables. Los requisitos y datos de orientación provienen de contenidos curados, no de texto generado.
+                </p>
+            </article>
+
+            <article class="principle-item" data-motion-item>
+                <f:render partial="Icon" arguments="{name: 'shield-check', size: 26, class: 'principle-item__icon'}" />
+                <h3>Independencia y claridad</h3>
+                <p>
+                    Cauce es una iniciativa independiente y académica orientada a explorar mejores experiencias cívicas digitales. No sustituye canales oficiales ni representa a una entidad estatal.
+                </p>
+            </article>
+        </div>
+    </div>
+</section>

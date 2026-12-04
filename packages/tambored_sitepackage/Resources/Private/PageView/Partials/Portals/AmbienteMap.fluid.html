@@ -1,0 +1,47 @@
+<section id="mapa-publico" class="section-band section-band--stone" data-cauce-public-map-section data-initial-scope="ambiente">
+    <div class="wrap">
+        <div class="section-intro">
+            <div>
+                <span class="kicker">Monitoreo ambiental</span>
+                <h2>Alertas y cuidado ambiental en Madre de Dios.</h2>
+            </div>
+            <p>
+                Consulta los reportes ambientales publicados sobre residuos, inundaciones y espacios verdes de la provincia de Tambopata.
+            </p>
+        </div>
+
+        <div class="filter-strip" role="region" aria-label="Filtros ambientales">
+            <select id="filter-scope" data-filter-scope aria-label="Ámbito">
+                <option value="ambiente" selected>Medio ambiente</option>
+                <option value="all">Todos los ámbitos</option>
+                <option value="participacion">Ciudad y vía pública</option>
+            </select>
+            <select id="filter-category" data-filter-category aria-label="Categoría">
+                <option value="all">Todas las categorías</option>
+                <option value="residuos">Residuos</option>
+                <option value="inundacion">Inundación</option>
+                <option value="espacio_publico">Espacio público</option>
+                <option value="otro">Otro</option>
+            </select>
+            <select id="filter-status" data-filter-status aria-label="Estado">
+                <option value="all">Todos los estados públicos</option>
+                <option value="published">Publicado</option>
+                <option value="in_intervention">En intervención</option>
+                <option value="resolved">Resuelto</option>
+            </select>
+        </div>
+
+        <div class="map-split">
+            <div id="cauce-public-map" class="cauce-map cauce-map--tall" role="application" aria-label="Mapa de alertas ambientales en Madre de Dios"></div>
+            <div>
+                <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;">
+                    <h3 style="margin:0;font-family:var(--font-display);font-size:22px;font-weight:500;">Alertas visibles</h3>
+                    <span class="mono" style="font-size:13px;color:var(--ink-muted);"><span data-public-count>0</span> casos</span>
+                </div>
+                <div class="report-feed" data-public-report-list aria-live="polite">
+                    <p style="color:var(--ink-muted);font-size:14px;">Cargando alertas ambientales…</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

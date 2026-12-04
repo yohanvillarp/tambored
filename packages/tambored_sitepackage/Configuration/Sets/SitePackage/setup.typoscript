@@ -1,34 +1,60 @@
-
 page = PAGE
 page {
+    bodyTagCObject = TEXT
+    bodyTagCObject {
+        value = <body data-portal="{$cauce.portalKey}" style="--portal-accent: {$cauce.portalAccent}; --portal-accent-soft: {$cauce.portalAccentSoft}; --portal-accent-ink: {$cauce.portalAccentInk};">
+    }
+
+    headerData {
+        10 = TEXT
+        10.value (
+            <link rel="preconnect" href="https://fonts.googleapis.com">
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+            <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+        )
+    }
+
     10 = PAGEVIEW
     10 {
         paths {
             100 = EXT:tambored_sitepackage/Resources/Private/PageView/
         }
 
-        
-dataProcessing {
-    10 = page-content
+        dataProcessing {
+            10 = page-content
 
-    20 = menu
-    20 {
-        as = mainMenu
-        special = directory
-        special.value.data = site:rootPageId
-        levels = 1
-        titleField = nav_title // title
-    }
-}
-
+            20 = menu
+            20 {
+                as = mainMenu
+                special = directory
+                special.value.data = site:rootPageId
+                levels = 1
+                titleField = nav_title // title
+            }
+        }
     }
 
     includeCSS {
-        tambored = EXT:tambored_sitepackage/Resources/Public/Css/main.css
+        leaflet = https://unpkg.com/leaflet@1.9.4/dist/leaflet.css
+        leaflet.external = 1
+        leaflet.integrity = sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=
+        leaflet.crossorigin = anonymous
+        cauce = EXT:tambored_sitepackage/Resources/Public/Dist/cauce.css
+    }
+
+    includeJSFooterlibs {
+        leaflet = https://unpkg.com/leaflet@1.9.4/dist/leaflet.js
+        leaflet.external = 1
+        leaflet.integrity = sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=
+        leaflet.crossorigin = anonymous
+    }
+
+    includeJSFooter {
+        cauce = EXT:tambored_sitepackage/Resources/Public/Dist/cauce.js
     }
 
     meta {
         viewport = width=device-width, initial-scale=1
-        description = Cauce, prototipo académico de participación ciudadana
+        description = Cauce — Plataforma ciudadana y gobierno digital para Puerto Maldonado y Madre de Dios.
     }
 }

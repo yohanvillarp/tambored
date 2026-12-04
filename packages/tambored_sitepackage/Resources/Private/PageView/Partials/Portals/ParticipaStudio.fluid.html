@@ -1,0 +1,342 @@
+<section class="participa-pulse" data-cauce-live-indicators aria-label="Resumen de reportes en Tambopata">
+    <div class="wrap participa-pulse__grid">
+        <div class="participa-pulse__item">
+            <span class="participa-pulse__label">Reportes públicos</span>
+            <span class="participa-pulse__value tabular" data-kpi="publicTotal">—</span>
+        </div>
+        <div class="participa-pulse__item">
+            <span class="participa-pulse__label">En revisión</span>
+            <span class="participa-pulse__value tabular" data-kpi="pending_moderation">—</span>
+        </div>
+        <div class="participa-pulse__item">
+            <span class="participa-pulse__label">En intervención</span>
+            <span class="participa-pulse__value tabular" data-kpi="in_intervention">—</span>
+        </div>
+        <div class="participa-pulse__item">
+            <span class="participa-pulse__label">Casos resueltos</span>
+            <span class="participa-pulse__value tabular" data-kpi="resolved">—</span>
+        </div>
+    </div>
+</section>
+
+<section id="estudio-reporte" class="section-band">
+    <div class="wrap">
+        <div class="studio-grid" data-cauce-report-studio data-default-scope="participacion">
+            <!-- Columna 1: Evidencia fotográfica + lectura asistida -->
+            <div class="studio-panel">
+                <div class="studio-panel__head">
+                    <h2>1. Evidencia fotográfica</h2>
+                    <span class="mono" style="font-size:12px;color:var(--ink-muted);">JPEG · PNG · WebP · máx. 5 MB</span>
+                </div>
+
+                <div class="dropzone" data-dropzone>
+                    <input type="file" id="cauce-photo-input" accept="image/jpeg,image/png,image/webp" aria-label="Seleccionar fotografía de la incidencia" />
+                    <f:render partial="Icon" arguments="{name: 'camera', size: 30, class: 'dropzone__icon'}" />
+                    <strong style="display:block;font-size:16px;margin-bottom:6px;">Arrastra una fotografía o pulsa para elegirla</strong>
+                    <span class="field__hint">Procura evitar rostros reconocibles, placas vehiculares o datos personales.</span>
+                </div>
+
+                <div class="preview-frame" data-preview-wrap hidden>
+                    <img data-preview-img alt="Vista previa de la fotografía seleccionada para el reporte" />
+                    <svg class="preview-seg-svg" viewBox="0 0 640 420" preserveAspectRatio="none" data-seg-svg hidden aria-hidden="true">
+                        <rect x="195" y="238" width="250" height="114" rx="4" class="preview-seg-box" />
+                        <ellipse cx="320" cy="295" rx="116" ry="44" class="preview-seg-mask" />
+                    </svg>
+                    <div class="preview-hud" data-overlay-hud hidden>
+                        <span class="preview-hud__tag" data-overlay-category>Propuesta de categoría</span>
+                        <span class="preview-hud__tag" data-overlay-meta>Severidad · Confianza</span>
+                    </div>
+                </div>
+
+                <div class="seg-toolbar" data-seg-toolbar hidden>
+                    <button type="button" class="seg-toggle" aria-pressed="false" data-btn-seg-toggle>
+                        <f:render partial="Icon" arguments="{name: 'ai-layers', size: 16}" />
+                        <span>Mostrar capa de segmentación</span>
+                    </button>
+                    <span class="mono seg-toolbar__hint">Vista referencial · No calcula medidas físicas</span>
+                </div>
+
+                <div class="field" style="margin-top:18px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <label for="cauce-citizen-note">Comentario breve (opcional)</label>
+                        <button type="button" class="voice-btn" aria-pressed="false" data-btn-voice>
+                            <f:render partial="Icon" arguments="{name: 'voice-mic', size: 16}" />
+                            <span data-voice-label>Grabar nota de voz</span>
+                        </button>
+                    </div>
+                    <input type="text" id="cauce-citizen-note" placeholder="Ej. Hueco profundo con agua acumulada frente al parque" maxlength="240" />
+                    <span class="field__hint" data-voice-status>Ayuda a precisar la sugerencia automática antes de confirmar.</span>
+                </div>
+
+                <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                    <button type="button" class="cta cta--solid" data-btn-analyze disabled>
+                        <f:render partial="Icon" arguments="{name: 'ai-sparkle', size: 18}" />
+                        <span>Analizar fotografía</span>
+                    </button>
+                    <button type="button" class="cta cta--outline" data-btn-demo-image>
+                        <f:render partial="Icon" arguments="{name: 'upload', size: 17}" />
+                        <span>Usar imagen de prueba</span>
+                    </button>
+                </div>
+
+                <div class="ai-box" data-ai-panel hidden aria-live="polite">
+                    <div class="ai-box__head">
+                        <strong style="font-size:14.5px;">Sugerencia editable</strong>
+                        <span class="mode-tag" data-ai-mode-badge>Simulación de prueba</span>
+                    </div>
+                    <p data-ai-summary style="margin:0;font-size:14.5px;color:var(--ink-secondary);"></p>
+                    <ul data-ai-notes style="margin:10px 0 0;padding-left:18px;font-size:13.5px;color:var(--ink-muted);"></ul>
+                    <div class="notice notice--warn" data-privacy-warning hidden>
+                        Aviso de privacidad: revisa si en la fotografía aparecen rostros o placas visibles antes de enviarla.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Columna 2: Confirmación ciudadana + mapa selector -->
+            <form class="studio-panel" data-report-form novalidate>
+                <div class="studio-panel__head">
+                    <h2>2. Confirma los datos y ubica el punto</h2>
+                    <span class="mono" style="font-size:12px;color:var(--ink-muted);">Tambopata</span>
+                </div>
+
+                <div class="field">
+                    <label>Categoría confirmada</label>
+                    <div class="cat-picker" role="radiogroup" aria-label="Seleccionar categoría de incidencia" data-cat-picker>
+                        <button type="button" class="cat-chip" role="radio" aria-checked="true" data-cat-val="bache">
+                            <f:render partial="Icon" arguments="{name: 'cat-bache', size: 20}" />
+                            <span>Bache</span>
+                        </button>
+                        <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="residuos">
+                            <f:render partial="Icon" arguments="{name: 'cat-residuos', size: 20}" />
+                            <span>Residuos</span>
+                        </button>
+                        <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="inundacion">
+                            <f:render partial="Icon" arguments="{name: 'cat-inundacion', size: 20}" />
+                            <span>Inundación</span>
+                        </button>
+                        <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="alumbrado">
+                            <f:render partial="Icon" arguments="{name: 'cat-alumbrado', size: 20}" />
+                            <span>Alumbrado</span>
+                        </button>
+                        <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="senalizacion">
+                            <f:render partial="Icon" arguments="{name: 'cat-senalizacion', size: 20}" />
+                            <span>Señalización</span>
+                        </button>
+                        <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="espacio_publico">
+                            <f:render partial="Icon" arguments="{name: 'cat-espacio', size: 20}" />
+                            <span>Espacio público</span>
+                        </button>
+                        <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="otro">
+                            <f:render partial="Icon" arguments="{name: 'cat-otro', size: 20}" />
+                            <span>Otro</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label for="cauce-scope">Tipo de espacio</label>
+                        <select id="cauce-scope" name="scope" required>
+                            <option value="participacion">Ciudad y vía pública</option>
+                            <option value="ambiente">Medio ambiente</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="cauce-category">Categoría (lista)</label>
+                        <select id="cauce-category" name="category" required>
+                            <option value="bache">Bache en vía</option>
+                            <option value="residuos">Residuos sólidos</option>
+                            <option value="inundacion">Inundación o aniego</option>
+                            <option value="alumbrado">Alumbrado público</option>
+                            <option value="senalizacion">Señalización vial</option>
+                            <option value="espacio_publico">Espacio público deteriorado</option>
+                            <option value="otro">Otro</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="cauce-department">Área sugerida de atención</label>
+                    <select id="cauce-department" name="department" required>
+                        <option value="obras">Obras e infraestructura</option>
+                        <option value="limpieza">Limpieza pública</option>
+                        <option value="medio_ambiente">Medio ambiente</option>
+                        <option value="servicios_publicos">Servicios públicos</option>
+                        <option value="revision_manual">Revisión manual</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="cauce-title">Título del reporte</label>
+                    <input type="text" id="cauce-title" name="title" required maxlength="160" placeholder="Ej. Hundimiento en calzada de Av. León Velarde" />
+                </div>
+
+                <div class="field">
+                    <label for="cauce-description">Descripción confirmada</label>
+                    <textarea id="cauce-description" name="description" required maxlength="1200" placeholder="Describe brevemente lo ocurrido y una referencia cercana."></textarea>
+                </div>
+
+                <div class="field">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <label for="cauce-lat">Ubicación en el mapa (arrastra el marcador o haz clic)</label>
+                        <button type="button" class="cta cta--outline" style="min-height:36px;padding:0 14px;font-size:13px;" data-btn-geolocate>
+                            <f:render partial="Icon" arguments="{name: 'crosshair', size: 16}" />
+                            <span>Usar mi ubicación</span>
+                        </button>
+                    </div>
+                    <div id="cauce-picker-map" class="cauce-map" role="application" aria-label="Mapa interactivo para ubicar el reporte en Puerto Maldonado"></div>
+                    <div class="field-row" style="margin-top:8px;">
+                        <div>
+                            <label for="cauce-lat" class="sr-only">Latitud</label>
+                            <input type="number" id="cauce-lat" name="latitude" step="0.0001" min="-13.5" max="-9.8" value="-12.5933" required />
+                            <span class="field__hint mono">Latitud (-13.5 a -9.8)</span>
+                        </div>
+                        <div>
+                            <label for="cauce-lng" class="sr-only">Longitud</label>
+                            <input type="number" id="cauce-lng" name="longitude" step="0.0001" min="-72.5" max="-68.5" value="-69.1891" required />
+                            <span class="field__hint mono">Longitud (-72.5 a -68.5)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <label class="consent-box">
+                    <input type="checkbox" id="cauce-consent" name="locationConsent" required />
+                    <span>Confirmo que esta información es de prueba o autorizada para Cauce y acepto registrar la ubicación señalada en el mapa.</span>
+                </label>
+
+                <button type="submit" class="cta cta--solid" style="width:100%;" data-btn-submit>
+                    Confirmar y enviar reporte a revisión
+                </button>
+
+                <div data-form-feedback aria-live="polite"></div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<f:render partial="Portals/ParticipaMapOnly" arguments="{_all}" />
+
+<!-- Recorrido ciudadano de 6 etapas trasladado a Participación -->
+<section id="como-funciona" class="section-band" data-motion-reveal>
+    <div class="wrap">
+        <div class="section-intro">
+            <div>
+                <span class="kicker">Cómo funciona el reporte</span>
+                <h2>De una fotografía en tu calle a una mejora visible.</h2>
+            </div>
+            <p>
+                Recorre las seis etapas del proceso en Participación. La asistencia inteligente propone y ordena la información, pero las personas siempre confirman y revisan antes de publicar.
+            </p>
+        </div>
+
+        <div class="story-explorer" data-cauce-story>
+            <ol class="story-rail" role="tablist" aria-label="Etapas del reporte ciudadano">
+                <li class="story-step" data-motion-item>
+                    <button type="button" class="story-step__btn" role="tab" aria-selected="true" data-story-step="0">
+                        <span class="story-step__num">01</span>
+                        <span>
+                            <span class="story-step__title">Fotografía el problema</span>
+                            <span class="story-step__copy">Sube una imagen desde tu celular o computadora. Protegemos tu privacidad retirando datos sensibles de la foto.</span>
+                        </span>
+                    </button>
+                </li>
+                <li class="story-step" data-motion-item>
+                    <button type="button" class="story-step__btn" role="tab" aria-selected="false" data-story-step="1">
+                        <span class="story-step__num">02</span>
+                        <span>
+                            <span class="story-step__title">Propuesta editable</span>
+                            <span class="story-step__copy">El sistema sugiere categoría, descripción y área responsable para ahorrarte tiempo, siempre bajo tu control.</span>
+                        </span>
+                    </button>
+                </li>
+                <li class="story-step" data-motion-item>
+                    <button type="button" class="story-step__btn" role="tab" aria-selected="false" data-story-step="2">
+                        <span class="story-step__num">03</span>
+                        <span>
+                            <span class="story-step__title">Ubicación consentida</span>
+                            <span class="story-step__copy">Marcas el punto exacto en Puerto Maldonado y detectamos si ya existe un reporte cercano para evitar duplicados.</span>
+                        </span>
+                    </button>
+                </li>
+                <li class="story-step" data-motion-item>
+                    <button type="button" class="story-step__btn" role="tab" aria-selected="false" data-story-step="3">
+                        <span class="story-step__num">04</span>
+                        <span>
+                            <span class="story-step__title">Revisión antes de publicar</span>
+                            <span class="story-step__copy">Un equipo revisa el reporte antes de hacerlo visible en el mapa público, cuidando la veracidad y la privacidad.</span>
+                        </span>
+                    </button>
+                </li>
+                <li class="story-step" data-motion-item>
+                    <button type="button" class="story-step__btn" role="tab" aria-selected="false" data-story-step="4">
+                        <span class="story-step__num">05</span>
+                        <span>
+                            <span class="story-step__title">Intervención y evidencia</span>
+                            <span class="story-step__copy">Al atenderse el caso, se registra la intervención con fotografía posterior para comparar el antes y el después.</span>
+                        </span>
+                    </button>
+                </li>
+                <li class="story-step" data-motion-item>
+                    <button type="button" class="story-step__btn" role="tab" aria-selected="false" data-story-step="5">
+                        <span class="story-step__num">06</span>
+                        <span>
+                            <span class="story-step__title">Indicadores y comunicación</span>
+                            <span class="story-step__copy">Las cifras de Transparencia se actualizan con cada avance y se puede informar a la comunidad en Tambopata.</span>
+                        </span>
+                    </button>
+                </li>
+            </ol>
+
+            <div class="story-stage" role="tabpanel" aria-live="polite" data-story-stage>
+                <div>
+                    <span class="story-stage__meta" data-stage-meta>Etapa 01 · Captura</span>
+                    <h3 class="story-stage__title" data-stage-title>Una evidencia clara desde el lugar</h3>
+                    <p class="story-stage__desc" data-stage-desc>
+                        Baches, acumulación de residuos, aniegos, alumbrado o espacios públicos dañados pueden documentarse en segundos desde cualquier teléfono.
+                    </p>
+                </div>
+                <div class="story-stage__artifact" data-stage-artifact>
+                    <strong style="display:block;margin-bottom:6px;color:#ffffff;">Cuidado desde el primer paso</strong>
+                    Las fotografías se ajustan automáticamente y no se publican en abierto hasta pasar por revisión humana.
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section-band section-band--stone" data-motion-reveal>
+    <div class="wrap">
+        <div class="section-intro">
+            <div>
+                <span class="kicker">Seguimiento visual</span>
+                <h2>Antes y después de cada intervención.</h2>
+            </div>
+            <p>
+                Cuando un reporte se atiende y cierra con evidencia posterior, cualquier persona puede contrastar ambos estados con el deslizador interactivo.
+            </p>
+        </div>
+
+        <div style="max-width:780px;" data-cauce-compare>
+            <div class="compare-stage">
+                <div class="compare-layer compare-layer--before">
+                    <div style="text-align:center;max-width:34ch;">
+                        <span class="mono" style="font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:#f4b79b;">Evidencia inicial</span>
+                        <p style="margin:8px 0 0;font-family:var(--font-display);font-size:24px;">Calzada deteriorada reportada</p>
+                        <p style="margin:8px 0 0;font-size:14px;opacity:0.86;">Demostración interactiva del comparador visual de Cauce.</p>
+                    </div>
+                </div>
+                <div class="compare-layer compare-layer--after">
+                    <div style="text-align:center;max-width:34ch;">
+                        <span class="mono" style="font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:#a7f3d0;">Evidencia posterior</span>
+                        <p style="margin:8px 0 0;font-family:var(--font-display);font-size:24px;">Intervención concluida y verificada</p>
+                        <p style="margin:8px 0 0;font-size:14px;opacity:0.9;">Usa el control deslizante o las flechas del teclado para comparar.</p>
+                    </div>
+                </div>
+                <div class="compare-handle" aria-hidden="true"></div>
+            </div>
+            <label for="cauce-compare-slider" class="sr-only">Deslizador de comparación entre evidencia inicial y posterior</label>
+            <input id="cauce-compare-slider" type="range" min="0" max="100" value="50" class="compare-range" data-compare-range />
+        </div>
+    </div>
+</section>

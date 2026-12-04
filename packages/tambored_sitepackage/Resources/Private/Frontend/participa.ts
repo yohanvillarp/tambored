@@ -1,0 +1,614 @@
+import { refreshLiveIndicators } from './ui';
+import { animateFeedbackReveal } from './motion';
+
+const PUERTO_MALDONADO = { lat: -12.5933, lng: -69.1891 };
+const MADRE_DE_DIOS_BOUNDS = { minLat: -13.5, maxLat: -9.8, minLng: -72.5, maxLng: -68.5 };
+
+const STATUS_LABELS: Record<string, string> = {
+  pending_moderation: 'En revisión',
+  published: 'Publicado',
+  in_intervention: 'En intervención',
+  resolved: 'Resuelto',
+};
+
+const CATEGORY_LABELS: Record<string, string> = {
+  bache: 'Bache en vía',
+  residuos: 'Residuos sólidos',
+  inundacion: 'Inundación o aniego',
+  alumbrado: 'Alumbrado público',
+  senalizacion: 'Señalización vial',
+  espacio_publico: 'Espacio público',
+  otro: 'Otro',
+};
+
+const CATEGORY_SCOPE_MAP: Record<string, string> = {
+  bache: 'participacion',
+  residuos: 'ambos',
+  inundacion: 'ambos',
+  alumbrado: 'participacion',
+  senalizacion: 'participacion',
+  espacio_publico: 'ambos',
+  otro: 'ambos',
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  published: '#0f3d4c',
+  in_intervention: '#c84b24',
+  resolved: '#156b45',
+};
+
+function clampCoord(lat: number, lng: number): { lat: number; lng: number } {
+  const safeLat = Math.min(MADRE_DE_DIOS_BOUNDS.maxLat, Math.max(MADRE_DE_DIOS_BOUNDS.minLat, lat));
+  const safeLng = Math.min(MADRE_DE_DIOS_BOUNDS.maxLng, Math.max(MADRE_DE_DIOS_BOUNDS.minLng, lng));
+  return { lat: Number(safeLat.toFixed(5)), lng: Number(safeLng.toFixed(5)) };
+}
+
+function createDemoImageDataUrl(): string {
+  const canvas = document.createElement('canvas');
+  canvas.width = 640;
+  canvas.height = 420;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+
+  ctx.fillStyle = '#dde5df';
+  ctx.fillRect(0, 0, 640, 165);
+  ctx.fillStyle = '#1b4d37';
+  ctx.fillRect(0, 128, 640, 44);
+  ctx.fillStyle = '#575c60';
+  ctx.fillRect(0, 170, 640, 250);
+
+  ctx.fillStyle = '#382a22';
+  ctx.beginPath();
+  ctx.ellipse(320, 295, 118, 44, 0.08, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#6c584a';
+  ctx.beginPath();
+  ctx.ellipse(315, 290, 96, 31, 0.06, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(10, 21, 18, 0.88)';
+  ctx.fillRect(16, 16, 330, 42);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '600 14px system-ui, sans-serif';
+  ctx.fillText('IMAGEN DE PRUEBA · CAUCE TAMBOPATA', 28, 42);
+
+  return canvas.toDataURL('image/jpeg', 0.88);
+}
+
+function renderFeedback(container: HTMLElement, message: string, kind: 'warn' | 'info' | 'success'): void {
+  container.innerHTML = '';
+  const div = document.createElement('div');
+  div.className = `notice notice--${kind}`;
+  div.textContent = message;
+  container.appendChild(div);
+  animateFeedbackReveal(div);
+}
+
+export function initReportStudio(): void {
+  const studio = document.querySelector<HTMLElement>('[data-cauce-report-studio]');
+  if (!studio) return;
+
+  const fileInput = studio.querySelector<HTMLInputElement>('#cauce-photo-input');
+  const dropzone = studio.querySelector<HTMLElement>('[data-dropzone]');
+  const previewWrap = studio.querySelector<HTMLElement>('[data-preview-wrap]');
+  const previewImg = studio.querySelector<HTMLImageElement>('[data-preview-img]');
+  const overlayHud = studio.querySelector<HTMLElement>('[data-overlay-hud]');
+  const overlayCategory = studio.querySelector<HTMLElement>('[data-overlay-category]');
+  const overlayMeta = studio.querySelector<HTMLElement>('[data-overlay-meta]');
+  const segSvg = studio.querySelector<SVGElement>('[data-seg-svg]');
+  const segToolbar = studio.querySelector<HTMLElement>('[data-seg-toolbar]');
+  const btnSegToggle = studio.querySelector<HTMLButtonElement>('[data-btn-seg-toggle]');
+  const btnVoice = studio.querySelector<HTMLButtonElement>('[data-btn-voice]');
+  const voiceLabel = studio.querySelector<HTMLElement>('[data-voice-label]');
+  const voiceStatus = studio.querySelector<HTMLElement>('[data-voice-status]');
+  const catButtons = studio.querySelectorAll<HTMLButtonElement>('[data-cat-val]');
+  const noteInput = studio.querySelector<HTMLInputElement>('#cauce-citizen-note');
+  const btnAnalyze = studio.querySelector<HTMLButtonElement>('[data-btn-analyze]');
+  const btnDemoImage = studio.querySelector<HTMLButtonElement>('[data-btn-demo-image]');
+  const aiPanel = studio.querySelector<HTMLElement>('[data-ai-panel]');
+  const aiModeBadge = studio.querySelector<HTMLElement>('[data-ai-mode-badge]');
+  const aiSummary = studio.querySelector<HTMLElement>('[data-ai-summary]');
+  const aiNotes = studio.querySelector<HTMLElement>('[data-ai-notes]');
+  const privacyWarning = studio.querySelector<HTMLElement>('[data-privacy-warning]');
+
+  const form = studio.querySelector<HTMLFormElement>('[data-report-form]');
+  if (!form || !fileInput || !dropzone || !previewWrap || !previewImg || !overlayHud || !noteInput || !btnAnalyze || !btnDemoImage || !aiPanel || !aiModeBadge || !aiSummary || !aiNotes || !privacyWarning) {
+    return;
+  }
+
+  const scopeSelect = form.querySelector<HTMLSelectElement>('#cauce-scope')!;
+  const categorySelect = form.querySelector<HTMLSelectElement>('#cauce-category')!;
+  const deptSelect = form.querySelector<HTMLSelectElement>('#cauce-department')!;
+  const titleInput = form.querySelector<HTMLInputElement>('#cauce-title')!;
+  const descInput = form.querySelector<HTMLTextAreaElement>('#cauce-description')!;
+  const latInput = form.querySelector<HTMLInputElement>('#cauce-lat')!;
+  const lngInput = form.querySelector<HTMLInputElement>('#cauce-lng')!;
+  const consentInput = form.querySelector<HTMLInputElement>('#cauce-consent')!;
+  const btnGeolocate = form.querySelector<HTMLButtonElement>('[data-btn-geolocate]')!;
+  const btnSubmit = form.querySelector<HTMLButtonElement>('[data-btn-submit]')!;
+  const feedbackEl = form.querySelector<HTMLElement>('[data-form-feedback]')!;
+
+  let currentImageBase64 = '';
+
+  const syncCategoryChips = (value: string) => {
+    catButtons.forEach((btn) => {
+      btn.setAttribute('aria-checked', String(btn.getAttribute('data-cat-val') === value));
+    });
+  };
+
+  catButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.getAttribute('data-cat-val') || 'bache';
+      categorySelect.value = val;
+      syncCategoryChips(val);
+      const catScope = CATEGORY_SCOPE_MAP[val] || 'ambos';
+      if (catScope !== 'ambos') scopeSelect.value = catScope;
+    });
+  });
+
+  categorySelect.addEventListener('change', () => syncCategoryChips(categorySelect.value));
+
+  // Toggle de capa de segmentación visual (preparada para SAM 3.1)
+  if (btnSegToggle && segSvg) {
+    btnSegToggle.addEventListener('click', () => {
+      const active = btnSegToggle.getAttribute('aria-pressed') === 'true';
+      const next = !active;
+      btnSegToggle.setAttribute('aria-pressed', String(next));
+      segSvg.toggleAttribute('hidden', !next);
+      const label = btnSegToggle.querySelector('span');
+      if (label) label.textContent = next ? 'Ocultar capa de segmentación' : 'Mostrar capa de segmentación';
+    });
+  }
+
+  // Captura de nota de voz vía MediaRecorder (preparada para Muse Voice Transcribe)
+  if (btnVoice && voiceLabel && voiceStatus) {
+    let recorder: MediaRecorder | null = null;
+    let stream: MediaStream | null = null;
+    let timerId: number | null = null;
+    let seconds = 0;
+
+    const stopRecording = () => {
+      if (timerId !== null) window.clearInterval(timerId);
+      timerId = null;
+      if (recorder && recorder.state !== 'inactive') recorder.stop();
+      if (stream) stream.getTracks().forEach((t) => t.stop());
+      stream = null;
+      btnVoice.setAttribute('aria-pressed', 'false');
+      voiceLabel.textContent = 'Grabar nota de voz';
+    };
+
+    btnVoice.addEventListener('click', async () => {
+      if (recorder && recorder.state === 'recording') {
+        stopRecording();
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+        voiceStatus.textContent = 'Tu navegador no permite grabación de audio; escribe tu nota directamente.';
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const chunks: BlobPart[] = [];
+        recorder = new MediaRecorder(stream);
+        seconds = 0;
+
+        recorder.ondataavailable = (e) => {
+          if (e.data.size > 0) chunks.push(e.data);
+        };
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: recorder?.mimeType || 'audio/webm' });
+          const kb = Math.max(1, Math.round(blob.size / 1024));
+          voiceStatus.textContent = `Audio capturado (${seconds} s · ${kb} KB). Listo para transcripción cuando se active el servicio de voz; puedes escribir o ajustar tu nota.`;
+        };
+
+        recorder.start();
+        btnVoice.setAttribute('aria-pressed', 'true');
+        voiceLabel.textContent = 'Detener (0 s)';
+        voiceStatus.textContent = 'Grabando nota de voz (máx. 20 segundos)…';
+
+        timerId = window.setInterval(() => {
+          seconds += 1;
+          voiceLabel.textContent = `Detener (${seconds} s)`;
+          if (seconds >= 20) stopRecording();
+        }, 1000);
+      } catch {
+        voiceStatus.textContent = 'No se otorgó permiso de micrófono. Puedes escribir la nota manualmente.';
+      }
+    });
+  }
+
+  const setImageDataUrl = (dataUrl: string) => {
+    const parts = dataUrl.split(',');
+    currentImageBase64 = parts.length > 1 ? parts[1] : dataUrl;
+    previewImg.src = dataUrl;
+    previewWrap.hidden = false;
+    overlayHud.hidden = true;
+    if (segSvg) segSvg.setAttribute('hidden', '');
+    if (segToolbar) segToolbar.hidden = true;
+    if (btnSegToggle) btnSegToggle.setAttribute('aria-pressed', 'false');
+    btnAnalyze.disabled = false;
+    animateFeedbackReveal(previewWrap);
+  };
+
+  const handleFile = (file?: File | null) => {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      renderFeedback(feedbackEl, 'Formato no admitido. Elige una fotografía JPEG, PNG o WebP.', 'warn');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      renderFeedback(feedbackEl, 'La fotografía supera el límite de 5 MB.', 'warn');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') setImageDataUrl(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  fileInput.addEventListener('change', () => handleFile(fileInput.files?.[0]));
+
+  dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzone.classList.add('is-dragover');
+  });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('is-dragover'));
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('is-dragover');
+    handleFile(e.dataTransfer?.files?.[0]);
+  });
+
+  btnDemoImage.addEventListener('click', () => {
+    const dataUrl = createDemoImageDataUrl();
+    if (dataUrl) {
+      setImageDataUrl(dataUrl);
+      if (!noteInput.value) {
+        noteInput.value = 'Hundimiento en la calzada cerca de la esquina principal';
+      }
+    }
+  });
+
+  scopeSelect.addEventListener('change', () => {
+    const selectedScope = scopeSelect.value;
+    const catScope = CATEGORY_SCOPE_MAP[categorySelect.value] || 'ambos';
+    if (catScope !== 'ambos' && catScope !== selectedScope) {
+      categorySelect.value = selectedScope === 'ambiente' ? 'residuos' : 'bache';
+    }
+  });
+
+  btnAnalyze.addEventListener('click', async () => {
+    if (!currentImageBase64) return;
+    btnAnalyze.disabled = true;
+    btnAnalyze.textContent = 'Analizando fotografía…';
+
+    try {
+      const response = await fetch('/cauce/api/reports/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          scope: scopeSelect.value,
+          note: noteInput.value.trim(),
+          imageBase64: currentImageBase64,
+        }),
+      });
+      const data = await response.json();
+
+      aiPanel.hidden = false;
+      aiNotes.innerHTML = '';
+      privacyWarning.hidden = true;
+
+      if (!response.ok || data.fallback || !data.proposal) {
+        aiModeBadge.textContent = 'Clasificación manual';
+        aiModeBadge.className = 'mode-tag';
+        aiSummary.textContent = 'La sugerencia automática no está disponible ahora. Puedes elegir la categoría y completar el reporte manualmente.';
+        animateFeedbackReveal(aiPanel);
+        return;
+      }
+
+      const p = data.proposal;
+      if (data.mode === 'simulated' || !data.accountVerified) {
+        aiModeBadge.textContent = 'Simulación de prueba (sin conexión externa)';
+        aiModeBadge.className = 'mode-tag';
+      } else {
+        aiModeBadge.textContent = 'Asistencia IA verificada';
+        aiModeBadge.className = 'mode-tag mode-tag--live';
+      }
+
+      const catLabel = CATEGORY_LABELS[p.category] || p.category;
+      const pct = Math.round((Number(p.confidence) || 0) * 100);
+      aiSummary.textContent = `Sugerencia: ${catLabel} · Prioridad ${p.severity_proposal} · Nivel de certeza ${pct}%. Revisa y edita cualquier dato antes de confirmar.`;
+
+      if (Array.isArray(p.visual_evidence_notes)) {
+        p.visual_evidence_notes.forEach((note: unknown) => {
+          const li = document.createElement('li');
+          li.textContent = String(note);
+          aiNotes.appendChild(li);
+        });
+      }
+
+      if (p.privacy_warning) privacyWarning.hidden = false;
+
+      if (overlayCategory) overlayCategory.textContent = `${catLabel} · ${data.mode === 'simulated' ? 'Simulado' : 'Sugerido'}`;
+      if (overlayMeta) overlayMeta.textContent = `Prioridad: ${p.severity_proposal} · ${pct}%`;
+      overlayHud.hidden = false;
+      if (segToolbar) segToolbar.hidden = false;
+
+      if (p.scope === 'participacion' || p.scope === 'ambiente') scopeSelect.value = p.scope;
+      if (p.category && CATEGORY_LABELS[p.category]) {
+        categorySelect.value = p.category;
+        syncCategoryChips(p.category);
+      }
+      if (p.suggested_department) deptSelect.value = p.suggested_department;
+      if (p.suggested_title) titleInput.value = p.suggested_title;
+      if (p.suggested_description) descInput.value = p.suggested_description;
+
+      animateFeedbackReveal(aiPanel);
+    } catch {
+      aiPanel.hidden = false;
+      aiModeBadge.textContent = 'Clasificación manual';
+      aiSummary.textContent = 'No se pudo obtener una sugerencia automática. Completa los campos manualmente.';
+    } finally {
+      btnAnalyze.disabled = false;
+      btnAnalyze.textContent = 'Analizar fotografía';
+    }
+  });
+
+  let pickerMap: any = null;
+  let pickerMarker: any = null;
+
+  const updatePickerPosition = (lat: number, lng: number, pan = false) => {
+    const safe = clampCoord(lat, lng);
+    latInput.value = String(safe.lat);
+    lngInput.value = String(safe.lng);
+    if (pickerMarker) pickerMarker.setLatLng([safe.lat, safe.lng]);
+    if (pickerMap && pan) pickerMap.setView([safe.lat, safe.lng], 15);
+  };
+
+  if (typeof window.L !== 'undefined' && document.getElementById('cauce-picker-map')) {
+    pickerMap = window.L.map('cauce-picker-map', { scrollWheelZoom: false }).setView(
+      [PUERTO_MALDONADO.lat, PUERTO_MALDONADO.lng],
+      14
+    );
+    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19,
+    }).addTo(pickerMap);
+
+    pickerMarker = window.L.marker([PUERTO_MALDONADO.lat, PUERTO_MALDONADO.lng], {
+      draggable: true,
+    }).addTo(pickerMap);
+
+    pickerMarker.on('dragend', () => {
+      const pos = pickerMarker.getLatLng();
+      updatePickerPosition(pos.lat, pos.lng);
+    });
+    pickerMap.on('click', (e: any) => updatePickerPosition(e.latlng.lat, e.latlng.lng));
+  }
+
+  latInput.addEventListener('change', () => updatePickerPosition(Number(latInput.value), Number(lngInput.value), true));
+  lngInput.addEventListener('change', () => updatePickerPosition(Number(latInput.value), Number(lngInput.value), true));
+
+  btnGeolocate.addEventListener('click', () => {
+    if (!navigator.geolocation) {
+      renderFeedback(feedbackEl, 'Tu navegador no permite geolocalización. Ajusta el marcador manualmente.', 'info');
+      return;
+    }
+    btnGeolocate.disabled = true;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        btnGeolocate.disabled = false;
+        const { latitude, longitude } = pos.coords;
+        if (
+          latitude < MADRE_DE_DIOS_BOUNDS.minLat ||
+          latitude > MADRE_DE_DIOS_BOUNDS.maxLat ||
+          longitude < MADRE_DE_DIOS_BOUNDS.minLng ||
+          longitude > MADRE_DE_DIOS_BOUNDS.maxLng
+        ) {
+          renderFeedback(feedbackEl, 'Tu ubicación actual está fuera de Madre de Dios. Mantenemos el punto en Puerto Maldonado.', 'info');
+          updatePickerPosition(PUERTO_MALDONADO.lat, PUERTO_MALDONADO.lng, true);
+          return;
+        }
+        updatePickerPosition(latitude, longitude, true);
+      },
+      () => {
+        btnGeolocate.disabled = false;
+        renderFeedback(feedbackEl, 'No se autorizó el acceso a tu ubicación. Selecciona el punto directamente en el mapa.', 'info');
+      },
+      { enableHighAccuracy: false, timeout: 8000 }
+    );
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    feedbackEl.innerHTML = '';
+
+    if (!currentImageBase64) {
+      renderFeedback(feedbackEl, 'Selecciona una fotografía (o pulsa «Usar imagen de prueba») antes de enviar.', 'warn');
+      return;
+    }
+    if (!consentInput.checked) {
+      renderFeedback(feedbackEl, 'Marca la casilla de confirmación y consentimiento de ubicación para continuar.', 'warn');
+      consentInput.focus();
+      return;
+    }
+    if (!titleInput.value.trim() || !descInput.value.trim()) {
+      renderFeedback(feedbackEl, 'Completa el título y la descripción antes de enviar el reporte.', 'warn');
+      return;
+    }
+
+    btnSubmit.disabled = true;
+    btnSubmit.textContent = 'Enviando reporte…';
+
+    try {
+      const response = await fetch('/cauce/api/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          scope: scopeSelect.value,
+          territory: 'tambopata',
+          category: categorySelect.value,
+          department: deptSelect.value,
+          title: titleInput.value.trim(),
+          description: descInput.value.trim(),
+          latitude: Number(latInput.value),
+          longitude: Number(lngInput.value),
+          locationConsent: true,
+          imageBase64: currentImageBase64,
+          duplicateOf: '',
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        renderFeedback(feedbackEl, `No se pudo registrar el reporte (${data.error || response.status}). Revisa los datos e intenta nuevamente.`, 'warn');
+        return;
+      }
+
+      const dupCount = Array.isArray(data.possibleDuplicates) ? data.possibleDuplicates.length : 0;
+      let msg = `Reporte recibido con código ${data.publicCode}. Queda en revisión antes de aparecer en el mapa público.`;
+      if (dupCount > 0) {
+        const codes = data.possibleDuplicates.map((d: any) => `${d.publicCode} (${d.distanceMeters} m)`).join(', ');
+        msg += ` Reportes cercanos encontrados: ${codes}.`;
+      }
+      renderFeedback(feedbackEl, msg, 'success');
+      refreshLiveIndicators();
+    } catch {
+      renderFeedback(feedbackEl, 'Ocurrió un problema de conexión al enviar el reporte.', 'warn');
+    } finally {
+      btnSubmit.disabled = false;
+      btnSubmit.textContent = 'Confirmar y enviar reporte a revisión';
+    }
+  });
+}
+
+export function initPublicMapSection(): void {
+  const section = document.querySelector<HTMLElement>('[data-cauce-public-map-section]');
+  if (!section) return;
+
+  const listEl = section.querySelector<HTMLElement>('[data-public-report-list]');
+  const countEl = section.querySelector<HTMLElement>('[data-public-count]');
+  const filterScope = section.querySelector<HTMLSelectElement>('[data-filter-scope]');
+  const filterCategory = section.querySelector<HTMLSelectElement>('[data-filter-category]');
+  const filterStatus = section.querySelector<HTMLSelectElement>('[data-filter-status]');
+  if (!listEl) return;
+
+  let publicMap: any = null;
+  let markersLayer: any = null;
+
+  if (typeof window.L !== 'undefined' && document.getElementById('cauce-public-map')) {
+    publicMap = window.L.map('cauce-public-map', { scrollWheelZoom: false }).setView(
+      [PUERTO_MALDONADO.lat, PUERTO_MALDONADO.lng],
+      13
+    );
+    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19,
+    }).addTo(publicMap);
+    markersLayer = window.L.layerGroup().addTo(publicMap);
+  }
+
+  let allReports: any[] = [];
+
+  const render = () => {
+    const scopeVal = filterScope?.value || 'all';
+    const catVal = filterCategory?.value || 'all';
+    const statusVal = filterStatus?.value || 'all';
+
+    const filtered = allReports.filter((r) => {
+      if (scopeVal !== 'all' && r.scope !== scopeVal) return false;
+      if (catVal !== 'all' && r.category !== catVal) return false;
+      if (statusVal !== 'all' && r.status !== statusVal) return false;
+      return true;
+    });
+
+    if (countEl) countEl.textContent = String(filtered.length);
+    listEl.innerHTML = '';
+    if (markersLayer) markersLayer.clearLayers();
+
+    if (filtered.length === 0) {
+      const empty = document.createElement('p');
+      empty.style.color = 'var(--ink-muted)';
+      empty.style.fontSize = '14px';
+      empty.textContent = 'No hay reportes públicos que coincidan con los filtros seleccionados.';
+      listEl.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach((report) => {
+      const card = document.createElement('article');
+      card.className = 'report-entry';
+
+      const top = document.createElement('div');
+      top.className = 'report-entry__top';
+
+      const code = document.createElement('span');
+      code.className = 'mono';
+      code.style.fontWeight = '600';
+      code.textContent = report.publicCode;
+
+      const badge = document.createElement('span');
+      badge.className = `status-tag status-tag--${report.status}`;
+      badge.textContent = STATUS_LABELS[report.status] || report.status;
+
+      top.appendChild(code);
+      top.appendChild(badge);
+
+      const title = document.createElement('strong');
+      title.style.fontSize = '16px';
+      title.textContent = report.title;
+
+      const desc = document.createElement('p');
+      desc.style.margin = '0';
+      desc.style.fontSize = '14px';
+      desc.style.color = 'var(--ink-secondary)';
+      desc.textContent = report.description;
+
+      const meta = document.createElement('div');
+      meta.style.fontSize = '12.5px';
+      meta.style.color = 'var(--ink-muted)';
+      meta.textContent = `${CATEGORY_LABELS[report.category] || report.category} · ${report.scope === 'ambiente' ? 'Medio ambiente' : 'Ciudad y vía pública'}`;
+
+      card.appendChild(top);
+      card.appendChild(title);
+      card.appendChild(desc);
+      card.appendChild(meta);
+      listEl.appendChild(card);
+
+      if (markersLayer && typeof window.L !== 'undefined') {
+        const marker = window.L.circleMarker([report.latitude, report.longitude], {
+          radius: 9,
+          color: '#ffffff',
+          weight: 2,
+          fillColor: STATUS_COLORS[report.status] || '#0f3d4c',
+          fillOpacity: 0.92,
+        });
+        const popupEl = document.createElement('div');
+        const pCode = document.createElement('strong');
+        pCode.textContent = `${report.publicCode} — ${report.title}`;
+        const pMeta = document.createElement('div');
+        pMeta.style.fontSize = '12px';
+        pMeta.textContent = `${CATEGORY_LABELS[report.category] || report.category} · ${STATUS_LABELS[report.status] || report.status}`;
+        popupEl.appendChild(pCode);
+        popupEl.appendChild(pMeta);
+        marker.bindPopup(popupEl);
+        marker.addTo(markersLayer);
+      }
+    });
+  };
+
+  [filterScope, filterCategory, filterStatus].forEach((el) => {
+    if (el) el.addEventListener('change', render);
+  });
+
+  fetch('/cauce/api/reports/public', { headers: { Accept: 'application/json' } })
+    .then((r) => (r.ok ? r.json() : { reports: [] }))
+    .then((data) => {
+      allReports = Array.isArray(data.reports) ? data.reports : [];
+      render();
+    })
+    .catch(() => {
+      listEl.textContent = 'No se pudo cargar el listado de reportes públicos.';
+    });
+}

@@ -1,0 +1,55 @@
+<section id="lectura-documental" class="section-band" data-motion-reveal>
+    <div class="wrap">
+        <div class="section-intro">
+            <div>
+                <span class="kicker">Lectura documental asistida</span>
+                <h2>Documentos en lenguaje claro, siempre con citas verificables.</h2>
+            </div>
+            <p>
+                Cada dato extraído de un documento PDF señala la página exacta del archivo original para que cualquier persona pueda comprobarlo. Vista demostrativa de muestra preparada para documentos cargados en el sistema.
+            </p>
+        </div>
+
+        <div class="doc-room" data-trans-doc-room>
+            <div class="doc-room__sidebar" role="tablist" aria-label="Documentos de referencia">
+                <button type="button" class="doc-item" role="tab" aria-selected="true" data-doc-index="0">
+                    <f:render partial="Icon" arguments="{name: 'doc-pdf', size: 24, class: 'doc-item__icon'}" />
+                    <span>
+                        <strong class="doc-item__title">Plan anual de mantenimiento vial — Tambopata</strong>
+                        <span class="mono doc-item__meta">PDF de muestra · 12 páginas</span>
+                    </span>
+                </button>
+                <button type="button" class="doc-item" role="tab" aria-selected="false" data-doc-index="1">
+                    <f:render partial="Icon" arguments="{name: 'doc-pdf', size: 24, class: 'doc-item__icon'}" />
+                    <span>
+                        <strong class="doc-item__title">Informe trimestral de gestión de residuos sólidos</strong>
+                        <span class="mono doc-item__meta">PDF de muestra · 8 páginas</span>
+                    </span>
+                </button>
+            </div>
+
+            <article class="doc-brief" data-doc-stage aria-live="polite">
+                <div class="doc-brief__head">
+                    <span class="mono" data-doc-meta>Documento de muestra · Extracción verificable</span>
+                    <span class="mono" data-doc-date>Referencia 2026</span>
+                </div>
+                <h3 data-doc-title>Plan anual de mantenimiento vial — Tambopata</h3>
+                <p data-doc-summary>
+                    Establece criterios de priorización para el bacheo y mantenimiento de vías urbanas en Puerto Maldonado, integrando reportes ciudadanos validados con inspecciones técnicas en campo.
+                </p>
+
+                <div class="doc-findings">
+                    <span class="mono doc-findings__label">Hallazgos con referencia de página</span>
+                    <ul class="doc-findings__list" data-doc-findings></ul>
+                </div>
+
+                <div class="doc-citation-preview" data-doc-quote-box>
+                    <span class="mono" data-doc-quote-page>Página 2</span>
+                    <blockquote data-doc-quote-text>
+                        «Las intervenciones de mantenimiento vial priorizan los corredores de mayor tránsito y los reportes ciudadanos verificados con evidencia fotográfica.»
+                    </blockquote>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>

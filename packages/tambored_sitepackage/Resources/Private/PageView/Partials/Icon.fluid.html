@@ -1,0 +1,11 @@
+<f:comment>
+    Componente centralizado de iconografía de Cauce (SVG sprite local basado en Phosphor Icons, MIT).
+    Uso: <f:render partial="Icon" arguments="{name: 'portal-participa', size: 28, class: 'portal-row__icon'}" />
+</f:comment>
+<svg class="cauce-icon {class}"
+     width="{size -> f:or(alternative: 20)}"
+     height="{size -> f:or(alternative: 20)}"
+     aria-hidden="true"
+     focusable="false">
+    <use href="{f:uri.resource(path: 'Icons/cauce-sprite.svg', extensionName: 'TamboredSitepackage')}#ic-{name}" />
+</svg>

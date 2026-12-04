@@ -1,0 +1,10 @@
+cauce:
+  portalKey: 'turismo'
+  portalLabel: 'Turismo'
+  portalEyebrow: 'Descubrir Madre de Dios'
+  portalHeadline: 'Ríos, bosques y cultura viva de Tambopata.'
+  portalLead: 'Explora atractivos naturales, rutas recomendadas y experiencias locales de Puerto Maldonado y la cuenca amazónica.'
+  portalAccent: '#B57415'
+  portalAccentSoft: '#F9F0DF'
+  portalAccentInk: '#784A08'
+  showPrototypeBanner: false

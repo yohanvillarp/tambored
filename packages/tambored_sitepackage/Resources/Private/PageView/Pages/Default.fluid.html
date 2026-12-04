@@ -1,17 +1,63 @@
 <f:layout name="Page" />
 
 <f:section name="Main">
-<main>
-    <section class="page-header">
-        <div class="container">
+<main id="contenido-principal">
+    <section class="portal-masthead" style="background:var(--surface-stone);">
+        <div class="wrap">
+            <nav class="cauce-breadcrumb" aria-label="Ruta de navegación">
+                <f:link.page pageUid="{site.rootPageId}">{settings.cauce.portalLabel -> f:or(alternative: site.configuration.websiteTitle)}</f:link.page>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">{page.pageRecord.title}</span>
+            </nav>
             <h1>{page.pageRecord.title}</h1>
         </div>
     </section>
 
-    <section class="content content--interior container">
-        <f:render.contentArea
-            contentArea="{content.main}"
-        />
+    <f:if condition="{page.pageRecord.uid} == 212">
+        <f:render partial="Portals/ParticipaMapOnly" arguments="{_all}" />
+    </f:if>
+
+    <f:if condition="{page.pageRecord.uid} == 221">
+        <f:render partial="Portals/TransparenciaPanel" arguments="{_all}" />
+    </f:if>
+
+    <f:if condition="{page.pageRecord.uid} == 222">
+        <f:render partial="Portals/TransparenciaDocs" arguments="{_all}" />
+    </f:if>
+
+    <f:if condition="{page.pageRecord.uid} == 231">
+        <f:render partial="Portals/ServiciosHome" arguments="{_all}" />
+    </f:if>
+
+    <f:if condition="{page.pageRecord.uid} == 241">
+        <f:render partial="Portals/TurismoHome" arguments="{_all}" />
+    </f:if>
+
+    <section class="cms-editorial wrap">
+        <div class="interior-grid">
+            <div class="interior-main">
+                <f:render.contentArea contentArea="{content.main}" />
+            </div>
+
+            <f:if condition="{mainMenu}">
+                <aside class="interior-aside" aria-label="Otras secciones de este portal">
+                    <span class="kicker" style="margin-bottom:14px;">En este portal</span>
+                    <ul class="interior-nav">
+                        <li>
+                            <f:link.page pageUid="{site.rootPageId}">Portada</f:link.page>
+                        </li>
+                        <f:for each="{mainMenu}" as="item">
+                            <li>
+                                <a href="{item.link}" class="{f:if(condition: item.current, then: 'is-current')}" aria-current="{f:if(condition: item.current, then: 'page', else: 'false')}">
+                                    <span>{item.title}</span>
+                                    <f:render partial="Icon" arguments="{name: 'arrow-right', size: 14}" />
+                                </a>
+                            </li>
+                        </f:for>
+                    </ul>
+                </aside>
+            </f:if>
+        </div>
     </section>
 </main>
 </f:section>

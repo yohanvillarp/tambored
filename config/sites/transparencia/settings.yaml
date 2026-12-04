@@ -1,0 +1,10 @@
+cauce:
+  portalKey: 'transparencia'
+  portalLabel: 'Transparencia'
+  portalEyebrow: 'Datos abiertos y rendición de cuentas'
+  portalHeadline: 'Cifras abiertas que nacen de hechos verificables.'
+  portalLead: 'Explora el estado real de los reportes recibidos, las intervenciones en curso y los documentos de referencia de Tambopata.'
+  portalAccent: '#1D352D'
+  portalAccentSoft: '#E6EEEB'
+  portalAccentInk: '#10211C'
+  showPrototypeBanner: false

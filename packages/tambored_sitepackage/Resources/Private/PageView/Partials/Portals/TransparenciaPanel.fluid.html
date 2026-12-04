@@ -1,0 +1,142 @@
+<section class="section-band" data-motion-reveal>
+    <div class="wrap">
+        <div class="section-intro">
+            <div>
+                <span class="kicker">Registro abierto · Tambopata</span>
+                <h2>Estado actual de la atención ciudadana.</h2>
+            </div>
+            <p>
+                Estas cifras se calculan directamente a partir de los reportes y seguimientos registrados en Cauce, sin estimaciones ni textos inventados.
+            </p>
+        </div>
+
+        <div class="ledger-figures" data-cauce-live-indicators>
+            <div class="ledger-figure" data-motion-item>
+                <div class="ledger-figure__num tabular" data-kpi="publicTotal">—</div>
+                <div class="ledger-figure__label">Reportes públicos</div>
+            </div>
+            <div class="ledger-figure" data-motion-item>
+                <div class="ledger-figure__num tabular" data-kpi="published">—</div>
+                <div class="ledger-figure__label">Publicados</div>
+            </div>
+            <div class="ledger-figure" data-motion-item>
+                <div class="ledger-figure__num tabular" data-kpi="in_intervention">—</div>
+                <div class="ledger-figure__label">En intervención</div>
+            </div>
+            <div class="ledger-figure" data-motion-item>
+                <div class="ledger-figure__num tabular" data-kpi="resolved">—</div>
+                <div class="ledger-figure__label">Resueltos</div>
+            </div>
+            <div class="ledger-figure" data-motion-item>
+                <div class="ledger-figure__num tabular" data-kpi="pending_moderation">—</div>
+                <div class="ledger-figure__label">En revisión</div>
+            </div>
+            <div class="ledger-figure" data-motion-item>
+                <div class="ledger-figure__num tabular" data-kpi="scope_ambiente">—</div>
+                <div class="ledger-figure__label">Ámbito ambiental</div>
+            </div>
+        </div>
+
+        <!-- Barras proporcionales calculadas en vivo desde /cauce/api/indicators -->
+        <div class="trans-bars-grid" data-trans-bars>
+            <div class="trans-bar-block">
+                <div class="trans-bar-block__head">
+                    <h3>Distribución por estado público</h3>
+                    <span class="mono" data-trans-total-label>Cargando…</span>
+                </div>
+                <div class="trans-stacked" role="img" aria-label="Barra proporcional de reportes por estado público" data-bar-status-track>
+                    <span class="trans-seg trans-seg--published" data-seg="published" style="width:0%"></span>
+                    <span class="trans-seg trans-seg--intervention" data-seg="in_intervention" style="width:0%"></span>
+                    <span class="trans-seg trans-seg--resolved" data-seg="resolved" style="width:0%"></span>
+                </div>
+                <ul class="trans-legend">
+                    <li><span class="trans-swatch trans-seg--published"></span>Publicado <strong class="mono" data-pct="published">0%</strong></li>
+                    <li><span class="trans-swatch trans-seg--intervention"></span>En intervención <strong class="mono" data-pct="in_intervention">0%</strong></li>
+                    <li><span class="trans-swatch trans-seg--resolved"></span>Resuelto <strong class="mono" data-pct="resolved">0%</strong></li>
+                </ul>
+            </div>
+
+            <div class="trans-bar-block">
+                <div class="trans-bar-block__head">
+                    <h3>Distribución por ámbito</h3>
+                    <span class="mono">Participación vs. Ambiente</span>
+                </div>
+                <div class="trans-stacked" role="img" aria-label="Barra proporcional por ámbito" data-bar-scope-track>
+                    <span class="trans-seg trans-seg--urban" data-seg="participacion" style="width:0%"></span>
+                    <span class="trans-seg trans-seg--env" data-seg="ambiente" style="width:0%"></span>
+                </div>
+                <ul class="trans-legend">
+                    <li><span class="trans-swatch trans-seg--urban"></span>Ciudad y vía pública <strong class="mono" data-pct="participacion">0%</strong></li>
+                    <li><span class="trans-swatch trans-seg--env"></span>Medio ambiente <strong class="mono" data-pct="ambiente">0%</strong></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Trazabilidad interactiva caso por caso desde /cauce/api/reports/public -->
+<section class="section-band section-band--stone" data-motion-reveal>
+    <div class="wrap">
+        <div class="section-intro">
+            <div>
+                <span class="kicker">Trazabilidad verificable</span>
+                <h2>Sigue el recorrido de cada caso público.</h2>
+            </div>
+            <p>
+                Selecciona un reporte registrado para contrastar en qué etapa del circuito se encuentra y cómo impacta en las cifras de Transparencia.
+            </p>
+        </div>
+
+        <div class="trace-grid" data-trans-traceability>
+            <div class="trace-list" data-trace-list role="listbox" aria-label="Casos públicos verificables">
+                <p style="color:var(--ink-muted);font-size:14px;">Cargando casos verificables…</p>
+            </div>
+
+            <div class="trace-stage" data-trace-stage aria-live="polite">
+                <div class="trace-stage__head">
+                    <span class="mono" data-trace-code>—</span>
+                    <span class="status-tag" data-trace-status>Selecciona un caso</span>
+                </div>
+                <h3 data-trace-title>Trazabilidad de reportes en Tambopata</h3>
+                <p data-trace-desc style="color:var(--ink-secondary);margin:0 0 24px;">
+                    Elige cualquiera de los registros de la columna izquierda para inspeccionar su recorrido completo.
+                </p>
+
+                <ol class="trace-steps" data-trace-steps>
+                    <li class="trace-step" data-step="1">
+                        <span class="mono trace-step__num">01</span>
+                        <div>
+                            <strong>Reporte recibido</strong>
+                            <span>Evidencia registrada con ubicación consentida en Tambopata.</span>
+                        </div>
+                    </li>
+                    <li class="trace-step" data-step="2">
+                        <span class="mono trace-step__num">02</span>
+                        <div>
+                            <strong>Revisión y publicación</strong>
+                            <span>Validación humana previa a su aparición en el mapa abierto.</span>
+                        </div>
+                    </li>
+                    <li class="trace-step" data-step="3">
+                        <span class="mono trace-step__num">03</span>
+                        <div>
+                            <strong>Intervención en campo</strong>
+                            <span>Asignación al área responsable y seguimiento de obra o atención.</span>
+                        </div>
+                    </li>
+                    <li class="trace-step" data-step="4">
+                        <span class="mono trace-step__num">04</span>
+                        <div>
+                            <strong>Cierre y actualización de cifras</strong>
+                            <span>Resolución reflejada automáticamente en los indicadores públicos.</span>
+                        </div>
+                    </li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</section>
+
+<f:render partial="Portals/TransparenciaDocs" arguments="{_all}" />
+
+<f:render partial="Portals/ParticipaMapOnly" arguments="{_all}" />

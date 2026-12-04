@@ -1,0 +1,58 @@
+categories:
+  cauce:
+    label: 'Cauce — Identidad y portal'
+
+settings:
+  cauce.portalKey:
+    label: 'Clave del portal'
+    category: cauce
+    type: string
+    default: 'cauce'
+
+  cauce.portalLabel:
+    label: 'Nombre corto en navegación'
+    category: cauce
+    type: string
+    default: 'Cauce'
+
+  cauce.portalEyebrow:
+    label: 'Antetítulo de portada'
+    category: cauce
+    type: string
+    default: 'PLATAFORMA CÍVICA DE MADRE DE DIOS'
+
+  cauce.portalHeadline:
+    label: 'Titular principal de portada'
+    category: cauce
+    type: string
+    default: 'Territorio, ciudadanía e institución en un mismo cauce.'
+
+  cauce.portalLead:
+    label: 'Bajada principal de portada'
+    category: cauce
+    type: string
+    default: 'Prototipo académico de gobierno digital para Puerto Maldonado y Tambopata: reportes verificables, datos abiertos y asistencia inteligente con confirmación humana.'
+
+  cauce.portalAccent:
+    label: 'Color de acento del portal'
+    category: cauce
+    type: string
+    default: '#14533C'
+
+  cauce.portalAccentSoft:
+    label: 'Superficie suave de acento'
+    category: cauce
+    type: string
+    default: '#E6F1EC'
+
+  cauce.portalAccentInk:
+    label: 'Texto sobre acento suave'
+    category: cauce
+    type: string
+    default: '#0E3D2C'
+
+  cauce.showPrototypeBanner:
+    label: 'Mostrar franja de prototipo académico'
+    category: cauce
+    type: bool
+    default: true

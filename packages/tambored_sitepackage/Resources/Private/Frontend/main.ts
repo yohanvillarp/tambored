@@ -1,0 +1,44 @@
+import '../../Public/Css/main.css';
+import { initIconMicrointeractions, initScrollChoreography } from './motion';
+import {
+  hydratePortalLinks,
+  initAdaptiveHeaderAndPopover,
+  initEcosystemFilters,
+  initEvidenceComparators,
+  initServiceSearchHint,
+  initStoryExplorer,
+  initTerritoryMap,
+  refreshLiveIndicators,
+} from './ui';
+import { initPublicMapSection, initReportStudio } from './participa';
+import { initTambopataPortal } from './tambopata';
+import { initTransparenciaPortal } from './transparencia';
+import { initServiciosPortal } from './servicios';
+import { initTurismoPortal } from './turismo';
+
+function onReady(fn: () => void): void {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', fn, { once: true });
+  } else {
+    fn();
+  }
+}
+
+onReady(() => {
+  hydratePortalLinks();
+  initAdaptiveHeaderAndPopover();
+  initScrollChoreography();
+  initIconMicrointeractions();
+  initEcosystemFilters();
+  initStoryExplorer();
+  initTerritoryMap();
+  refreshLiveIndicators();
+  initEvidenceComparators();
+  initServiceSearchHint();
+  initReportStudio();
+  initPublicMapSection();
+  initTambopataPortal();
+  initTransparenciaPortal();
+  initServiciosPortal();
+  initTurismoPortal();
+});

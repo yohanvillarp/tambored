@@ -1,0 +1,55 @@
+<section id="mapa-publico" class="section-band section-band--stone" data-cauce-public-map-section data-initial-scope="all">
+    <div class="wrap">
+        <div class="section-intro">
+            <div>
+                <span class="kicker">Mapa ciudadano</span>
+                <h2>Reportes publicados en Tambopata.</h2>
+            </div>
+            <p>
+                Aquí aparecen únicamente los reportes revisados y publicados, junto con su estado actual de atención.
+            </p>
+        </div>
+
+        <div class="filter-strip" role="region" aria-label="Filtros del mapa público">
+            <label class="sr-only" for="filter-scope">Filtrar por tipo de espacio</label>
+            <select id="filter-scope" data-filter-scope>
+                <option value="all">Todos los ámbitos</option>
+                <option value="participacion">Ciudad y vía pública</option>
+                <option value="ambiente">Medio ambiente</option>
+            </select>
+
+            <label class="sr-only" for="filter-category">Filtrar por categoría</label>
+            <select id="filter-category" data-filter-category>
+                <option value="all">Todas las categorías</option>
+                <option value="bache">Bache</option>
+                <option value="residuos">Residuos</option>
+                <option value="inundacion">Inundación</option>
+                <option value="alumbrado">Alumbrado</option>
+                <option value="senalizacion">Señalización</option>
+                <option value="espacio_publico">Espacio público</option>
+                <option value="otro">Otro</option>
+            </select>
+
+            <label class="sr-only" for="filter-status">Filtrar por estado</label>
+            <select id="filter-status" data-filter-status>
+                <option value="all">Todos los estados públicos</option>
+                <option value="published">Publicado</option>
+                <option value="in_intervention">En intervención</option>
+                <option value="resolved">Resuelto</option>
+            </select>
+        </div>
+
+        <div class="map-split">
+            <div id="cauce-public-map" class="cauce-map cauce-map--tall" role="application" aria-label="Mapa público de reportes en Puerto Maldonado y Madre de Dios"></div>
+            <div>
+                <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;">
+                    <h3 style="margin:0;font-family:var(--font-display);font-size:22px;font-weight:500;">Listado de casos</h3>
+                    <span class="mono" style="font-size:13px;color:var(--ink-muted);"><span data-public-count>0</span> visibles</span>
+                </div>
+                <div class="report-feed" data-public-report-list aria-live="polite">
+                    <p style="color:var(--ink-muted);font-size:14px;">Cargando reportes públicos…</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
