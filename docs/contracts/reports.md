@@ -95,7 +95,39 @@ Lista reportes `published`, `in_intervention` y `resolved`.
 }
 ```
 
-No incluye la propuesta de IA, la nota interna ni la URL del archivo. El archivo permanece en el almacenamiento no público hasta una entrega posterior de ficheros autorizados.
+No incluye la propuesta de IA ni la nota interna. Cada reporte público incluye `evidence`, con `role` (`before` o `after`) y `url`. Esa URL solo responde cuando el reporte ya es público.
+
+## `GET /cauce/api/reports/{publicCode}`
+
+Detalle de un reporte público: los mismos campos de la lista, más `history` (`from`, `to`, `actor`, `note`) e `intervention` (`summary`, `status`) o `null`. Un código pendiente o desconocido responde 404.
+
+## `GET /cauce/api/reports/{publicCode}/evidence/{role}`
+
+Devuelve el JPEG regrabado. `role` es `before` o `after`.
+
+## `POST /cauce/api/audio/transcribe`
+
+```json
+{"audioBase64": "<bytes>", "mime": "audio/webm"}
+```
+
+La respuesta usa el sobre de [ai.md](ai.md). En modo simulado, `proposal.transcript` lleva la marca `SIMULATED`. El audio no sale del servidor.
+
+## `POST /cauce/api/reports/segment`
+
+```json
+{"imageBase64": "<bytes>", "prompt": "incidencia"}
+```
+
+`proposal.boxes` son fracciones del ancho y del alto. `proposal.physical_measurement` es `false`. No son medidas físicas.
+
+## `GET /cauce/api/documents`
+
+Lista documentos con `title`, `summary`, `simulated`, `fileUrl` y `findings` (`claim`, `page`, `quote`). `GET /cauce/api/documents/{identifier}/file` descarga el PDF original.
+
+## `GET /cauce/api/procedures` y `GET /cauce/api/attractions`
+
+Trámites y atractivos administrados en TYPO3. La orientación de Servicios y el itinerario de Turismo leen estas listas. Los requisitos siguen siendo texto editado, no texto inventado por un modelo.
 
 ## `GET /cauce/api/indicators`
 

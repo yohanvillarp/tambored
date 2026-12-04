@@ -15,10 +15,8 @@ final class TrustedBackendUser
 {
     public function authenticate(): void
     {
-        $backendUser = $GLOBALS['BE_USER'] ?? null;
-        if ($backendUser instanceof BackendUserAuthentication && (int)($backendUser->user['uid'] ?? 0) > 0) {
-            return;
-        }
+        // Las escrituras de reportes las hace el usuario de sistema. Así el alta
+        // pública y la moderación no dependen de los permisos de página del editor.
         $backendUser = GeneralUtility::makeInstance(BackendUserAuthentication::class);
         $backendUser->dontSetCookie = true;
         $backendUser->setBeUserByName('_cli_');

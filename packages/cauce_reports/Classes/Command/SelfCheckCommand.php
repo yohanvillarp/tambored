@@ -72,6 +72,12 @@ final class SelfCheckCommand extends Command
             $output->writeln('La herramienta list_categories no devolvió el catálogo.');
             return Command::FAILURE;
         }
+        $detail = $this->workflow->publicDetail($created['publicCode']);
+        $documents = $this->workflow->documents();
+        if (count($detail['history'] ?? []) < 4 || ($documents[0]['simulated'] ?? false) !== true) {
+            $output->writeln('El detalle público o los documentos de muestra no quedaron listos.');
+            return Command::FAILURE;
+        }
         $output->writeln('self-check ok ' . $created['publicCode']);
         return Command::SUCCESS;
     }

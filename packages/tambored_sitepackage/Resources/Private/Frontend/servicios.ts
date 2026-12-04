@@ -12,7 +12,7 @@ interface ServiceGuidance {
   blocks: AllowedBlock[];
 }
 
-const SERVICE_GUIDES: ServiceGuidance[] = [
+let serviceGuides: ServiceGuidance[] = [
   {
     keywords: ['negocio', 'bodega', 'licencia', 'comercio', 'tienda', 'local'],
     heading: 'Guía orientativa: Licencia de funcionamiento para comercio local',
@@ -95,7 +95,7 @@ function resolvePortalHref(portalKey: string): string {
 function renderBoundedUi(stage: HTMLElement, query: string): void {
   const normalized = query.toLowerCase();
   const matched =
-    SERVICE_GUIDES.find((g) => g.keywords.some((kw) => normalized.includes(kw))) || SERVICE_GUIDES[3];
+    serviceGuides.find((g) => g.keywords.some((kw) => normalized.includes(kw))) || serviceGuides[serviceGuides.length - 1];
 
   stage.hidden = false;
   stage.innerHTML = '';
@@ -160,6 +160,12 @@ function renderBoundedUi(stage: HTMLElement, query: string): void {
 export function initServiciosPortal(): void {
   const root = document.querySelector<HTMLElement>('[data-cauce-servicios]');
   if (!root) return;
+  fetch('/cauce/api/procedures', { headers: { Accept: 'application/json' } })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => {
+      if (Array.isArray(data?.procedures) && data.procedures.length > 0) serviceGuides = data.procedures;
+    })
+    .catch(() => {});
 
   const stage = root.querySelector<HTMLElement>('[data-srv-gen-stage]');
   const presets = root.querySelectorAll<HTMLButtonElement>('[data-intent-preset]');

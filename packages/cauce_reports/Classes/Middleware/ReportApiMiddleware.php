@@ -14,6 +14,8 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use TYPO3\CMS\Core\Http\JsonResponse;
+use TYPO3\CMS\Core\Http\Response;
+use TYPO3\CMS\Core\Http\Stream;
 
 final class ReportApiMiddleware implements MiddlewareInterface
 {
@@ -33,15 +35,34 @@ final class ReportApiMiddleware implements MiddlewareInterface
             return new JsonResponse(['error' => 'origin'], 403);
         }
         try {
-            return match ($request->getMethod() . ' ' . $path) {
+            $exact = $request->getMethod() . ' ' . $path;
+            $routed = match ($exact) {
                 'POST /cauce/api/reports/analyze' => $this->analyze($request),
                 'POST /cauce/api/reports' => $this->submit($request),
+                'POST /cauce/api/audio/transcribe' => $this->transcribe($request),
+                'POST /cauce/api/reports/segment' => $this->segment($request),
                 'GET /cauce/api/reports/public' => new JsonResponse(['reports' => $this->workflow->publicReports()]),
                 'GET /cauce/api/indicators' => new JsonResponse($this->workflow->indicators()),
-                default => new JsonResponse(['error' => 'not_found'], 404),
+                'GET /cauce/api/documents' => new JsonResponse(['documents' => $this->workflow->documents()]),
+                'GET /cauce/api/procedures' => new JsonResponse(['procedures' => $this->workflow->procedures()]),
+                'GET /cauce/api/attractions' => new JsonResponse(['attractions' => $this->workflow->attractions()]),
+                default => null,
             };
+            if ($routed !== null) {
+                return $routed;
+            }
+            if ($request->getMethod() === 'GET' && preg_match('#^/cauce/api/reports/([A-Za-z0-9-]+)$#', $path, $match) === 1) {
+                return new JsonResponse($this->workflow->publicDetail($match[1]));
+            }
+            if ($request->getMethod() === 'GET' && preg_match('#^/cauce/api/reports/([A-Za-z0-9-]+)/evidence/(before|after)$#', $path, $match) === 1) {
+                return $this->bytes($this->workflow->publicEvidence($match[1], $match[2]));
+            }
+            if ($request->getMethod() === 'GET' && preg_match('#^/cauce/api/documents/([a-z0-9-]+)/file$#', $path, $match) === 1) {
+                return $this->bytes($this->workflow->documentFile($match[1]));
+            }
+            return new JsonResponse(['error' => 'not_found'], 404);
         } catch (WorkflowException | ImageRejected $exception) {
-            return new JsonResponse(['error' => $exception->getMessage()], 400);
+            return new JsonResponse(['error' => $exception->getMessage()], $exception->getMessage() === 'unknown_report' ? 404 : 400);
         }
     }
 
@@ -59,6 +80,46 @@ final class ReportApiMiddleware implements MiddlewareInterface
             'imageSha256' => $image['sha256'],
         ]);
         return new JsonResponse($result->toArray());
+    }
+
+    private function transcribe(ServerRequestInterface $request): JsonResponse
+    {
+        $payload = $this->json($request);
+        $binary = base64_decode((string)($payload['audioBase64'] ?? ''), true);
+        if ($binary === false || $binary === '' || strlen($binary) > 2_000_000) {
+            throw new WorkflowException('invalid_audio');
+        }
+        $result = $this->operations->run('audio.transcribe', [
+            'audioSha256' => hash('sha256', $binary),
+            'mime' => (string)($payload['mime'] ?? ''),
+        ]);
+        return new JsonResponse($result->toArray());
+    }
+
+    private function segment(ServerRequestInterface $request): JsonResponse
+    {
+        $payload = $this->json($request);
+        $image = $this->images->reencode((string)($payload['imageBase64'] ?? ''));
+        $result = $this->operations->run('image.segment', [
+            'prompt' => (string)($payload['prompt'] ?? 'incidencia'),
+            'imageSha256' => $image['sha256'],
+        ]);
+        return new JsonResponse($result->toArray());
+    }
+
+    /**
+     * @param array{bytes: string, mime: string} $file
+     */
+    private function bytes(array $file): Response
+    {
+        $stream = new Stream('php://temp', 'wb+');
+        $stream->write($file['bytes']);
+        $stream->rewind();
+        return new Response($stream, 200, [
+            'Content-Type' => $file['mime'],
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     private function submit(ServerRequestInterface $request): JsonResponse

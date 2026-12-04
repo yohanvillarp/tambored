@@ -144,7 +144,7 @@ final class ReportWorkflow
     {
         $query = $this->connectionPool->getQueryBuilderForTable(self::REPORT);
         $rows = $query
-            ->select('public_code', 'title', 'description', 'scope', 'status', 'latitude', 'longitude', 'category')
+            ->select('uid', 'public_code', 'title', 'description', 'scope', 'status', 'latitude', 'longitude', 'category')
             ->from(self::REPORT)
             ->executeQuery()
             ->fetchAllAssociative();
@@ -154,18 +154,154 @@ final class ReportWorkflow
                 continue;
             }
             $category = $this->findByUid('tx_caucereports_category', (int)$row['category']);
-            $items[] = [
-                'publicCode' => $row['public_code'],
-                'title' => $row['title'],
-                'description' => $row['description'],
-                'scope' => $row['scope'],
-                'category' => (string)($category['identifier'] ?? ''),
-                'status' => $row['status'],
-                'latitude' => (float)$row['latitude'],
-                'longitude' => (float)$row['longitude'],
-            ];
+            $items[] = $this->publicCard($row, (string)($category['identifier'] ?? ''));
         }
         return $items;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function publicDetail(string $publicCode): array
+    {
+        $report = $this->findReportByCode($publicCode);
+        if ($report === null || !ReportStatus::isPublic((string)$report['status'])) {
+            throw new WorkflowException('unknown_report');
+        }
+        $category = $this->findByUid('tx_caucereports_category', (int)$report['category']);
+        $card = $this->publicCard($report, (string)($category['identifier'] ?? ''));
+        $card['history'] = $this->history((int)$report['uid']);
+        $card['intervention'] = $this->latestIntervention((int)$report['uid']);
+        return $card;
+    }
+
+    /**
+     * @return array{bytes: string, mime: string}
+     */
+    public function publicEvidence(string $publicCode, string $role): array
+    {
+        if (!in_array($role, ['before', 'after'], true)) {
+            throw new WorkflowException('unknown_report');
+        }
+        $report = $this->findReportByCode($publicCode);
+        if ($report === null || !ReportStatus::isPublic((string)$report['status'])) {
+            throw new WorkflowException('unknown_report');
+        }
+        $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_evidence');
+        $row = $query
+            ->select('file_reference', 'mime_type')
+            ->from('tx_caucereports_evidence')
+            ->where(
+                $query->expr()->eq('report', $query->createNamedParameter((int)$report['uid'], Connection::PARAM_INT)),
+                $query->expr()->eq('role', $query->createNamedParameter($role)),
+            )
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchAssociative();
+        if ($row === false || (int)$row['file_reference'] === 0) {
+            throw new WorkflowException('unknown_report');
+        }
+        $file = GeneralUtility::makeInstance(\TYPO3\CMS\Core\Resource\ResourceFactory::class)
+            ->getFileObject((int)$row['file_reference']);
+        return [
+            'bytes' => $file->getContents(),
+            'mime' => (string)($row['mime_type'] ?: 'image/jpeg'),
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function moderationQueue(): array
+    {
+        $query = $this->connectionPool->getQueryBuilderForTable(self::REPORT);
+        $rows = $query
+            ->select('public_code', 'title', 'scope', 'status', 'description')
+            ->from(self::REPORT)
+            ->orderBy('crdate', 'DESC')
+            ->setMaxResults(40)
+            ->executeQuery()
+            ->fetchAllAssociative();
+        return array_map(static fn (array $row): array => [
+            'publicCode' => $row['public_code'],
+            'title' => $row['title'],
+            'scope' => $row['scope'],
+            'status' => $row['status'],
+            'description' => $row['description'],
+        ], $rows);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function documents(): array
+    {
+        return $this->catalogRows('tx_caucereports_document', static function (array $row): array {
+            $extraction = json_decode((string)$row['extraction_json'], true);
+            return [
+                'identifier' => $row['identifier'],
+                'title' => $row['title'],
+                'summary' => $row['summary'],
+                'simulated' => (int)$row['simulated'] === 1,
+                'fileUrl' => '/cauce/api/documents/' . rawurlencode((string)$row['identifier']) . '/file',
+                'findings' => is_array($extraction['citations'] ?? null) ? $extraction['citations'] : [],
+            ];
+        });
+    }
+
+    /**
+     * @return array{bytes: string, mime: string}
+     */
+    public function documentFile(string $identifier): array
+    {
+        $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_document');
+        $row = $query
+            ->select('file_reference')
+            ->from('tx_caucereports_document')
+            ->where($query->expr()->eq('identifier', $query->createNamedParameter($identifier)))
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchAssociative();
+        if ($row === false || (int)$row['file_reference'] === 0) {
+            throw new WorkflowException('unknown_report');
+        }
+        $file = GeneralUtility::makeInstance(\TYPO3\CMS\Core\Resource\ResourceFactory::class)
+            ->getFileObject((int)$row['file_reference']);
+        return ['bytes' => $file->getContents(), 'mime' => 'application/pdf'];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function procedures(): array
+    {
+        return $this->catalogRows('tx_caucereports_procedure', static function (array $row): array {
+            $blocks = json_decode((string)$row['blocks_json'], true);
+            return [
+                'identifier' => $row['identifier'],
+                'heading' => $row['title'],
+                'keywords' => array_values(array_filter(explode(',', (string)$row['keywords']))),
+                'disclaimer' => $row['disclaimer'],
+                'blocks' => is_array($blocks) ? $blocks : [],
+            ];
+        });
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function attractions(): array
+    {
+        return $this->catalogRows('tx_caucereports_attraction', static function (array $row): array {
+            return [
+                'id' => $row['identifier'],
+                'name' => $row['title'],
+                'tag' => $row['tag'],
+                'slot' => $row['slot'],
+                'note' => $row['note'],
+                'coords' => [(float)$row['latitude'], (float)$row['longitude']],
+            ];
+        });
     }
 
     /**
@@ -176,6 +312,104 @@ final class ReportWorkflow
         $query = $this->connectionPool->getQueryBuilderForTable(self::REPORT);
         $rows = $query->select('status', 'scope')->from(self::REPORT)->executeQuery()->fetchAllAssociative();
         return IndicatorSummary::fromRows($rows);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    private function publicCard(array $row, string $category): array
+    {
+        $code = (string)$row['public_code'];
+        return [
+            'publicCode' => $code,
+            'title' => $row['title'],
+            'description' => $row['description'],
+            'scope' => $row['scope'],
+            'category' => $category,
+            'status' => $row['status'],
+            'latitude' => (float)$row['latitude'],
+            'longitude' => (float)$row['longitude'],
+            'evidence' => $this->evidenceLinks($code, (int)$row['uid']),
+        ];
+    }
+
+    /**
+     * @return list<array{role: string, url: string}>
+     */
+    private function evidenceLinks(string $publicCode, int $reportUid): array
+    {
+        $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_evidence');
+        $rows = $query
+            ->select('role')
+            ->from('tx_caucereports_evidence')
+            ->where($query->expr()->eq('report', $query->createNamedParameter($reportUid, Connection::PARAM_INT)))
+            ->executeQuery()
+            ->fetchAllAssociative();
+        $links = [];
+        foreach ($rows as $row) {
+            $role = (string)$row['role'];
+            if (!in_array($role, ['before', 'after'], true)) {
+                continue;
+            }
+            $links[] = [
+                'role' => $role,
+                'url' => '/cauce/api/reports/' . rawurlencode($publicCode) . '/evidence/' . $role,
+            ];
+        }
+        return $links;
+    }
+
+    /**
+     * @return list<array{from: string, to: string, actor: string, note: string}>
+     */
+    private function history(int $reportUid): array
+    {
+        $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_status_event');
+        $rows = $query
+            ->select('from_status', 'to_status', 'actor', 'note')
+            ->from('tx_caucereports_status_event')
+            ->where($query->expr()->eq('report', $query->createNamedParameter($reportUid, Connection::PARAM_INT)))
+            ->orderBy('uid', 'ASC')
+            ->executeQuery()
+            ->fetchAllAssociative();
+        return array_map(static fn (array $row): array => [
+            'from' => $row['from_status'],
+            'to' => $row['to_status'],
+            'actor' => $row['actor'],
+            'note' => $row['note'],
+        ], $rows);
+    }
+
+    /**
+     * @return array{summary: string, status: string}|null
+     */
+    private function latestIntervention(int $reportUid): ?array
+    {
+        $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_intervention');
+        $row = $query
+            ->select('summary', 'status')
+            ->from('tx_caucereports_intervention')
+            ->where($query->expr()->eq('report', $query->createNamedParameter($reportUid, Connection::PARAM_INT)))
+            ->orderBy('uid', 'DESC')
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchAssociative();
+        if ($row === false) {
+            return null;
+        }
+        return ['summary' => (string)$row['summary'], 'status' => (string)$row['status']];
+    }
+
+    /**
+     * @param callable(array<string, mixed>): array<string, mixed> $map
+     * @return list<array<string, mixed>>
+     */
+    private function catalogRows(string $table, callable $map): array
+    {
+        $query = $this->connectionPool->getQueryBuilderForTable($table);
+        $rows = $query->select('*')->from($table)->orderBy('uid', 'ASC')->executeQuery()->fetchAllAssociative();
+        return array_map($map, $rows);
     }
 
     /**

@@ -175,4 +175,12 @@ export function initTurismoPortal(): void {
   durationSel.addEventListener('change', updateRoute);
   interestSel.addEventListener('change', updateRoute);
   updateRoute();
+  fetch('/cauce/api/attractions', { headers: { Accept: 'application/json' } })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => {
+      if (!Array.isArray(data?.attractions) || data.attractions.length === 0) return;
+      ATTRACTIONS.splice(0, ATTRACTIONS.length, ...data.attractions);
+      updateRoute();
+    })
+    .catch(() => {});
 }

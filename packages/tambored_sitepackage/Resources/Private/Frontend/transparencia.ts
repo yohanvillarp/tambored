@@ -207,6 +207,30 @@ function initTraceabilityExplorer(): void {
 }
 
 function initDocReadingRoom(): void {
+  fetch('/cauce/api/documents', { headers: { Accept: 'application/json' } })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => {
+      const documents = Array.isArray(data?.documents) ? data.documents : [];
+      if (documents.length === 0) return;
+      documents.forEach((doc: { title?: string; summary?: string; simulated?: boolean; findings?: SampleFinding[] }, index: number) => {
+        const button = document.querySelector<HTMLButtonElement>(`[data-doc-index="${index}"]`);
+        const title = button?.querySelector('.doc-item__title');
+        if (title && doc.title) title.textContent = doc.title;
+        if (SAMPLE_DOCS[index]) {
+          SAMPLE_DOCS[index] = {
+            title: String(doc.title || SAMPLE_DOCS[index].title),
+            meta: doc.simulated ? 'Documento de muestra · Extracción simulada' : 'Documento · Extracción verificable',
+            date: 'Registro del sistema',
+            summary: String(doc.summary || ''),
+            findings: Array.isArray(doc.findings) && doc.findings.length > 0 ? doc.findings : SAMPLE_DOCS[index].findings,
+          };
+        }
+      });
+      const first = document.querySelector<HTMLButtonElement>('[data-doc-index="0"]');
+      first?.click();
+    })
+    .catch(() => {});
+
   const room = document.querySelector<HTMLElement>('[data-trans-doc-room]');
   if (!room) return;
 

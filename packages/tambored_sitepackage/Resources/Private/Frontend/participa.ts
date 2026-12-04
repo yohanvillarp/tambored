@@ -197,8 +197,28 @@ export function initReportStudio(): void {
         };
         recorder.onstop = () => {
           const blob = new Blob(chunks, { type: recorder?.mimeType || 'audio/webm' });
-          const kb = Math.max(1, Math.round(blob.size / 1024));
-          voiceStatus.textContent = `Audio capturado (${seconds} s · ${kb} KB). Listo para transcripción cuando se active el servicio de voz; puedes escribir o ajustar tu nota.`;
+          const reader = new FileReader();
+          reader.onload = async () => {
+            const raw = String(reader.result || '');
+            const audioBase64 = raw.includes(',') ? raw.split(',')[1] : raw;
+            voiceStatus.textContent = 'Transcribiendo la nota…';
+            try {
+              const response = await fetch('/cauce/api/audio/transcribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ audioBase64, mime: blob.type }),
+              });
+              const data = await response.json();
+              const transcript = String(data.proposal?.transcript || '');
+              if (response.ok && transcript && !noteInput.value) noteInput.value = transcript;
+              voiceStatus.textContent = data.mode === 'simulated'
+                ? 'Transcripción simulada. Revísala antes de enviar el reporte.'
+                : 'Transcripción lista. Revísala antes de enviar el reporte.';
+            } catch {
+              voiceStatus.textContent = 'No se pudo transcribir. Escribe la nota manualmente.';
+            }
+          };
+          reader.readAsDataURL(blob);
         };
 
         recorder.start();
@@ -278,6 +298,32 @@ export function initReportStudio(): void {
     }
   });
 
+  const requestSegmentation = async () => {
+    if (!currentImageBase64 || !segSvg) return;
+    const response = await fetch('/cauce/api/reports/segment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        imageBase64: currentImageBase64,
+        prompt: noteInput.value.trim() || 'incidencia',
+      }),
+    });
+    const data = await response.json();
+    const boxes = data.proposal?.boxes;
+    if (!response.ok || !Array.isArray(boxes)) return;
+    segSvg.querySelectorAll('[data-seg-box]').forEach((node) => node.remove());
+    boxes.forEach((box: { x: number; y: number; width: number; height: number }) => {
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      rect.setAttribute('data-seg-box', '');
+      rect.setAttribute('class', 'preview-seg-box');
+      rect.setAttribute('x', String(box.x * 640));
+      rect.setAttribute('y', String(box.y * 420));
+      rect.setAttribute('width', String(box.width * 640));
+      rect.setAttribute('height', String(box.height * 420));
+      segSvg.appendChild(rect);
+    });
+  };
+
   btnAnalyze.addEventListener('click', async () => {
     if (!currentImageBase64) return;
     btnAnalyze.disabled = true;
@@ -343,6 +389,7 @@ export function initReportStudio(): void {
       if (p.suggested_department) deptSelect.value = p.suggested_department;
       if (p.suggested_title) titleInput.value = p.suggested_title;
       if (p.suggested_description) descInput.value = p.suggested_description;
+      await requestSegmentation();
 
       animateFeedbackReveal(aiPanel);
     } catch {

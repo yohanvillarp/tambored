@@ -1,0 +1,39 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<f:layout name="Module" />
+<f:section name="Content">
+    <h1>Moderación de reportes</h1>
+    <f:if condition="{message}">
+        <p>{message}</p>
+    </f:if>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Código</th>
+                <th>Estado</th>
+                <th>Título</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            <f:for each="{reports}" as="report">
+                <tr>
+                    <td>{report.publicCode}</td>
+                    <td>{report.status}</td>
+                    <td>{report.title}</td>
+                    <td>
+                        <form method="post">
+                            <input type="hidden" name="token" value="{token}" />
+                            <input type="hidden" name="publicCode" value="{report.publicCode}" />
+                            <input type="text" name="note" value="" placeholder="Nota" />
+                            <button type="submit" name="action" value="publish">Publicar</button>
+                            <button type="submit" name="action" value="reject">Rechazar</button>
+                            <button type="submit" name="action" value="intervene">Intervenir</button>
+                            <button type="submit" name="action" value="resolve">Resolver</button>
+                        </form>
+                    </td>
+                </tr>
+            </f:for>
+        </tbody>
+    </table>
+</f:section>
+</html>

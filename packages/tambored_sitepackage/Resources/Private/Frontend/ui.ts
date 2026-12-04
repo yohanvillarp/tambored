@@ -222,7 +222,22 @@ export function initTerritoryMap(): void {
           fillColor: '#156b45',
           fillOpacity: 0.9,
         })
-          .bindPopup(`${rep.publicCode} — ${rep.title}`)
+          .bindPopup(() => {
+            const popup = document.createElement('div');
+            const title = document.createElement('strong');
+            title.textContent = `${rep.publicCode} — ${rep.title}`;
+            popup.appendChild(title);
+            const photo = Array.isArray(rep.evidence) ? rep.evidence.find((item: { role?: string }) => item.role === 'before') : null;
+            if (photo?.url) {
+              const image = document.createElement('img');
+              image.src = photo.url;
+              image.alt = 'Evidencia inicial del reporte';
+              image.style.width = '180px';
+              image.style.marginTop = '8px';
+              popup.appendChild(image);
+            }
+            return popup;
+          })
           .addTo(map);
       });
     })
