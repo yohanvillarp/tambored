@@ -244,6 +244,9 @@ function initDocReadingRoom(): void {
   const quoteBox = room.querySelector<HTMLElement>('[data-doc-quote-box]');
   const quotePageEl = room.querySelector<HTMLElement>('[data-doc-quote-page]');
   const quoteTextEl = room.querySelector<HTMLElement>('[data-doc-quote-text]');
+  const downloadEl = room.querySelector<HTMLAnchorElement>('[data-doc-download]');
+
+  let activeDocs: Array<SampleDoc & { fileUrl?: string }> = SAMPLE_DOCS;
 
   const showFinding = (finding: SampleFinding) => {
     if (quotePageEl) quotePageEl.textContent = `Página ${finding.page} · Cita textual`;
@@ -252,10 +255,10 @@ function initDocReadingRoom(): void {
   };
 
   const renderDoc = (index: number) => {
-    const doc = SAMPLE_DOCS[index];
+    const doc = activeDocs[index];
     if (!doc || !findingsEl) return;
 
-    docBtns.forEach((btn) => {
+    room.querySelectorAll<HTMLButtonElement>('[data-doc-index]').forEach((btn) => {
       btn.setAttribute('aria-selected', String(Number(btn.getAttribute('data-doc-index')) === index));
     });
 
@@ -263,6 +266,14 @@ function initDocReadingRoom(): void {
     if (dateEl) dateEl.textContent = doc.date;
     if (titleEl) titleEl.textContent = doc.title;
     if (summaryEl) summaryEl.textContent = doc.summary;
+    if (downloadEl) {
+      if (doc.fileUrl) {
+        downloadEl.href = doc.fileUrl;
+        downloadEl.hidden = false;
+      } else {
+        downloadEl.hidden = true;
+      }
+    }
 
     findingsEl.innerHTML = '';
     doc.findings.forEach((finding, idx) => {
@@ -295,11 +306,69 @@ function initDocReadingRoom(): void {
     animateStageSwap(stageEl);
   };
 
-  docBtns.forEach((btn) => {
-    btn.addEventListener('click', () => renderDoc(Number(btn.getAttribute('data-doc-index'))));
-  });
+  const bindButtons = () => {
+    room.querySelectorAll<HTMLButtonElement>('[data-doc-index]').forEach((btn) => {
+      btn.addEventListener('click', () => renderDoc(Number(btn.getAttribute('data-doc-index'))));
+    });
+  };
 
-  renderDoc(0);
+  fetch('/cauce/api/documents', { headers: { Accept: 'application/json' } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      const docs = Array.isArray(data?.documents) ? data.documents : [];
+      const sidebar = room.querySelector<HTMLElement>('.doc-room__sidebar');
+      if (docs.length > 0 && sidebar) {
+        activeDocs = docs.map((d: any) => ({
+          title: String(d.title || ''),
+          meta: d.simulated ? 'Extracción simulada · PDF en TYPO3' : 'Extracción verificada · PDF en TYPO3',
+          date: String(d.identifier || 'Documento'),
+          summary: String(d.summary || ''),
+          fileUrl: d.fileUrl ? String(d.fileUrl) : undefined,
+          findings: Array.isArray(d.findings)
+            ? d.findings.map((f: any) => ({
+                claim: String(f.claim || ''),
+                page: Number(f.page || 1),
+                quote: String(f.quote || ''),
+              }))
+            : [],
+        }));
+
+        sidebar.innerHTML = '';
+        activeDocs.forEach((doc, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'doc-item';
+          btn.setAttribute('role', 'tab');
+          btn.setAttribute('aria-selected', String(idx === 0));
+          btn.setAttribute('data-doc-index', String(idx));
+
+          const num = document.createElement('span');
+          num.className = 'mono';
+          num.style.color = 'var(--laterite)';
+          num.textContent = `0${idx + 1}`;
+
+          const wrap = document.createElement('span');
+          const strong = document.createElement('strong');
+          strong.className = 'doc-item__title';
+          strong.textContent = doc.title;
+          const meta = document.createElement('span');
+          meta.className = 'mono doc-item__meta';
+          meta.textContent = doc.meta;
+          wrap.appendChild(strong);
+          wrap.appendChild(meta);
+
+          btn.appendChild(num);
+          btn.appendChild(wrap);
+          sidebar.appendChild(btn);
+        });
+      }
+      bindButtons();
+      renderDoc(0);
+    })
+    .catch(() => {
+      bindButtons();
+      renderDoc(0);
+    });
 }
 
 export function initTransparenciaPortal(): void {

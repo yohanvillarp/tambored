@@ -621,6 +621,19 @@ export function initPublicMapSection(): void {
       card.appendChild(title);
       card.appendChild(desc);
       card.appendChild(meta);
+
+      const beforeEv = Array.isArray(report.evidence)
+        ? report.evidence.find((ev: any) => ev.role === 'before' && ev.url)
+        : null;
+      if (beforeEv) {
+        const thumb = document.createElement('img');
+        thumb.src = String(beforeEv.url);
+        thumb.alt = `Evidencia de ${report.publicCode}`;
+        thumb.loading = 'lazy';
+        thumb.className = 'report-entry__thumb';
+        card.appendChild(thumb);
+      }
+
       listEl.appendChild(card);
 
       if (markersLayer && typeof window.L !== 'undefined') {
@@ -654,8 +667,77 @@ export function initPublicMapSection(): void {
     .then((data) => {
       allReports = Array.isArray(data.reports) ? data.reports : [];
       render();
+      hydrateBeforeAfterComparator(allReports);
     })
     .catch(() => {
       listEl.textContent = 'No se pudo cargar el listado de reportes públicos.';
     });
+}
+
+function hydrateBeforeAfterComparator(reports: any[]): void {
+  const wrapper = document.querySelector<HTMLElement>('[data-cauce-compare]');
+  if (!wrapper) return;
+
+  const codeEl = wrapper.querySelector<HTMLElement>('[data-compare-code]');
+  const selectEl = wrapper.querySelector<HTMLSelectElement>('[data-compare-select]');
+  const beforeImg = wrapper.querySelector<HTMLImageElement>('[data-compare-before-img]');
+  const beforeEmpty = wrapper.querySelector<HTMLElement>('[data-compare-before-empty]');
+  const afterImg = wrapper.querySelector<HTMLImageElement>('[data-compare-after-img]');
+  const afterEmpty = wrapper.querySelector<HTMLElement>('[data-compare-after-empty]');
+
+  const withEvidence = reports.filter((r) => Array.isArray(r.evidence) && r.evidence.length > 0);
+  if (withEvidence.length === 0) {
+    if (codeEl) codeEl.textContent = 'Sin reportes públicos con evidencia fotográfica aún.';
+    return;
+  }
+
+  withEvidence.sort((a, b) => {
+    const aBoth = a.evidence.some((e: any) => e.role === 'after') ? 1 : 0;
+    const bBoth = b.evidence.some((e: any) => e.role === 'after') ? 1 : 0;
+    return bBoth - aBoth;
+  });
+
+  const paintReport = (report: any) => {
+    const before = report.evidence.find((e: any) => e.role === 'before' && e.url);
+    const after = report.evidence.find((e: any) => e.role === 'after' && e.url);
+
+    if (codeEl) codeEl.textContent = `${report.publicCode} · ${report.title}`;
+
+    if (before && beforeImg && beforeEmpty) {
+      beforeImg.src = String(before.url);
+      beforeImg.alt = `Evidencia inicial de ${report.publicCode}`;
+      beforeImg.hidden = false;
+      beforeEmpty.hidden = true;
+    } else if (beforeImg && beforeEmpty) {
+      beforeImg.hidden = true;
+      beforeEmpty.hidden = false;
+    }
+
+    if (after && afterImg && afterEmpty) {
+      afterImg.src = String(after.url);
+      afterImg.alt = `Evidencia posterior de ${report.publicCode}`;
+      afterImg.hidden = false;
+      afterEmpty.hidden = true;
+    } else if (afterImg && afterEmpty) {
+      afterImg.hidden = true;
+      afterEmpty.hidden = false;
+    }
+  };
+
+  if (selectEl && withEvidence.length > 1) {
+    selectEl.innerHTML = '';
+    withEvidence.forEach((rep, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = `${rep.publicCode} — ${rep.title}`;
+      selectEl.appendChild(opt);
+    });
+    selectEl.hidden = false;
+    selectEl.addEventListener('change', () => {
+      const chosen = withEvidence[Number(selectEl.value)];
+      if (chosen) paintReport(chosen);
+    });
+  }
+
+  paintReport(withEvidence[0]);
 }
