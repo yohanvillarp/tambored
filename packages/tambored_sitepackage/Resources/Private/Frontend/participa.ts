@@ -1,5 +1,7 @@
 import { refreshLiveIndicators } from './ui';
 import { animateFeedbackReveal } from './motion';
+import { showCauceAlert } from './alerts';
+import { KoriMascotController } from './mascot';
 
 const PUERTO_MALDONADO = { lat: -12.5933, lng: -69.1891 };
 const MADRE_DE_DIOS_BOUNDS = { minLat: -13.5, maxLat: -9.8, minLng: -72.5, maxLng: -68.5 };
@@ -36,6 +38,19 @@ const STATUS_COLORS: Record<string, string> = {
   in_intervention: '#c84b24',
   resolved: '#156b45',
 };
+
+function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+let cachedPublicReports: any[] = [];
 
 function clampCoord(lat: number, lng: number): { lat: number; lng: number } {
   const safeLat = Math.min(MADRE_DE_DIOS_BOUNDS.maxLat, Math.max(MADRE_DE_DIOS_BOUNDS.minLat, lat));
@@ -98,6 +113,9 @@ export function initReportStudio(): void {
   const segSvg = studio.querySelector<SVGElement>('[data-seg-svg]');
   const segToolbar = studio.querySelector<HTMLElement>('[data-seg-toolbar]');
   const btnSegToggle = studio.querySelector<HTMLButtonElement>('[data-btn-seg-toggle]');
+  const scanBeam = studio.querySelector<HTMLElement>('[data-scan-beam]');
+  const koriRoot = studio.querySelector<HTMLElement>('[data-kori-root]');
+  const kori = koriRoot ? new KoriMascotController(koriRoot) : null;
   const btnVoice = studio.querySelector<HTMLButtonElement>('[data-btn-voice]');
   const voiceLabel = studio.querySelector<HTMLElement>('[data-voice-label]');
   const voiceStatus = studio.querySelector<HTMLElement>('[data-voice-status]');
@@ -245,6 +263,8 @@ export function initReportStudio(): void {
     overlayHud.hidden = true;
     if (segSvg) segSvg.setAttribute('hidden', '');
     if (segToolbar) segToolbar.hidden = true;
+    if (scanBeam) scanBeam.hidden = true;
+    kori?.setState('hidden');
     if (btnSegToggle) btnSegToggle.setAttribute('aria-pressed', 'false');
     btnAnalyze.disabled = false;
     animateFeedbackReveal(previewWrap);
@@ -329,6 +349,12 @@ export function initReportStudio(): void {
     btnAnalyze.disabled = true;
     btnAnalyze.textContent = 'Analizando fotografía…';
 
+    if (scanBeam) scanBeam.hidden = false;
+    kori?.setState('enter');
+    const scanStartTimer = window.setTimeout(() => kori?.setState('scanning'), 260);
+    const thinkingTimer = window.setTimeout(() => kori?.setState('thinking'), 1800);
+    const startedAt = performance.now();
+
     try {
       const response = await fetch('/cauce/api/reports/analyze', {
         method: 'POST',
@@ -341,6 +367,15 @@ export function initReportStudio(): void {
       });
       const data = await response.json();
 
+      const elapsed = performance.now() - startedAt;
+      if (elapsed < 1250) {
+        await new Promise((resolve) => window.setTimeout(resolve, 1250 - elapsed));
+      }
+
+      window.clearTimeout(scanStartTimer);
+      window.clearTimeout(thinkingTimer);
+      if (scanBeam) scanBeam.hidden = true;
+
       aiPanel.hidden = false;
       aiNotes.innerHTML = '';
       privacyWarning.hidden = true;
@@ -349,6 +384,8 @@ export function initReportStudio(): void {
         aiModeBadge.textContent = 'Clasificación manual';
         aiModeBadge.className = 'mode-tag';
         aiSummary.textContent = 'La sugerencia automática no está disponible ahora. Puedes elegir la categoría y completar el reporte manualmente.';
+        kori?.setState('fallback');
+        window.setTimeout(() => kori?.setState('hidden'), 1100);
         animateFeedbackReveal(aiPanel);
         return;
       }
@@ -374,7 +411,52 @@ export function initReportStudio(): void {
         });
       }
 
-      if (p.privacy_warning) privacyWarning.hidden = false;
+      if (p.is_valid_urban_incident === false) {
+        kori?.setState('privacy_alert', 'Esta foto no parece una incidencia urbana o ambiental.');
+        window.setTimeout(() => kori?.setState('hidden'), 950);
+
+        showCauceAlert({
+          variant: 'warn',
+          showKori: true,
+          eyebrow: 'Verificación de fotografía · Kori',
+          title: 'La foto no parece mostrar una incidencia urbana o ambiental',
+          message:
+            'Kori revisó la imagen y no identificó con claridad un problema en vía pública, infraestructura o entorno ambiental. Puedes subir otra fotografía más clara o continuar completando el reporte manualmente si estás seguro.',
+          detailsTitle: Array.isArray(p.visual_evidence_notes) && p.visual_evidence_notes.length > 0
+            ? 'Observaciones detectadas'
+            : undefined,
+          details: Array.isArray(p.visual_evidence_notes)
+            ? p.visual_evidence_notes.slice(0, 3).map((n: unknown, i: number) => ({
+                label: `Nota ${i + 1}`,
+                value: String(n),
+              }))
+            : undefined,
+          confirmLabel: 'Cambiar fotografía',
+          onConfirm: () => {
+            currentImageBase64 = '';
+            fileInput.value = '';
+            previewWrap.hidden = true;
+            previewImg.removeAttribute('src');
+            dropzone.hidden = false;
+            overlayHud.hidden = true;
+            if (segToolbar) segToolbar.hidden = true;
+            if (segSvg) segSvg.setAttribute('hidden', '');
+            btnAnalyze.disabled = true;
+            fileInput.click();
+          },
+          secondaryButton: {
+            label: 'Continuar manualmente',
+            onClick: () => {},
+          },
+        });
+      } else if (p.privacy_warning) {
+        privacyWarning.hidden = false;
+        kori?.setState('privacy_alert');
+        window.setTimeout(() => kori?.setState('hidden'), 950);
+      } else {
+        kori?.setState('found', `Propuesta lista: ${catLabel}`);
+        window.setTimeout(() => kori?.setState('hidden'), 950);
+      }
 
       if (overlayCategory) overlayCategory.textContent = `${catLabel} · ${data.mode === 'simulated' ? 'Simulado' : 'Sugerido'}`;
       if (overlayMeta) overlayMeta.textContent = `Prioridad: ${p.severity_proposal} · ${pct}%`;
@@ -393,6 +475,11 @@ export function initReportStudio(): void {
 
       animateFeedbackReveal(aiPanel);
     } catch {
+      window.clearTimeout(scanStartTimer);
+      window.clearTimeout(thinkingTimer);
+      if (scanBeam) scanBeam.hidden = true;
+      kori?.setState('fallback');
+      window.setTimeout(() => kori?.setState('hidden'), 1100);
       aiPanel.hidden = false;
       aiModeBadge.textContent = 'Clasificación manual';
       aiSummary.textContent = 'No se pudo obtener una sugerencia automática. Completa los campos manualmente.';
@@ -467,24 +554,7 @@ export function initReportStudio(): void {
     );
   });
 
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    feedbackEl.innerHTML = '';
-
-    if (!currentImageBase64) {
-      renderFeedback(feedbackEl, 'Selecciona una fotografía (o pulsa «Usar imagen de prueba») antes de enviar.', 'warn');
-      return;
-    }
-    if (!consentInput.checked) {
-      renderFeedback(feedbackEl, 'Marca la casilla de confirmación y consentimiento de ubicación para continuar.', 'warn');
-      consentInput.focus();
-      return;
-    }
-    if (!titleInput.value.trim() || !descInput.value.trim()) {
-      renderFeedback(feedbackEl, 'Completa el título y la descripción antes de enviar el reporte.', 'warn');
-      return;
-    }
-
+  const submitReportPayload = async (duplicateOf: string) => {
     btnSubmit.disabled = true;
     btnSubmit.textContent = 'Enviando reporte…';
 
@@ -503,30 +573,141 @@ export function initReportStudio(): void {
           longitude: Number(lngInput.value),
           locationConsent: true,
           imageBase64: currentImageBase64,
-          duplicateOf: '',
+          duplicateOf,
         }),
       });
 
       const data = await response.json();
       if (!response.ok) {
-        renderFeedback(feedbackEl, `No se pudo registrar el reporte (${data.error || response.status}). Revisa los datos e intenta nuevamente.`, 'warn');
+        showCauceAlert({
+          variant: 'warn',
+          title: 'No se pudo registrar el reporte',
+          message: `El servidor devolvió un error (${data.error || response.status}). Revisa los datos e intenta nuevamente.`,
+        });
         return;
       }
 
-      const dupCount = Array.isArray(data.possibleDuplicates) ? data.possibleDuplicates.length : 0;
-      let msg = `Reporte recibido con código ${data.publicCode}. Queda en revisión antes de aparecer en el mapa público.`;
-      if (dupCount > 0) {
-        const codes = data.possibleDuplicates.map((d: any) => `${d.publicCode} (${d.distanceMeters} m)`).join(', ');
-        msg += ` Reportes cercanos encontrados: ${codes}.`;
-      }
-      renderFeedback(feedbackEl, msg, 'success');
+      const duplicates = Array.isArray(data.possibleDuplicates) ? data.possibleDuplicates : [];
+
+      form.reset();
+      currentImageBase64 = '';
+      fileInput.value = '';
+      noteInput.value = '';
+      previewImg.removeAttribute('src');
+      previewWrap.hidden = true;
+      overlayHud.hidden = true;
+      aiPanel.hidden = true;
+      if (segSvg) segSvg.setAttribute('hidden', '');
+      if (segToolbar) segToolbar.hidden = true;
+      if (scanBeam) scanBeam.hidden = true;
+      kori?.setState('hidden');
+      if (btnSegToggle) btnSegToggle.setAttribute('aria-pressed', 'false');
+      btnAnalyze.disabled = true;
+      syncCategoryChips('bache');
+      updatePickerPosition(PUERTO_MALDONADO.lat, PUERTO_MALDONADO.lng, true);
+      feedbackEl.innerHTML = '';
+
+      showCauceAlert({
+        variant: 'success',
+        eyebrow: 'Reporte registrado · En revisión',
+        title: 'Tu reporte fue recibido correctamente',
+        message:
+          'Queda en revisión humana antes de aparecer en el mapa público. Conserva tu código para darle seguimiento.',
+        code: String(data.publicCode || ''),
+        detailsTitle: duplicates.length > 0 ? 'Reportes cercanos detectados (≤ 80 m)' : undefined,
+        details: duplicates.map((d: any) => ({
+          label: String(d.publicCode || ''),
+          value: `a ${d.distanceMeters} m`,
+        })),
+        confirmLabel: 'Registrar otro reporte',
+        secondaryAction: {
+          label: 'Ver mapa público',
+          href: '#mapa-publico',
+        },
+      });
       refreshLiveIndicators();
     } catch {
-      renderFeedback(feedbackEl, 'Ocurrió un problema de conexión al enviar el reporte.', 'warn');
+      showCauceAlert({
+        variant: 'warn',
+        title: 'Error de conexión',
+        message: 'No se pudo contactar con el servidor al enviar el reporte. Intenta nuevamente en unos segundos.',
+      });
     } finally {
       btnSubmit.disabled = false;
       btnSubmit.textContent = 'Confirmar y enviar reporte a revisión';
     }
+  };
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    feedbackEl.innerHTML = '';
+
+    if (!currentImageBase64) {
+      showCauceAlert({
+        variant: 'warn',
+        title: 'Falta la fotografía de evidencia',
+        message: 'Selecciona una fotografía desde tu dispositivo o pulsa «Usar imagen de prueba» antes de enviar el reporte.',
+      });
+      return;
+    }
+    if (!consentInput.checked) {
+      showCauceAlert({
+        variant: 'warn',
+        title: 'Confirma el consentimiento de ubicación',
+        message: 'Marca la casilla de confirmación y consentimiento antes de registrar tu reporte en Tambopata.',
+      });
+      consentInput.focus();
+      return;
+    }
+    if (!titleInput.value.trim() || !descInput.value.trim()) {
+      showCauceAlert({
+        variant: 'warn',
+        title: 'Completa el título y la descripción',
+        message: 'Revisa que el título y la descripción confirmada no estén vacíos antes de enviar.',
+      });
+      return;
+    }
+
+    // Aviso preventivo de duplicado cercano (≤ 80 m) dejando la decisión en la persona
+    const lat = Number(latInput.value);
+    const lng = Number(lngInput.value);
+    const nearby = cachedPublicReports
+      .filter((r) => r.scope === scopeSelect.value && r.category === categorySelect.value)
+      .map((r) => ({
+        publicCode: String(r.publicCode),
+        title: String(r.title),
+        distance: haversineMeters(lat, lng, Number(r.latitude), Number(r.longitude)),
+      }))
+      .filter((r) => r.distance <= 80)
+      .sort((a, b) => a.distance - b.distance);
+
+    if (nearby.length > 0) {
+      showCauceAlert({
+        variant: 'info',
+        eyebrow: 'Posible duplicado cercano · Tú decides',
+        title: 'Encontramos reportes similares muy cerca',
+        message:
+          'A menos de 80 metros ya existe un caso de la misma categoría. Puedes enviarlo como reporte independiente o vincularlo al caso más cercano.',
+        detailsTitle: 'Casos públicos cercanos',
+        details: nearby.slice(0, 3).map((n) => ({
+          label: n.publicCode,
+          value: `${n.title} (a ${n.distance} m)`,
+        })),
+        confirmLabel: 'Enviar como reporte nuevo',
+        onConfirm: () => {
+          void submitReportPayload('');
+        },
+        secondaryButton: {
+          label: `Vincular a ${nearby[0].publicCode}`,
+          onClick: () => {
+            void submitReportPayload(nearby[0].publicCode);
+          },
+        },
+      });
+      return;
+    }
+
+    await submitReportPayload('');
   });
 }
 
@@ -666,6 +847,7 @@ export function initPublicMapSection(): void {
     .then((r) => (r.ok ? r.json() : { reports: [] }))
     .then((data) => {
       allReports = Array.isArray(data.reports) ? data.reports : [];
+      cachedPublicReports = allReports;
       render();
       hydrateBeforeAfterComparator(allReports);
     })

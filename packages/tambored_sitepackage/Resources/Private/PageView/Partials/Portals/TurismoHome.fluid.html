@@ -1,4 +1,4 @@
-<!-- Explorador editorial de atractivos de Tambopata -->
+<!-- Explorador editorial de atractivos de Tambopata (fuente única: /cauce/api/attractions) -->
 <section class="section-band" data-motion-reveal>
     <div class="wrap" data-cauce-turismo>
         <div class="tambo-section-bar">
@@ -14,51 +14,10 @@
             </div>
         </div>
 
-        <ol class="tur-directory" data-tur-list>
-            <li class="tur-item" data-motion-item data-tur-tag="naturaleza">
-                <f:render partial="Icon" arguments="{name: 'binoculars', size: 28, class: 'tambo-accent-icon'}" />
-                <div>
-                    <span class="mono tur-item__meta">Naturaleza y agua · Medio día a 1 día</span>
-                    <h3>Lago Sandoval</h3>
-                    <p>Cocha amazónica rodeada de aguajales dentro de la Reserva Nacional Tambopata, accesible por río y caminata interpretativa desde Puerto Maldonado.</p>
-                </div>
-                <span class="mono tur-item__coords">12°36'S · 69°02'W</span>
-            </li>
-            <li class="tur-item" data-motion-item data-tur-tag="naturaleza">
-                <f:render partial="Icon" arguments="{name: 'tree', size: 28, class: 'tambo-accent-icon'}" />
-                <div>
-                    <span class="mono tur-item__meta">Naturaleza y agua · 1 a 2 días</span>
-                    <h3>Reserva Nacional Tambopata</h3>
-                    <p>Uno de los ecosistemas de mayor biodiversidad del país, con collpas de guacamayos, senderos de bosque húmedo y turismo de conservación guiado.</p>
-                </div>
-                <span class="mono tur-item__coords">12°50'S · 69°17'W</span>
-            </li>
-            <li class="tur-item" data-motion-item data-tur-tag="cultura">
-                <f:render partial="Icon" arguments="{name: 'horizon', size: 28, class: 'tambo-accent-icon'}" />
-                <div>
-                    <span class="mono tur-item__meta">Cultura y ciudad · 2 horas</span>
-                    <h3>Malecón Grau y confluencia de los ríos</h3>
-                    <p>Mirador urbano sobre el encuentro de los ríos Tambopata y Madre de Dios, ideal al atardecer para comprender la geografía fluvial de la ciudad.</p>
-                </div>
-                <span class="mono tur-item__coords">12°35'S · 69°10'W</span>
-            </li>
-            <li class="tur-item" data-motion-item data-tur-tag="cultura">
-                <f:render partial="Icon" arguments="{name: 'portal-turismo', size: 28, class: 'tambo-accent-icon'}" />
-                <div>
-                    <span class="mono tur-item__meta">Cultura y ciudad · 1 a 2 horas</span>
-                    <h3>Mirador de la Biodiversidad</h3>
-                    <p>Torre panorámica sobre Puerto Maldonado con vista abierta del dosel amazónico, la ciudad y el trazo de los ríos circundantes.</p>
-                </div>
-                <span class="mono tur-item__coords">12°36'S · 69°11'W</span>
-            </li>
-            <li class="tur-item" data-motion-item data-tur-tag="gastronomia">
-                <f:render partial="Icon" arguments="{name: 'storefront', size: 28, class: 'tambo-accent-icon'}" />
-                <div>
-                    <span class="mono tur-item__meta">Gastronomía y rutas · 2 horas</span>
-                    <h3>Mercado Modelo y sabores amazónicos</h3>
-                    <p>Recorrido local por frutas de estación (aguaje, copoazú, castaña amazónica) y cocina tradicional preparada por productores de Tambopata.</p>
-                </div>
-                <span class="mono tur-item__coords">12°35'S · 69°11'W</span>
+        <ol class="tur-directory" data-tur-list aria-live="polite">
+            <li class="cauce-state-box cauce-state-box--loading" role="status">
+                <strong>Cargando atractivos…</strong>
+                <p>Consultando el catálogo turístico en TYPO3.</p>
             </li>
         </ol>
     </div>

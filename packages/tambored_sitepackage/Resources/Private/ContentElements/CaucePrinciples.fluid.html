@@ -1,0 +1,39 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<f:variable name="surfaceClass" value=" section-band--night" />
+<f:if condition="{data.tx_tambored_surface} == 'paper'"><f:variable name="surfaceClass" value="" /></f:if>
+<f:if condition="{data.tx_tambored_surface} == 'stone'"><f:variable name="surfaceClass" value=" section-band--stone" /></f:if>
+
+<section{f:if(condition: data.tx_tambored_anchor, then: ' id="{data.tx_tambored_anchor}"')} class="section-band{surfaceClass}" data-motion-reveal>
+    <div class="wrap">
+        <div class="section-intro">
+            <div>
+                <f:if condition="{data.tx_tambored_kicker}">
+                    <span class="kicker{f:if(condition: '{data.tx_tambored_surface} == \'night\' || !{data.tx_tambored_surface}', then: ' kicker--light')}">{data.tx_tambored_kicker}</span>
+                </f:if>
+                <f:if condition="{data.header}">
+                    <h2>{data.header}</h2>
+                </f:if>
+            </div>
+            <f:if condition="{data.bodytext}">
+                <p>{data.bodytext}</p>
+            </f:if>
+        </div>
+
+        <f:if condition="{items}">
+            <div class="principles-grid">
+                <f:for each="{items}" as="item">
+                    <article class="principle-item" data-motion-item>
+                        <f:if condition="{item.data.icon}">
+                            <f:render partial="Icon" arguments="{name: item.data.icon, size: 26, class: 'principle-item__icon'}" />
+                        </f:if>
+                        <h3>{item.data.title}</h3>
+                        <f:if condition="{item.data.body}">
+                            <p>{item.data.body}</p>
+                        </f:if>
+                    </article>
+                </f:for>
+            </div>
+        </f:if>
+    </div>
+</section>
+</html>

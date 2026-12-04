@@ -3,107 +3,93 @@ import { animateFeedbackReveal, animateStageSwap } from './motion';
 interface Attraction {
   id: string;
   name: string;
-  tag: 'naturaleza' | 'cultura' | 'gastronomia';
+  tag: 'naturaleza' | 'cultura' | 'gastronomia' | string;
   slot: string;
   note: string;
   coords: [number, number];
 }
 
-const ATTRACTIONS: Attraction[] = [
-  {
-    id: 'sandoval',
-    name: 'Lago Sandoval',
-    tag: 'naturaleza',
-    slot: 'Mañana',
-    note: 'Navegación fluvial y caminata interpretativa entre aguajales en la Reserva Nacional Tambopata.',
-    coords: [-12.6061, -69.0442],
-  },
-  {
-    id: 'reserva',
-    name: 'Reserva Nacional Tambopata',
-    tag: 'naturaleza',
-    slot: 'Jornada completa',
-    note: 'Observación de fauna silvestre y bosque húmedo con operadores locales autorizados.',
-    coords: [-12.8333, -69.2833],
-  },
-  {
-    id: 'malecon',
-    name: 'Malecón Grau y confluencia de ríos',
-    tag: 'cultura',
-    slot: 'Atardecer',
-    note: 'Encuentro de los ríos Tambopata y Madre de Dios desde el mirador urbano.',
-    coords: [-12.5924, -69.1772],
-  },
-  {
-    id: 'mirador',
-    name: 'Mirador de la Biodiversidad',
-    tag: 'cultura',
-    slot: 'Media mañana o tarde',
-    note: 'Vista panorámica de Puerto Maldonado y del dosel amazónico.',
-    coords: [-12.6015, -69.1904],
-  },
-  {
-    id: 'mercado',
-    name: 'Mercado Modelo y sabores amazónicos',
-    tag: 'gastronomia',
-    slot: 'Mediodía',
-    note: 'Frutas de estación (aguaje, copoazú, castaña) y cocina tradicional local.',
-    coords: [-12.5964, -69.1889],
-  },
-];
+const TAG_LABELS: Record<string, string> = {
+  naturaleza: 'Naturaleza y agua',
+  cultura: 'Cultura y ciudad',
+  gastronomia: 'Gastronomía y rutas',
+};
 
-function buildItinerary(duration: string, interest: string): Attraction[] {
-  const byId = (id: string) => ATTRACTIONS.find((a) => a.id === id)!;
+function formatCoords(coords: [number, number]): string {
+  if (!Array.isArray(coords) || coords.length < 2) return '';
+  const lat = Number(coords[0]);
+  const lon = Number(coords[1]);
+  if (Number.isNaN(lat) || Number.isNaN(lon)) return '';
+  return `${Math.abs(lat).toFixed(2)}°${lat < 0 ? 'S' : 'N'} · ${Math.abs(lon).toFixed(2)}°${lon < 0 ? 'W' : 'E'}`;
+}
 
-  if (duration === 'half') {
-    if (interest === 'naturaleza') return [byId('sandoval')];
-    if (interest === 'cultura') return [byId('mercado'), byId('malecon')];
-    return [byId('mirador'), byId('malecon')];
+function buildItinerary(attractions: Attraction[], duration: string, interest: string): Attraction[] {
+  if (attractions.length === 0) return [];
+
+  const maxStops = duration === 'half' ? 2 : duration === 'one' ? 3 : 4;
+  let pool = attractions;
+
+  if (interest === 'naturaleza') {
+    const preferred = attractions.filter((a) => a.tag === 'naturaleza');
+    const rest = attractions.filter((a) => a.tag !== 'naturaleza');
+    pool = [...preferred, ...rest];
+  } else if (interest === 'cultura') {
+    const preferred = attractions.filter((a) => a.tag === 'cultura' || a.tag === 'gastronomia');
+    const rest = attractions.filter((a) => a.tag !== 'cultura' && a.tag !== 'gastronomia');
+    pool = [...preferred, ...rest];
   }
 
-  if (duration === 'one') {
-    if (interest === 'naturaleza') return [byId('sandoval'), byId('malecon')];
-    if (interest === 'cultura') return [byId('mirador'), byId('mercado'), byId('malecon')];
-    return [byId('sandoval'), byId('mercado'), byId('malecon')];
+  return pool.slice(0, Math.min(maxStops, pool.length));
+}
+
+function renderTurismoState(
+  container: HTMLElement,
+  tone: 'loading' | 'empty' | 'error',
+  title: string,
+  detail: string,
+  onRetry?: () => void
+): void {
+  container.innerHTML = '';
+  const li = document.createElement('li');
+  li.className = `cauce-state-box cauce-state-box--${tone}`;
+  li.setAttribute('role', tone === 'error' ? 'alert' : 'status');
+
+  const heading = document.createElement('strong');
+  heading.textContent = title;
+  const p = document.createElement('p');
+  p.textContent = detail;
+
+  li.appendChild(heading);
+  li.appendChild(p);
+
+  if (onRetry) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cta cta--outline';
+    btn.style.marginTop = '12px';
+    btn.textContent = 'Reintentar carga';
+    btn.addEventListener('click', onRetry);
+    li.appendChild(btn);
   }
 
-  // 2 días
-  if (interest === 'naturaleza') return [byId('sandoval'), byId('reserva'), byId('malecon')];
-  if (interest === 'cultura') return [byId('mirador'), byId('mercado'), byId('malecon'), byId('sandoval')];
-  return [byId('sandoval'), byId('mercado'), byId('reserva'), byId('malecon')];
+  container.appendChild(li);
 }
 
 export function initTurismoPortal(): void {
   const root = document.querySelector<HTMLElement>('[data-cauce-turismo]');
-  if (root) {
-    const tablist = root.querySelector('[data-tur-filters]');
-    const list = root.querySelector('[data-tur-list]');
-    if (tablist && list) {
-      const tabs = tablist.querySelectorAll<HTMLButtonElement>('[data-tur-filter]');
-      const items = list.querySelectorAll<HTMLElement>('[data-tur-tag]');
-
-      tabs.forEach((tab) => {
-        tab.addEventListener('click', () => {
-          const filter = tab.getAttribute('data-tur-filter') || 'all';
-          tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
-          items.forEach((item) => {
-            const visible = filter === 'all' || item.getAttribute('data-tur-tag') === filter;
-            item.hidden = !visible;
-            if (visible) animateFeedbackReveal(item);
-          });
-        });
-      });
-    }
-  }
-
   const planner = document.querySelector<HTMLElement>('[data-tur-planner]');
-  if (!planner) return;
+  if (!root && !planner) return;
 
-  const durationSel = planner.querySelector<HTMLSelectElement>('[data-tur-duration]');
-  const interestSel = planner.querySelector<HTMLSelectElement>('[data-tur-interest]');
-  const routeTitle = planner.querySelector<HTMLElement>('[data-tur-route-title]');
-  const routeList = planner.querySelector<HTMLElement>('[data-tur-route-list]');
-  if (!durationSel || !interestSel || !routeList) return;
+  const list = root?.querySelector<HTMLElement>('[data-tur-list]') || null;
+  const tablist = root?.querySelector<HTMLElement>('[data-tur-filters]') || null;
+  const durationSel = planner?.querySelector<HTMLSelectElement>('[data-tur-duration]') || null;
+  const interestSel = planner?.querySelector<HTMLSelectElement>('[data-tur-interest]') || null;
+  const routeTitle = planner?.querySelector<HTMLElement>('[data-tur-route-title]') || null;
+  const routeList = planner?.querySelector<HTMLElement>('[data-tur-route-list]') || null;
+
+  let attractions: Attraction[] = [];
+  let activeFilter = 'all';
+  let loadState: 'loading' | 'ready' | 'error' = 'loading';
 
   let map: any = null;
   let routeLayer: any = null;
@@ -117,13 +103,100 @@ export function initTurismoPortal(): void {
     routeLayer = window.L.layerGroup().addTo(map);
   }
 
-  const updateRoute = () => {
-    const stops = buildItinerary(durationSel.value, interestSel.value);
-    const durLabel = durationSel.options[durationSel.selectedIndex]?.text || '';
-    if (routeTitle) routeTitle.textContent = `Recorrido sugerido · ${durLabel} (${stops.length} paradas)`;
+  const renderDirectory = () => {
+    if (!list) return;
 
-    routeList.innerHTML = '';
+    const filtered = attractions.filter((a) => activeFilter === 'all' || a.tag === activeFilter);
+    if (filtered.length === 0) {
+      renderTurismoState(
+        list,
+        'empty',
+        attractions.length === 0 ? 'Sin atractivos publicados' : 'Sin atractivos en esta categoría',
+        attractions.length === 0
+          ? 'Actualmente no hay atractivos turísticos publicados en el catálogo de TYPO3.'
+          : 'Prueba con otro filtro o selecciona «Todos» para ver los lugares disponibles.'
+      );
+      return;
+    }
+
+    list.innerHTML = '';
+    filtered.forEach((item, idx) => {
+      const li = document.createElement('li');
+      li.className = 'tur-item';
+      li.setAttribute('data-motion-item', '');
+      li.setAttribute('data-tur-tag', item.tag);
+
+      const num = document.createElement('span');
+      num.className = 'mono';
+      num.style.color = 'var(--portal-accent)';
+      num.style.fontWeight = '600';
+      num.textContent = `0${idx + 1}`;
+
+      const body = document.createElement('div');
+      const meta = document.createElement('span');
+      meta.className = 'mono tur-item__meta';
+      meta.textContent = `${TAG_LABELS[item.tag] || item.tag}${item.slot ? ` · ${item.slot}` : ''}`;
+
+      const h3 = document.createElement('h3');
+      h3.textContent = item.name;
+
+      const p = document.createElement('p');
+      p.textContent = item.note;
+
+      body.appendChild(meta);
+      body.appendChild(h3);
+      body.appendChild(p);
+
+      const coords = document.createElement('span');
+      coords.className = 'mono tur-item__coords';
+      coords.textContent = formatCoords(item.coords);
+
+      li.appendChild(num);
+      li.appendChild(body);
+      li.appendChild(coords);
+      list.appendChild(li);
+      animateFeedbackReveal(li);
+    });
+  };
+
+  const updateRoute = () => {
+    if (!durationSel || !interestSel || !routeList) return;
     if (routeLayer) routeLayer.clearLayers();
+
+    if (loadState === 'loading') {
+      if (routeTitle) routeTitle.textContent = 'Cargando atractivos…';
+      renderTurismoState(routeList, 'loading', 'Preparando planificador…', 'Obteniendo atractivos desde TYPO3.');
+      return;
+    }
+
+    if (loadState === 'error') {
+      if (routeTitle) routeTitle.textContent = 'Planificador no disponible';
+      renderTurismoState(
+        routeList,
+        'error',
+        'No se pudieron cargar los atractivos',
+        'Verifica la conexión para construir tu recorrido.',
+        loadAttractions
+      );
+      return;
+    }
+
+    const stops = buildItinerary(attractions, durationSel.value, interestSel.value);
+    const durLabel = durationSel.options[durationSel.selectedIndex]?.text || '';
+
+    if (stops.length === 0) {
+      if (routeTitle) routeTitle.textContent = 'Sin recorridos disponibles';
+      renderTurismoState(
+        routeList,
+        'empty',
+        'Aún no hay atractivos publicados',
+        'Cuando se publiquen atractivos en TYPO3 aparecerán aquí y en el mapa.'
+      );
+      return;
+    }
+
+    if (routeTitle) routeTitle.textContent = `Recorrido sugerido · ${durLabel} (${stops.length} paradas)`;
+    routeList.innerHTML = '';
 
     const latlngs: [number, number][] = [];
 
@@ -137,7 +210,7 @@ export function initTurismoPortal(): void {
 
       const body = document.createElement('div');
       const strong = document.createElement('strong');
-      strong.textContent = `${stop.name} · ${stop.slot}`;
+      strong.textContent = `${stop.name}${stop.slot ? ` · ${stop.slot}` : ''}`;
       const p = document.createElement('p');
       p.textContent = stop.note;
       body.appendChild(strong);
@@ -147,18 +220,29 @@ export function initTurismoPortal(): void {
       li.appendChild(body);
       routeList.appendChild(li);
 
-      latlngs.push(stop.coords);
+      if (Array.isArray(stop.coords) && stop.coords.length >= 2) {
+        latlngs.push(stop.coords);
 
-      if (routeLayer && typeof window.L !== 'undefined') {
-        window.L.circleMarker(stop.coords, {
-          radius: 9,
-          color: '#ffffff',
-          weight: 2,
-          fillColor: '#b57415',
-          fillOpacity: 0.95,
-        })
-          .bindPopup(`<strong>${idx + 1}. ${stop.name}</strong><br>${stop.slot}`)
-          .addTo(routeLayer);
+        if (routeLayer && typeof window.L !== 'undefined') {
+          const popup = document.createElement('div');
+          const s = document.createElement('strong');
+          s.textContent = `${idx + 1}. ${stop.name}`;
+          const br = document.createElement('br');
+          const slotTxt = document.createTextNode(stop.slot || '');
+          popup.appendChild(s);
+          popup.appendChild(br);
+          popup.appendChild(slotTxt);
+
+          window.L.circleMarker(stop.coords, {
+            radius: 9,
+            color: '#ffffff',
+            weight: 2,
+            fillColor: '#b57415',
+            fillOpacity: 0.95,
+          })
+            .bindPopup(popup)
+            .addTo(routeLayer);
+        }
       }
     });
 
@@ -172,15 +256,53 @@ export function initTurismoPortal(): void {
     animateStageSwap(routeList);
   };
 
-  durationSel.addEventListener('change', updateRoute);
-  interestSel.addEventListener('change', updateRoute);
-  updateRoute();
-  fetch('/cauce/api/attractions', { headers: { Accept: 'application/json' } })
-    .then((response) => (response.ok ? response.json() : null))
-    .then((data) => {
-      if (!Array.isArray(data?.attractions) || data.attractions.length === 0) return;
-      ATTRACTIONS.splice(0, ATTRACTIONS.length, ...data.attractions);
-      updateRoute();
-    })
-    .catch(() => {});
+  const loadAttractions = () => {
+    loadState = 'loading';
+    if (list) {
+      renderTurismoState(list, 'loading', 'Cargando atractivos…', 'Consultando el catálogo turístico en TYPO3.');
+    }
+    updateRoute();
+
+    fetch('/cauce/api/attractions', { headers: { Accept: 'application/json' } })
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
+      .then((data) => {
+        attractions = Array.isArray(data?.attractions) ? data.attractions : [];
+        loadState = 'ready';
+        renderDirectory();
+        updateRoute();
+      })
+      .catch(() => {
+        attractions = [];
+        loadState = 'error';
+        if (list) {
+          renderTurismoState(
+            list,
+            'error',
+            'No se pudo cargar el catálogo de atractivos',
+            'Ocurrió un problema de conexión. Inténtalo nuevamente.',
+            loadAttractions
+          );
+        }
+        updateRoute();
+      });
+  };
+
+  if (tablist) {
+    const tabs = tablist.querySelectorAll<HTMLButtonElement>('[data-tur-filter]');
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        activeFilter = tab.getAttribute('data-tur-filter') || 'all';
+        tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+        if (loadState === 'ready') renderDirectory();
+      });
+    });
+  }
+
+  durationSel?.addEventListener('change', updateRoute);
+  interestSel?.addEventListener('change', updateRoute);
+
+  loadAttractions();
 }

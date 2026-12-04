@@ -54,13 +54,35 @@ export function initIconMicrointeractions(): void {
 export function initScrollChoreography(): void {
   if (prefersReducedMotion()) return;
 
-  const heroItems = document.querySelectorAll('[data-motion-hero]');
-  if (heroItems.length > 0) {
-    animate(
-      Array.from(heroItems),
-      { opacity: [0, 1], y: [18, 0] },
-      { delay: stagger(0.08), duration: 0.62, ease: EASE_EDITORIAL }
-    );
+  const heroSections = Array.from(document.querySelectorAll<HTMLElement>('[data-cauce-block="hero"], .portal-masthead, .flagship-hero'));
+  const uniqueHeroes = Array.from(new Set(heroSections));
+
+  if (uniqueHeroes.length > 0) {
+    uniqueHeroes.forEach((hero, index) => {
+      const items = hero.querySelectorAll('[data-motion-hero]');
+      if (items.length === 0) return;
+      const run = () => {
+        animate(
+          Array.from(items),
+          { opacity: [0, 1], y: [18, 0] },
+          { delay: stagger(0.08), duration: 0.62, ease: EASE_EDITORIAL }
+        );
+      };
+      if (index === 0) {
+        run();
+      } else {
+        inView(hero, () => { run(); }, { margin: '-40px' });
+      }
+    });
+  } else {
+    const heroItems = document.querySelectorAll('[data-motion-hero]');
+    if (heroItems.length > 0) {
+      animate(
+        Array.from(heroItems),
+        { opacity: [0, 1], y: [18, 0] },
+        { delay: stagger(0.08), duration: 0.62, ease: EASE_EDITORIAL }
+      );
+    }
   }
 
   document.querySelectorAll('[data-motion-reveal]').forEach((section) => {

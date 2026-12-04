@@ -1,0 +1,74 @@
+<div class="kori-overlay" data-kori-root hidden aria-live="polite">
+    <div class="kori-overlay__card">
+        <svg class="kori-svg" viewBox="0 0 140 140" width="112" height="112" role="img" aria-label="Kori, guacamayo escarlata analizando la fotografía">
+            <!-- Halo sutil de estado -->
+            <circle cx="70" cy="70" r="56" class="kori-halo" data-kori-halo />
+
+            <!-- Esqueleto jerárquico unificado: cuerpo + cola + ala + cuello + cabeza siempre conectados -->
+            <g class="kori-body" data-kori-body>
+                <!-- Cola articulada anclada al torso -->
+                <g class="kori-tail" data-kori-tail>
+                    <path d="M54 94 L30 126 C35 128 43 126 49 120 L65 96 Z" fill="#0F3D4C" />
+                    <path d="M59 96 L43 130 C47 131 53 128 58 122 L69 98 Z" fill="#C84B24" />
+                </g>
+
+                <!-- Torso escarlata + puente sólido de cuello -->
+                <path d="M52 58 C46 78 50 100 66 106 C82 111 94 96 92 74 C90 58 80 48 68 48 C59 48 54 52 52 58 Z" fill="#C84B24" />
+                <ellipse cx="70" cy="54" rx="14" ry="12" fill="#C84B24" />
+                <path d="M68 48 C80 51 88 64 88 82 C88 94 80 103 70 106 C84 106 94 93 92 74 C90 58 80 48 68 48 Z" fill="#9E3414" opacity="0.42" />
+
+                <!-- Ala articulada (3 bandas territoriales) -->
+                <g class="kori-wing" data-kori-wing>
+                    <path d="M58 64 C44 70 40 88 48 101 C56 104 68 96 72 82 C75 72 70 62 58 64 Z" fill="#9E3414" />
+                    <path d="M56 72 C46 77 44 89 49 98 C56 99 64 92 67 82 C68 76 63 70 56 72 Z" fill="#D99B26" />
+                    <path d="M52 84 C46 89 45 96 49 102 C55 103 61 97 63 90 C63 86 57 82 52 84 Z" fill="#0F3D4C" />
+                    <path d="M49 95 C47 99 48 104 52 106 C56 105 59 101 60 97 C58 94 52 93 49 95 Z" fill="#156B45" />
+                </g>
+
+                <!-- Cabeza anidada dentro del cuerpo, pivotando exactamente sobre el cuello (70, 54) -->
+                <g class="kori-head" data-kori-head>
+                    <!-- Cresta de 3 plumas -->
+                    <g class="kori-crest" data-kori-crest>
+                        <path d="M62 28 C58 17 65 13 70 23" fill="none" stroke="#C84B24" stroke-width="4" stroke-linecap="round" />
+                        <path d="M69 26 C69 14 77 13 77 24" fill="none" stroke="#D99B26" stroke-width="3.6" stroke-linecap="round" />
+                        <path d="M75 28 C79 18 86 19 82 29" fill="none" stroke="#C84B24" stroke-width="3.2" stroke-linecap="round" />
+                    </g>
+
+                    <!-- Cráneo escarlata -->
+                    <circle cx="71" cy="43" r="19" fill="#C84B24" />
+
+                    <!-- Parche facial en papel mineral -->
+                    <path d="M66 31 C76 29 87 34 88 44 C88 52 79 56 71 54 C64 52 61 44 63 36 C63 34 64 32 66 31 Z" fill="#FAF8F3" />
+
+                    <!-- Pico escultórico -->
+                    <path d="M84 37 C98 37 107 44 104 56 C100 52 94 50 86 50 Z" fill="#E6DFD1" />
+                    <path d="M97 41 C104 44 107 49 104 56 C101 52 98 50 94 49 Z" fill="#0A1512" />
+                    <path d="M85 50 C92 50 96 53 94 58 C89 59 84 56 83 52 Z" fill="#0A1512" />
+
+                    <!-- Ojo expresivo con pupila móvil y párpado -->
+                    <g class="kori-eye">
+                        <circle cx="75" cy="42" r="5.6" fill="#0A1512" />
+                        <g data-kori-pupil>
+                            <circle cx="76.5" cy="41.5" r="2.1" fill="#FAF8F3" />
+                            <circle cx="73.8" cy="43.8" r="0.9" fill="#D99B26" />
+                        </g>
+                        <ellipse cx="75" cy="36" rx="6.2" ry="0.2" fill="#FAF8F3" data-kori-eyelid />
+                    </g>
+                </g>
+            </g>
+
+            <!-- Destello editorial al completar -->
+            <g class="kori-sparkle" data-kori-sparkle opacity="0">
+                <path d="M114 22 L116.5 28.5 L123 31 L116.5 33.5 L114 40 L111.5 33.5 L105 31 L111.5 28.5 Z" fill="#D99B26" />
+            </g>
+        </svg>
+
+        <div class="kori-overlay__copy">
+            <div class="kori-stage__head" style="justify-content:center;">
+                <strong class="kori-stage__name">Kori</strong>
+                <span class="mono kori-stage__badge" data-kori-state-label>Analizando</span>
+            </div>
+            <p class="kori-stage__message" data-kori-message>Observando la escena y los detalles visibles…</p>
+        </div>
+    </div>
+</div>

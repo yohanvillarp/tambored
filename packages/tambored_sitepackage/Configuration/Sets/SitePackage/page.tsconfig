@@ -42,5 +42,12 @@ mod {
                 }
             }
         }
+        tt_content.preview {
+            cauce_hero = EXT:tambored_sitepackage/Resources/Private/Backend/Preview/CauceBlock.fluid.html
+            cauce_ecosystem = EXT:tambored_sitepackage/Resources/Private/Backend/Preview/CauceBlock.fluid.html
+            cauce_territories = EXT:tambored_sitepackage/Resources/Private/Backend/Preview/CauceBlock.fluid.html
+            cauce_principles = EXT:tambored_sitepackage/Resources/Private/Backend/Preview/CauceBlock.fluid.html
+            cauce_editorial_band = EXT:tambored_sitepackage/Resources/Private/Backend/Preview/CauceBlock.fluid.html
+        }
     }
 }

@@ -1,0 +1,64 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<f:variable name="surfaceClass" value="" />
+<f:if condition="{data.tx_tambored_surface} == 'stone'"><f:variable name="surfaceClass" value=" section-band--stone" /></f:if>
+<f:if condition="{data.tx_tambored_surface} == 'night'"><f:variable name="surfaceClass" value=" section-band--night" /></f:if>
+
+<section{f:if(condition: data.tx_tambored_anchor, then: ' id="{data.tx_tambored_anchor}"')} class="section-band section-band--compact-top{surfaceClass}" data-motion-reveal data-cauce-ecosystem-section>
+    <div class="wrap">
+        <div class="section-intro">
+            <div>
+                <f:if condition="{data.tx_tambored_kicker}">
+                    <span class="kicker{f:if(condition: '{data.tx_tambored_surface} == \'night\'', then: ' kicker--light')}">{data.tx_tambored_kicker}</span>
+                </f:if>
+                <f:if condition="{data.header}">
+                    <h2>{data.header}</h2>
+                </f:if>
+            </div>
+            <f:if condition="{data.bodytext}">
+                <p>{data.bodytext}</p>
+            </f:if>
+        </div>
+
+        <div class="ecosystem-filters" role="tablist" aria-label="Filtrar portales por propósito" data-cauce-ecosystem-filters>
+            <button type="button" class="eco-tab" role="tab" aria-selected="true" data-eco-filter="all">Todos los portales</button>
+            <button type="button" class="eco-tab" role="tab" aria-selected="false" data-eco-filter="ciudadania">Ciudadanía y entorno</button>
+            <button type="button" class="eco-tab" role="tab" aria-selected="false" data-eco-filter="institucion">Gestión y datos</button>
+            <button type="button" class="eco-tab" role="tab" aria-selected="false" data-eco-filter="guia">Servicios y territorio</button>
+        </div>
+
+        <f:if condition="{items}">
+            <ol class="portal-directory" data-cauce-portal-directory>
+                <f:for each="{items}" as="item">
+                    <li class="portal-row" data-motion-item{f:if(condition: item.data.group_key, then: ' data-eco-group="{item.data.group_key}"')}>
+                        <f:link.typolink
+                            parameter="{item.data.link}"
+                            class="portal-row__link"
+                            additionalAttributes="{
+                                style: '{f:if(condition: item.data.accent_color, then: \'--row-accent:{item.data.accent_color};\')}',
+                                data-cauce-portal: '{item.data.portal_key}'
+                            }"
+                        >
+                            <f:if condition="{item.data.icon}">
+                                <f:render partial="Icon" arguments="{name: item.data.icon, size: 32, class: 'portal-row__icon'}" />
+                            </f:if>
+                            <span>
+                                <span class="portal-row__name">{item.data.title}</span>
+                                <f:if condition="{item.data.subtitle}">
+                                    <span class="portal-row__state">{item.data.subtitle}</span>
+                                </f:if>
+                            </span>
+                            <f:if condition="{item.data.body}">
+                                <p class="portal-row__desc">{item.data.body}</p>
+                            </f:if>
+                            <span class="portal-row__action">
+                                <span>{item.data.link_label -> f:or(alternative: 'Entrar')}</span>
+                                <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16, class: 'portal-row__arrow'}" />
+                            </span>
+                        </f:link.typolink>
+                    </li>
+                </f:for>
+            </ol>
+        </f:if>
+    </div>
+</section>
+</html>

@@ -5,7 +5,7 @@
 
 <main id="contenido-principal" data-is-home="true">
     <f:if condition="{activePortal} == 'cauce'">
-        <f:render partial="Portals/CauceHome" arguments="{_all}" />
+        <f:render.contentArea contentArea="{content.main}" />
     </f:if>
 
     <f:if condition="{activePortal} == 'participa'">
@@ -70,15 +70,7 @@
     </f:if>
 
     <f:if condition="{activePortal} == 'turismo'">
-        <section class="portal-masthead portal-masthead--photo">
-            <img src="{f:uri.resource(path: 'Images/tambopata-canopy.jpg', extensionName: 'TamboredSitepackage')}" alt="Amanecer en el lago Sandoval y palmeras de aguaje en Tambopata, Madre de Dios" />
-            <div class="flagship-hero__scrim"></div>
-            <div class="wrap" style="padding-bottom:12px;">
-                <span class="kicker kicker--light" data-motion-hero>{settings.cauce.portalEyebrow}</span>
-                <h1 data-motion-hero style="color:#ffffff;max-width:18ch;">{settings.cauce.portalHeadline}</h1>
-                <p class="portal-masthead__lead" data-motion-hero style="color:var(--ink-on-dark-soft);margin-top:14px;max-width:54ch;">{settings.cauce.portalLead}</p>
-            </div>
-        </section>
+        <f:render.contentArea contentArea="{content.main}" />
         <f:render partial="Portals/TurismoHome" arguments="{_all}" />
     </f:if>
 
@@ -92,7 +84,7 @@
                 <div data-motion-hero>
                     <p class="portal-masthead__lead">{settings.cauce.portalLead}</p>
                     <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:22px;">
-                        <a class="cta cta--light" data-cauce-portal="participa" href="https://participa.cauce.ddev.site/#estudio-reporte">Reportar alerta ambiental</a>
+                        <f:link.page pageUid="210" section="estudio-reporte" class="cta cta--light">Reportar alerta ambiental</f:link.page>
                         <a class="cta cta--outline-dark" href="#mapa-publico">Explorar mapa</a>
                     </div>
                 </div>
@@ -101,8 +93,8 @@
         <f:render partial="Portals/AmbienteMap" arguments="{_all}" />
     </f:if>
 
-    <section class="cms-editorial wrap" aria-label="Contenido del portal">
+    <f:if condition="{activePortal} != 'cauce' && {activePortal} != 'turismo'">
         <f:render.contentArea contentArea="{content.main}" />
-    </section>
+    </f:if>
 </main>
 </f:section>

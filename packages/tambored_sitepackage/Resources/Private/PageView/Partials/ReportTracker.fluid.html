@@ -1,0 +1,32 @@
+<section id="seguimiento" class="section-band section-band--stone" data-motion-reveal>
+    <div class="wrap">
+        <div class="cauce-tracker" data-cauce-tracker>
+            <div class="cauce-tracker__intro">
+                <span class="kicker"><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:tracker.kicker" /></span>
+                <h2><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:tracker.title" /></h2>
+                <p>
+                    <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:tracker.lead" />
+                </p>
+            </div>
+
+            <form class="cauce-tracker__form" role="search" data-tracker-form>
+                <label class="sr-only" for="cauce-tracker-code-{site.identifier}"><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:tracker.inputLabel" /></label>
+                <input
+                    id="cauce-tracker-code-{site.identifier}"
+                    type="search"
+                    class="mono"
+                    placeholder="{f:translate(key: 'LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:tracker.placeholder')}"
+                    autocomplete="off"
+                    spellcheck="false"
+                    data-tracker-input
+                />
+                <button type="submit" class="cta cta--solid">
+                    <f:render partial="Icon" arguments="{name: 'search', size: 17}" />
+                    <span><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:tracker.submit" /></span>
+                </button>
+            </form>
+
+            <div class="cauce-tracker__stage" data-tracker-stage aria-live="polite" hidden></div>
+        </div>
+    </div>
+</section>

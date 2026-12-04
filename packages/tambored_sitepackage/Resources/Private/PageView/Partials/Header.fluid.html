@@ -20,7 +20,7 @@
 
         <nav class="nav-primary" aria-label="Secciones de este portal">
             <f:link.page pageUid="{site.rootPageId}" class="nav-link {f:if(condition: '{page.pageRecord.uid} == {site.rootPageId}', then: 'is-active')}">
-                Inicio
+                <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.home" />
             </f:link.page>
 
             <f:for each="{mainMenu}" as="item">
@@ -44,7 +44,7 @@
                     aria-controls="cauce-mega-menu"
                     data-cauce-mega-toggle>
                 <f:render partial="Icon" arguments="{name: 'nav-portals', size: 17}" />
-                <span>Portales</span>
+                <span><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.portals" /></span>
                 <f:render partial="Icon" arguments="{name: 'nav-chevron-down', size: 14, class: 'portal-trigger__chevron'}" />
             </button>
 
@@ -56,7 +56,7 @@
                     aria-controls="cauce-mega-menu"
                     data-cauce-mobile-toggle>
                 <f:render partial="Icon" arguments="{name: 'nav-menu', size: 18}" />
-                <span>Menú</span>
+                <span><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.menu" /></span>
             </button>
         </div>
     </div>
@@ -68,13 +68,13 @@
      aria-label="Navegación entre portales de Cauce"
      data-cauce-mega-panel>
     <div class="wrap mega-menu__bar">
-        <span class="kicker kicker--light" style="margin:0;">Ecosistema Madre de Dios</span>
+        <span class="kicker kicker--light" style="margin:0;"><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.ecosystemKicker" /></span>
         <button type="button"
                 class="mega-close"
                 popovertarget="cauce-mega-menu"
                 popovertargetaction="hide"
-                aria-label="Cerrar menú de portales">
-            <span>Cerrar</span>
+                aria-label="{f:translate(key: 'LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.closeAria')}">
+            <span><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.close" /></span>
             <f:render partial="Icon" arguments="{name: 'nav-close', size: 16}" />
         </button>
     </div>
@@ -82,99 +82,99 @@
     <div class="wrap mega-menu__inner">
         <div class="mega-menu__intro">
             <div class="mega-mobile-local">
-                <span class="kicker kicker--light" style="margin-bottom:8px;">En este portal</span>
+                <span class="kicker kicker--light" style="margin-bottom:8px;"><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.inThisPortal" /></span>
                 <div class="mega-mobile-local__links">
-                    <f:link.page pageUid="{site.rootPageId}">Inicio</f:link.page>
+                    <f:link.page pageUid="{site.rootPageId}"><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.home" /></f:link.page>
                     <f:for each="{mainMenu}" as="item">
                         <a href="{item.link}">{item.title}</a>
                     </f:for>
                 </div>
             </div>
 
-            <h2>Siete espacios unidos por un mismo territorio.</h2>
+            <h2><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.ecosystemTitle" /></h2>
             <p>
-                Accede directamente a cada portal especializado según lo que necesites consultar o gestionar.
+                <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.ecosystemLead" />
             </p>
             <div class="mega-menu__note">
-                Tambopata es la primera implementación territorial · Manu y Tahuamanu se contemplan como expansiones futuras.<br>
-                Iniciativa independiente y académica; no representa a una entidad gubernamental oficial.
-                <a data-cauce-portal="cauce" href="https://cauce.ddev.site/alcance-academico" style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;color:#f4b79b;">
-                    <span>Ver alcance académico</span>
+                <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.territoryNote" /><br>
+                <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.independenceNote" />
+                <f:link.page pageUid="203" style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;color:#f4b79b;">
+                    <span><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.academicLink" /></span>
                     <f:render partial="Icon" arguments="{name: 'arrow-right', size: 14}" />
-                </a>
+                </f:link.page>
             </div>
         </div>
 
         <ul class="mega-list">
             <li class="mega-item" data-mega-item>
-                <a class="mega-item__link" data-cauce-portal="cauce" href="https://cauce.ddev.site/" aria-current="{f:if(condition: '{activePortal} == \'cauce\'', then: 'true', else: 'false')}">
+                <f:link.page pageUid="200" class="mega-item__link" additionalAttributes="{aria-current: '{f:if(condition: \'{activePortal} == \\\'cauce\\\'\', then: \'true\', else: \'false\')}'}">
                     <f:render partial="Icon" arguments="{name: 'portal-cauce', size: 26, class: 'mega-item__icon'}" />
                     <span>
                         <span class="mega-item__title">Cauce</span>
                         <span class="mega-item__desc">Puerta de entrada al ecosistema, territorios y principios.</span>
                     </span>
                     <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16, class: 'mega-item__arrow'}" />
-                </a>
+                </f:link.page>
             </li>
             <li class="mega-item" data-mega-item>
-                <a class="mega-item__link" data-cauce-portal="tambopata" href="https://tambopata.cauce.ddev.site/" aria-current="{f:if(condition: '{activePortal} == \'tambopata\'', then: 'true', else: 'false')}">
+                <f:link.page pageUid="9" class="mega-item__link" additionalAttributes="{aria-current: '{f:if(condition: \'{activePortal} == \\\'tambopata\\\'\', then: \'true\', else: \'false\')}'}">
                     <f:render partial="Icon" arguments="{name: 'portal-tambopata', size: 26, class: 'mega-item__icon'}" />
                     <span>
                         <span class="mega-item__title">Tambopata</span>
                         <span class="mega-item__desc">Información local, comunicados y programas territoriales.</span>
                     </span>
                     <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16, class: 'mega-item__arrow'}" />
-                </a>
+                </f:link.page>
             </li>
             <li class="mega-item" data-mega-item>
-                <a class="mega-item__link" data-cauce-portal="participa" href="https://participa.cauce.ddev.site/" aria-current="{f:if(condition: '{activePortal} == \'participa\'', then: 'true', else: 'false')}">
+                <f:link.page pageUid="210" class="mega-item__link" additionalAttributes="{aria-current: '{f:if(condition: \'{activePortal} == \\\'participa\\\'\', then: \'true\', else: \'false\')}'}">
                     <f:render partial="Icon" arguments="{name: 'portal-participa', size: 26, class: 'mega-item__icon'}" />
                     <span>
                         <span class="mega-item__title">Participación</span>
                         <span class="mega-item__desc">Reportes urbanos con fotografía, mapa y seguimiento.</span>
                     </span>
                     <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16, class: 'mega-item__arrow'}" />
-                </a>
+                </f:link.page>
             </li>
             <li class="mega-item" data-mega-item>
-                <a class="mega-item__link" data-cauce-portal="transparencia" href="https://transparencia.cauce.ddev.site/" aria-current="{f:if(condition: '{activePortal} == \'transparencia\'', then: 'true', else: 'false')}">
+                <f:link.page pageUid="220" class="mega-item__link" additionalAttributes="{aria-current: '{f:if(condition: \'{activePortal} == \\\'transparencia\\\'\', then: \'true\', else: \'false\')}'}">
                     <f:render partial="Icon" arguments="{name: 'portal-transparencia', size: 26, class: 'mega-item__icon'}" />
                     <span>
                         <span class="mega-item__title">Transparencia</span>
                         <span class="mega-item__desc">Indicadores verificables, trazabilidad y documentos.</span>
                     </span>
                     <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16, class: 'mega-item__arrow'}" />
-                </a>
+                </f:link.page>
             </li>
             <li class="mega-item" data-mega-item>
-                <a class="mega-item__link" data-cauce-portal="servicios" href="https://servicios.cauce.ddev.site/" aria-current="{f:if(condition: '{activePortal} == \'servicios\'', then: 'true', else: 'false')}">
+                <f:link.page pageUid="230" class="mega-item__link" additionalAttributes="{aria-current: '{f:if(condition: \'{activePortal} == \\\'servicios\\\'\', then: \'true\', else: \'false\')}'}">
                     <f:render partial="Icon" arguments="{name: 'portal-servicios', size: 26, class: 'mega-item__icon'}" />
                     <span>
                         <span class="mega-item__title">Servicios</span>
                         <span class="mega-item__desc">Guía práctica de trámites, requisitos y orientación.</span>
                     </span>
                     <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16, class: 'mega-item__arrow'}" />
-                </a>
+                </f:link.page>
             </li>
             <li class="mega-item" data-mega-item>
-                <a class="mega-item__link" data-cauce-portal="turismo" href="https://turismo.cauce.ddev.site/" aria-current="{f:if(condition: '{activePortal} == \'turismo\'', then: 'true', else: 'false')}">
+                <f:link.page pageUid="240" class="mega-item__link" additionalAttributes="{aria-current: '{f:if(condition: \'{activePortal} == \\\'turismo\\\'\', then: \'true\', else: \'false\')}'}">
                     <f:render partial="Icon" arguments="{name: 'portal-turismo', size: 26, class: 'mega-item__icon'}" />
                     <span>
                         <span class="mega-item__title">Turismo</span>
                         <span class="mega-item__desc">Atractivos, ríos y cultura viva de Tambopata.</span>
                     </span>
                     <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16, class: 'mega-item__arrow'}" />
-                </a>
+                </f:link.page>
             </li>
             <li class="mega-item" data-mega-item>
-                <a class="mega-item__link" data-cauce-portal="ambiente" href="https://ambiente.cauce.ddev.site/" aria-current="{f:if(condition: '{activePortal} == \'ambiente\'', then: 'true', else: 'false')}">
+                <f:link.page pageUid="13" class="mega-item__link" additionalAttributes="{aria-current: '{f:if(condition: \'{activePortal} == \\\'ambiente\\\'\', then: \'true\', else: \'false\')}'}">
                     <f:render partial="Icon" arguments="{name: 'portal-ambiente', size: 26, class: 'mega-item__icon'}" />
                     <span>
                         <span class="mega-item__title">Ambiente</span>
                         <span class="mega-item__desc">Monitoreo ambiental, residuos, biodiversidad y mapas.</span>
                     </span>
                     <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16, class: 'mega-item__arrow'}" />
-                </a>
+                </f:link.page>
             </li>
         </ul>
     </div>

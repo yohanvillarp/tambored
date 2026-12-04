@@ -1,0 +1,47 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<f:variable name="surfaceClass" value=" section-band--stone" />
+<f:if condition="{data.tx_tambored_surface} == 'paper'"><f:variable name="surfaceClass" value="" /></f:if>
+<f:if condition="{data.tx_tambored_surface} == 'night'"><f:variable name="surfaceClass" value=" section-band--night" /></f:if>
+
+<section{f:if(condition: data.tx_tambored_anchor, then: ' id="{data.tx_tambored_anchor}"')} class="section-band{surfaceClass}" data-motion-reveal>
+    <div class="wrap">
+        <div class="section-intro">
+            <div>
+                <f:if condition="{data.tx_tambored_kicker}">
+                    <span class="kicker{f:if(condition: '{data.tx_tambored_surface} == \'night\'', then: ' kicker--light')}">{data.tx_tambored_kicker}</span>
+                </f:if>
+                <f:if condition="{data.header}">
+                    <h2>{data.header}</h2>
+                </f:if>
+            </div>
+            <f:if condition="{data.bodytext}">
+                <p>{data.bodytext}</p>
+            </f:if>
+        </div>
+
+        <div class="territory-split">
+            <div class="territory-map" data-cauce-territory-map role="application" aria-label="Mapa geográfico de Madre de Dios mostrando Tambopata como primera implementación y Manu y Tahuamanu como posibles expansiones"></div>
+
+            <f:if condition="{items}">
+                <div>
+                    <ul class="territory-provinces">
+                        <f:for each="{items}" as="item" iteration="iter">
+                            <li class="territory-province" data-motion-item>
+                                <div class="territory-province__head">
+                                    <h3>{item.data.title}</h3>
+                                    <f:if condition="{item.data.subtitle}">
+                                        <span class="territory-province__state"{f:if(condition: '!{iter.isFirst}', then: ' style="color:var(--ink-muted);"')}>{item.data.subtitle}</span>
+                                    </f:if>
+                                </div>
+                                <f:if condition="{item.data.body}">
+                                    <p>{item.data.body}</p>
+                                </f:if>
+                            </li>
+                        </f:for>
+                    </ul>
+                </div>
+            </f:if>
+        </div>
+    </div>
+</section>
+</html>

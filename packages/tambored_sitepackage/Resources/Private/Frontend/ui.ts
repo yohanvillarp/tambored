@@ -6,60 +6,7 @@ declare global {
   }
 }
 
-interface StoryStage {
-  meta: string;
-  title: string;
-  desc: string;
-  artifactTitle: string;
-  artifactBody: string;
-}
-
 const PORTAL_KEYS = ['cauce', 'tambopata', 'participa', 'transparencia', 'servicios', 'turismo', 'ambiente'] as const;
-
-const STORY_STAGES: StoryStage[] = [
-  {
-    meta: 'Etapa 01 · Captura',
-    title: 'Una evidencia clara desde el lugar',
-    desc: 'Baches, acumulación de residuos, aniegos, alumbrado o espacios públicos dañados pueden documentarse en segundos desde cualquier teléfono.',
-    artifactTitle: 'Cuidado desde el primer paso',
-    artifactBody: 'Las fotografías se ajustan automáticamente, protegen tu privacidad y no se publican en abierto hasta pasar por revisión humana.',
-  },
-  {
-    meta: 'Etapa 02 · Lectura asistida',
-    title: 'Propuesta rápida, decisión siempre tuya',
-    desc: 'Una sugerencia automática propone la categoría, un título claro y el área de atención correspondiente para que no empieces desde cero.',
-    artifactTitle: 'Ejemplo de propuesta editable',
-    artifactBody: 'Categoría sugerida: Bache en vía · Área: Obras e infraestructura · Prioridad sugerida: Media. Puedes corregir cualquier campo antes de enviar.',
-  },
-  {
-    meta: 'Etapa 03 · Ubicación consentida',
-    title: 'El punto exacto en Puerto Maldonado',
-    desc: 'Seleccionas la ubicación en el mapa o autorizas tu GPS. Si ya existe un reporte similar a menos de 80 metros, el sistema te avisa.',
-    artifactTitle: 'Mapa de Tambopata',
-    artifactBody: 'Cada reporte se ubica con consentimiento expreso dentro del territorio de Madre de Dios y ayuda a priorizar zonas con mayor necesidad.',
-  },
-  {
-    meta: 'Etapa 04 · Revisión',
-    title: 'Verificación humana antes de publicar',
-    desc: 'Los reportes recién enviados permanecen en revisión interna hasta que una persona verifica la evidencia y autoriza su publicación en el mapa.',
-    artifactTitle: 'Estado inicial: En revisión',
-    artifactBody: 'Recibes un código público (como CAU-20261203-...) para dar seguimiento a tu reporte sin exponer datos personales.',
-  },
-  {
-    meta: 'Etapa 05 · Intervención',
-    title: 'Atención en campo con antes y después',
-    desc: 'Cuando el área responsable atiende la incidencia, registra la intervención y adjunta evidencia fotográfica del resultado final.',
-    artifactTitle: 'Contraste verificable',
-    artifactBody: 'El comparador visual permite revisar lado a lado el estado reportado inicialmente y la mejora lograda.',
-  },
-  {
-    meta: 'Etapa 06 · Transparencia',
-    title: 'Cifras abiertas e información a la comunidad',
-    desc: 'Cada avance actualiza los indicadores de Transparencia en tiempo real y permite preparar comunicados claros para los vecinos.',
-    artifactTitle: 'Trazabilidad completa',
-    artifactBody: 'Reporte ciudadano → Revisión → Intervención → Indicador actualizado → Comunicado local.',
-  },
-];
 
 function resolvePortalOrigin(portalKey: string): string {
   const { protocol, hostname, port } = window.location;
@@ -130,59 +77,57 @@ export function initAdaptiveHeaderAndPopover(): void {
 }
 
 export function initStoryExplorer(): void {
-  const explorer = document.querySelector('[data-cauce-story]');
-  if (!explorer) return;
+  document.querySelectorAll<HTMLElement>('[data-cauce-story]').forEach((explorer) => {
+    const buttons = explorer.querySelectorAll<HTMLButtonElement>('[data-story-step]');
+    const stage = explorer.querySelector('[data-story-stage]');
+    const metaEl = explorer.querySelector('[data-stage-meta]');
+    const titleEl = explorer.querySelector('[data-stage-title]');
+    const descEl = explorer.querySelector('[data-stage-desc]');
+    const artifactEl = explorer.querySelector('[data-stage-artifact]');
 
-  const buttons = explorer.querySelectorAll<HTMLButtonElement>('[data-story-step]');
-  const stage = explorer.querySelector('[data-story-stage]');
-  const metaEl = explorer.querySelector('[data-stage-meta]');
-  const titleEl = explorer.querySelector('[data-stage-title]');
-  const descEl = explorer.querySelector('[data-stage-desc]');
-  const artifactEl = explorer.querySelector('[data-stage-artifact]');
+    const activate = (btn: HTMLButtonElement) => {
+      buttons.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
 
-  const activate = (index: number) => {
-    const data = STORY_STAGES[index];
-    if (!data) return;
+      const num = btn.querySelector('.story-step__num')?.textContent?.trim() || '';
+      const stepTitle = btn.querySelector('.story-step__title')?.textContent?.trim() || '';
+      const stepCopy = btn.querySelector('.story-step__copy')?.textContent?.trim() || '';
+
+      const meta = btn.getAttribute('data-stage-meta') || (num ? `Etapa ${num}` : '');
+      const title = btn.getAttribute('data-stage-title') || stepTitle;
+      const desc = btn.getAttribute('data-stage-desc') || stepCopy;
+      const artifactTitle = btn.getAttribute('data-stage-artifact-title') || '';
+      const artifactBody = btn.getAttribute('data-stage-artifact-body') || '';
+
+      if (metaEl) metaEl.textContent = meta;
+      if (titleEl) titleEl.textContent = title;
+      if (descEl) descEl.textContent = desc;
+      if (artifactEl) {
+        artifactEl.innerHTML = '';
+        if (artifactTitle) {
+          const strong = document.createElement('strong');
+          strong.style.display = 'block';
+          strong.style.marginBottom = '6px';
+          strong.style.color = '#ffffff';
+          strong.textContent = artifactTitle;
+          artifactEl.appendChild(strong);
+        }
+        if (artifactBody) {
+          artifactEl.appendChild(document.createTextNode(artifactBody));
+        }
+      }
+
+      animateStageSwap(stage);
+    };
 
     buttons.forEach((btn) => {
-      const isSelected = Number(btn.getAttribute('data-story-step')) === index;
-      btn.setAttribute('aria-selected', String(isSelected));
-    });
-
-    if (metaEl) metaEl.textContent = data.meta;
-    if (titleEl) titleEl.textContent = data.title;
-    if (descEl) descEl.textContent = data.desc;
-    if (artifactEl) {
-      artifactEl.innerHTML = '';
-      const strong = document.createElement('strong');
-      strong.style.display = 'block';
-      strong.style.marginBottom = '6px';
-      strong.style.color = '#ffffff';
-      strong.textContent = data.artifactTitle;
-      const text = document.createTextNode(data.artifactBody);
-      artifactEl.appendChild(strong);
-      artifactEl.appendChild(text);
-    }
-
-    animateStageSwap(stage);
-  };
-
-  buttons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activate(Number(btn.getAttribute('data-story-step')));
+      btn.addEventListener('click', () => activate(btn));
     });
   });
 }
 
 export function initTerritoryMap(): void {
-  const mapEl = document.getElementById('cauce-territory-map');
-  if (!mapEl || typeof window.L === 'undefined') return;
-
-  const map = window.L.map('cauce-territory-map', { scrollWheelZoom: false }).setView([-12.15, -69.95], 8);
-  window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap contributors',
-    maxZoom: 18,
-  }).addTo(map);
+  const mapNodes = Array.from(document.querySelectorAll<HTMLElement>('[data-cauce-territory-map], #cauce-territory-map'));
+  if (mapNodes.length === 0 || typeof window.L === 'undefined') return;
 
   const provinces = [
     { name: 'Tambopata — Puerto Maldonado', coords: [-12.5933, -69.1891], active: true, note: 'Territorio activo' },
@@ -190,55 +135,67 @@ export function initTerritoryMap(): void {
     { name: 'Tahuamanu — Iñapari', coords: [-10.945, -69.5767], active: false, note: 'Próxima etapa' },
   ];
 
-  provinces.forEach((prov) => {
-    const marker = window.L.circleMarker(prov.coords, {
-      radius: prov.active ? 11 : 7,
-      color: '#ffffff',
-      weight: 2,
-      fillColor: prov.active ? '#c84b24' : '#5d6e67',
-      fillOpacity: prov.active ? 0.95 : 0.75,
+  const maps = mapNodes.map((mapEl) => {
+    const map = window.L.map(mapEl, { scrollWheelZoom: false }).setView([-12.15, -69.95], 8);
+    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 18,
     }).addTo(map);
 
-    const popup = document.createElement('div');
-    const strong = document.createElement('strong');
-    strong.textContent = prov.name;
-    const sub = document.createElement('div');
-    sub.style.fontSize = '12px';
-    sub.textContent = prov.note;
-    popup.appendChild(strong);
-    popup.appendChild(sub);
-    marker.bindPopup(popup);
+    provinces.forEach((prov) => {
+      const marker = window.L.circleMarker(prov.coords, {
+        radius: prov.active ? 11 : 7,
+        color: '#ffffff',
+        weight: 2,
+        fillColor: prov.active ? '#c84b24' : '#5d6e67',
+        fillOpacity: prov.active ? 0.95 : 0.75,
+      }).addTo(map);
+
+      const popup = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = prov.name;
+      const sub = document.createElement('div');
+      sub.style.fontSize = '12px';
+      sub.textContent = prov.note;
+      popup.appendChild(strong);
+      popup.appendChild(sub);
+      marker.bindPopup(popup);
+    });
+
+    return map;
   });
 
   fetch('/cauce/api/reports/public', { headers: { Accept: 'application/json' } })
     .then((r) => (r.ok ? r.json() : { reports: [] }))
     .then((data) => {
       const reports = Array.isArray(data.reports) ? data.reports : [];
-      reports.forEach((rep: any) => {
-        window.L.circleMarker([rep.latitude, rep.longitude], {
-          radius: 6,
-          color: '#0a1512',
-          weight: 1.5,
-          fillColor: '#156b45',
-          fillOpacity: 0.9,
-        })
-          .bindPopup(() => {
-            const popup = document.createElement('div');
-            const title = document.createElement('strong');
-            title.textContent = `${rep.publicCode} — ${rep.title}`;
-            popup.appendChild(title);
-            const photo = Array.isArray(rep.evidence) ? rep.evidence.find((item: { role?: string }) => item.role === 'before') : null;
-            if (photo?.url) {
-              const image = document.createElement('img');
-              image.src = photo.url;
-              image.alt = 'Evidencia inicial del reporte';
-              image.style.width = '180px';
-              image.style.marginTop = '8px';
-              popup.appendChild(image);
-            }
-            return popup;
+      maps.forEach((map) => {
+        reports.forEach((rep: any) => {
+          window.L.circleMarker([rep.latitude, rep.longitude], {
+            radius: 6,
+            color: '#0a1512',
+            weight: 1.5,
+            fillColor: '#156b45',
+            fillOpacity: 0.9,
           })
-          .addTo(map);
+            .bindPopup(() => {
+              const popup = document.createElement('div');
+              const title = document.createElement('strong');
+              title.textContent = `${rep.publicCode} — ${rep.title}`;
+              popup.appendChild(title);
+              const photo = Array.isArray(rep.evidence) ? rep.evidence.find((item: { role?: string }) => item.role === 'before') : null;
+              if (photo?.url) {
+                const image = document.createElement('img');
+                image.src = photo.url;
+                image.alt = 'Evidencia inicial del reporte';
+                image.style.width = '180px';
+                image.style.marginTop = '8px';
+                popup.appendChild(image);
+              }
+              return popup;
+            })
+            .addTo(map);
+        });
       });
     })
     .catch(() => {});
@@ -288,23 +245,28 @@ export function initEvidenceComparators(): void {
 }
 
 export function initEcosystemFilters(): void {
-  const tablist = document.querySelector('[data-cauce-ecosystem-filters]');
-  const directory = document.querySelector('[data-cauce-portal-directory]');
-  if (!tablist || !directory) return;
+  const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-cauce-ecosystem-section]'));
+  const scopes: Array<ParentNode> = sections.length > 0 ? sections : [document];
 
-  const tabs = tablist.querySelectorAll<HTMLButtonElement>('[data-eco-filter]');
-  const rows = directory.querySelectorAll<HTMLElement>('[data-eco-group]');
+  scopes.forEach((scope) => {
+    const tablist = scope.querySelector('[data-cauce-ecosystem-filters]');
+    const directory = scope.querySelector('[data-cauce-portal-directory]');
+    if (!tablist || !directory) return;
 
-  tabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      const filter = tab.getAttribute('data-eco-filter') || 'all';
-      tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+    const tabs = tablist.querySelectorAll<HTMLButtonElement>('[data-eco-filter]');
+    const rows = directory.querySelectorAll<HTMLElement>('[data-eco-group]');
 
-      rows.forEach((row) => {
-        const group = row.getAttribute('data-eco-group') || '';
-        const visible = filter === 'all' || group === filter;
-        row.hidden = !visible;
-        if (visible) animateFeedbackReveal(row);
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const filter = tab.getAttribute('data-eco-filter') || 'all';
+        tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+
+        rows.forEach((row) => {
+          const group = row.getAttribute('data-eco-group') || '';
+          const visible = filter === 'all' || group === filter;
+          row.hidden = !visible;
+          if (visible) animateFeedbackReveal(row);
+        });
       });
     });
   });

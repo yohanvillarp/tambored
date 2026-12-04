@@ -4,7 +4,7 @@
         <div class="srv-intent-panel">
             <div class="srv-intent-panel__head">
                 <f:render partial="Icon" arguments="{name: 'ai-sparkle', size: 22, class: 'tambo-accent-icon'}" />
-                <span class="mono">Orientación guiada · Componentes verificados (muestra referencial)</span>
+                <span class="mono">Orientación guiada · Basada en el catálogo administrado</span>
             </div>
 
             <div class="srv-quick-intents" aria-label="Consultas frecuentes">
@@ -18,7 +18,7 @@
             <div class="srv-gen-stage" data-srv-gen-stage aria-live="polite" hidden></div>
         </div>
 
-        <!-- Catálogo estructurado de trámites -->
+        <!-- Catálogo estructurado de trámites (fuente única: /cauce/api/procedures) -->
         <div class="tambo-section-bar" style="margin-top:52px;">
             <div>
                 <span class="kicker">Catálogo de trámites</span>
@@ -32,80 +32,11 @@
             </div>
         </div>
 
-        <div class="srv-catalog" data-srv-catalog>
-            <details class="srv-entry" data-srv-group="comercio" open>
-                <summary class="srv-entry__summary">
-                    <f:render partial="Icon" arguments="{name: 'storefront', size: 26, class: 'tambo-accent-icon'}" />
-                    <span>
-                        <strong class="srv-entry__title">Licencia de funcionamiento para comercio local</strong>
-                        <span class="mono srv-entry__meta">Comercio local · Referencia orientativa</span>
-                    </span>
-                    <span class="mono srv-entry__toggle">Ver guía</span>
-                </summary>
-                <div class="srv-entry__body">
-                    <p>Orientación referencial para pequeños comercios en Puerto Maldonado. Antes de iniciar el trámite oficial, confirma requisitos y tasas vigentes en la entidad municipal correspondiente.</p>
-                    <ul>
-                        <li>Identificación del titular o representante y datos del local.</li>
-                        <li>Declaración de giro comercial y condiciones básicas de seguridad.</li>
-                        <li>Verificación de zonificación según ubicación del establecimiento.</li>
-                    </ul>
-                </div>
-            </details>
-
-            <details class="srv-entry" data-srv-group="ciudad">
-                <summary class="srv-entry__summary">
-                    <f:render partial="Icon" arguments="{name: 'cat-residuos', size: 26, class: 'tambo-accent-icon'}" />
-                    <span>
-                        <strong class="srv-entry__title">Solicitud de atención por acumulación de residuos</strong>
-                        <span class="mono srv-entry__meta">Ciudad y limpieza · Conectado a Participación</span>
-                    </span>
-                    <span class="mono srv-entry__toggle">Ver guía</span>
-                </summary>
-                <div class="srv-entry__body">
-                    <p>Si detectas acumulación de residuos o un punto crítico en la vía pública, puedes registrarlo directamente con fotografía y ubicación en el portal de Participación o Ambiente.</p>
-                    <a class="cta cta--solid" data-cauce-portal="participa" href="https://participa.cauce.ddev.site/#estudio-reporte" style="margin-top:8px;">
-                        <span>Registrar alerta con fotografía</span>
-                        <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16}" />
-                    </a>
-                </div>
-            </details>
-
-            <details class="srv-entry" data-srv-group="certificados">
-                <summary class="srv-entry__summary">
-                    <f:render partial="Icon" arguments="{name: 'identification', size: 26, class: 'tambo-accent-icon'}" />
-                    <span>
-                        <strong class="srv-entry__title">Orientación sobre constancias y mesa de partes</strong>
-                        <span class="mono srv-entry__meta">Certificados · Referencia orientativa</span>
-                    </span>
-                    <span class="mono srv-entry__toggle">Ver guía</span>
-                </summary>
-                <div class="srv-entry__body">
-                    <p>Guía de preparación documental para solicitudes administrativas generales en Tambopata. No sustituye el TUPA oficial ni realiza ingresos de expedientes.</p>
-                    <ul>
-                        <li>Documento de identidad vigente del solicitante.</li>
-                        <li>Solicitud breve indicando el asunto, dirección de referencia y medio de contacto.</li>
-                        <li>Documentos de respaldo según el tipo de constancia requerida.</li>
-                    </ul>
-                </div>
-            </details>
-
-            <details class="srv-entry" data-srv-group="ciudad">
-                <summary class="srv-entry__summary">
-                    <f:render partial="Icon" arguments="{name: 'cat-bache', size: 26, class: 'tambo-accent-icon'}" />
-                    <span>
-                        <strong class="srv-entry__title">Reporte de baches, alumbrado o señalización</strong>
-                        <span class="mono srv-entry__meta">Ciudad y limpieza · Conectado a Participación</span>
-                    </span>
-                    <span class="mono srv-entry__toggle">Ver guía</span>
-                </summary>
-                <div class="srv-entry__body">
-                    <p>Para incidencias físicas en calles, veredas o parques de Puerto Maldonado, utiliza el estudio de reportes ciudadanos con mapa interactivo y seguimiento por código.</p>
-                    <a class="cta cta--solid" data-cauce-portal="participa" href="https://participa.cauce.ddev.site/#estudio-reporte" style="margin-top:8px;">
-                        <span>Abrir estudio de reportes</span>
-                        <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16}" />
-                    </a>
-                </div>
-            </details>
+        <div class="srv-catalog" data-srv-catalog aria-live="polite">
+            <div class="cauce-state-box cauce-state-box--loading" role="status">
+                <strong>Cargando catálogo de trámites…</strong>
+                <p>Consultando las guías publicadas en TYPO3.</p>
+            </div>
         </div>
     </div>
 </section>

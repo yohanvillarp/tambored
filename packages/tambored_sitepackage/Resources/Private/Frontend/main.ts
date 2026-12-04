@@ -15,6 +15,7 @@ import { initTambopataPortal } from './tambopata';
 import { initTransparenciaPortal } from './transparencia';
 import { initServiciosPortal } from './servicios';
 import { initTurismoPortal } from './turismo';
+import { initReportTracker } from './tracker';
 
 function onReady(fn: () => void): void {
   if (document.readyState === 'loading') {
@@ -41,4 +42,5 @@ onReady(() => {
   initTransparenciaPortal();
   initServiciosPortal();
   initTurismoPortal();
+  initReportTracker();
 });

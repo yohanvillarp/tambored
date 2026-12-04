@@ -1,0 +1,72 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<section class="flagship-hero"{f:if(condition: data.tx_tambored_anchor, then: ' id="{data.tx_tambored_anchor}"')} data-cauce-block="hero">
+    <div class="flagship-hero__media" aria-hidden="true">
+        <f:if condition="{images.0}">
+            <f:image image="{images.0}" alt="{images.0.alternative}" title="{images.0.title}" loading="eager" />
+        </f:if>
+        <div class="flagship-hero__scrim"></div>
+    </div>
+
+    <div class="wrap flagship-hero__grid">
+        <div class="flagship-hero__content">
+            <f:if condition="{data.tx_tambored_kicker}">
+                <span class="kicker kicker--light" data-motion-hero>{data.tx_tambored_kicker}</span>
+            </f:if>
+            <h1 data-motion-hero>
+                {data.header}<f:if condition="{data.tx_tambored_headline_accent}"> <em>{data.tx_tambored_headline_accent}</em></f:if>
+            </h1>
+            <f:if condition="{data.bodytext}">
+                <p class="flagship-hero__lead" data-motion-hero>{data.bodytext}</p>
+            </f:if>
+            <f:if condition="{data.tx_tambored_primary_label} || {data.tx_tambored_secondary_label}">
+                <div class="flagship-hero__actions" data-motion-hero>
+                    <f:if condition="{data.tx_tambored_primary_label} && {data.tx_tambored_primary_link}">
+                        <f:link.typolink parameter="{data.tx_tambored_primary_link}" class="cta cta--solid">
+                            <span>{data.tx_tambored_primary_label}</span>
+                            <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16}" />
+                        </f:link.typolink>
+                    </f:if>
+                    <f:if condition="{data.tx_tambored_secondary_label} && {data.tx_tambored_secondary_link}">
+                        <f:link.typolink parameter="{data.tx_tambored_secondary_link}" class="cta cta--outline-dark">
+                            {data.tx_tambored_secondary_label}
+                        </f:link.typolink>
+                    </f:if>
+                </div>
+            </f:if>
+        </div>
+
+        <f:if condition="{data.tx_tambored_coords} || {data.tx_tambored_place} || {items}">
+            <aside class="flagship-hero__aside" aria-label="Accesos directos del territorio" data-motion-hero>
+                <f:if condition="{data.tx_tambored_coords} || {data.tx_tambored_place}">
+                    <div class="hero-aside__head">
+                        <f:if condition="{data.tx_tambored_coords}">
+                            <span class="mono hero-aside__coords">{data.tx_tambored_coords}</span>
+                        </f:if>
+                        <f:if condition="{data.tx_tambored_place}">
+                            <span class="hero-aside__place">{data.tx_tambored_place}</span>
+                        </f:if>
+                    </div>
+                </f:if>
+                <f:if condition="{items}">
+                    <ul class="hero-aside__links">
+                        <f:for each="{items}" as="item">
+                            <li>
+                                <f:link.typolink
+                                    parameter="{item.data.link}"
+                                    additionalAttributes="{data-cauce-portal: item.data.portal_key}"
+                                >
+                                    <f:if condition="{item.data.icon}">
+                                        <f:render partial="Icon" arguments="{name: item.data.icon, size: 22, class: 'hero-aside__icon'}" />
+                                    </f:if>
+                                    <span>{item.data.title}</span>
+                                    <f:render partial="Icon" arguments="{name: 'arrow-up-right', size: 15, class: 'hero-aside__arrow'}" />
+                                </f:link.typolink>
+                            </li>
+                        </f:for>
+                    </ul>
+                </f:if>
+            </aside>
+        </f:if>
+    </div>
+</section>
+</html>

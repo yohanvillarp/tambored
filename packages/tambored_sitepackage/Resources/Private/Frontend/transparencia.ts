@@ -1,69 +1,19 @@
 import { animateFeedbackReveal, animateStageSwap } from './motion';
 
-interface SampleFinding {
+interface DocumentFinding {
   claim: string;
   page: number;
   quote: string;
 }
 
-interface SampleDoc {
+interface PublishedDocument {
   title: string;
   meta: string;
   date: string;
   summary: string;
-  findings: SampleFinding[];
+  fileUrl?: string;
+  findings: DocumentFinding[];
 }
-
-const SAMPLE_DOCS: SampleDoc[] = [
-  {
-    title: 'Plan anual de mantenimiento vial — Tambopata',
-    meta: 'Documento de muestra · Extracción verificable',
-    date: 'Referencia 2026',
-    summary:
-      'Establece criterios de priorización para el bacheo y mantenimiento de vías urbanas en Puerto Maldonado, integrando reportes ciudadanos validados con inspecciones técnicas en campo.',
-    findings: [
-      {
-        claim: 'Priorización basada en tránsito y reportes ciudadanos verificados',
-        page: 2,
-        quote:
-          '«Las intervenciones de mantenimiento vial priorizan los corredores de mayor tránsito y los reportes ciudadanos verificados con evidencia fotográfica.»',
-      },
-      {
-        claim: 'Registro obligatorio de fotografía antes y después de cada intervención',
-        page: 5,
-        quote:
-          '«Toda cuadrilla debe documentar el estado previo y el resultado final para habilitar el cierre del caso en el registro público.»',
-      },
-      {
-        claim: 'Actualización abierta de indicadores sin edición manual de totales',
-        page: 9,
-        quote:
-          '«Los indicadores publicados reflejan el conteo automático de casos validados, en intervención y resueltos.»',
-      },
-    ],
-  },
-  {
-    title: 'Informe trimestral de gestión de residuos sólidos',
-    meta: 'Documento de muestra · Extracción verificable',
-    date: 'Referencia 2026',
-    summary:
-      'Detalla el monitoreo de puntos críticos de acumulación de residuos en sectores urbanos de Tambopata y la articulación con alertas ciudadanas del portal ambiental.',
-    findings: [
-      {
-        claim: 'Unificación de alertas urbanas y ambientales en un solo registro',
-        page: 3,
-        quote:
-          '«Los reportes de residuos sólidos ingresados desde Participación o Ambiente comparten un único historial para evitar duplicación de operativos.»',
-      },
-      {
-        claim: 'Detección de reportes cercanos en un radio de 80 metros',
-        page: 6,
-        quote:
-          '«Cuando se registran alertas de la misma categoría dentro de 80 metros, el sistema advierte posibles duplicados para consolidar la atención.»',
-      },
-    ],
-  },
-];
 
 const STATUS_LABELS: Record<string, string> = {
   published: 'Publicado',
@@ -149,6 +99,54 @@ function initTraceabilityExplorer(): void {
     });
 
     animateStageSwap(stageEl);
+
+    // Mostrar evidencias antes/después del caso seleccionado también en Transparencia
+    if (stageEl) {
+      let evBox = stageEl.querySelector<HTMLElement>('[data-trace-evidence]');
+      if (!evBox) {
+        evBox = document.createElement('div');
+        evBox.className = 'trace-evidence';
+        evBox.setAttribute('data-trace-evidence', '');
+        stageEl.appendChild(evBox);
+      }
+      evBox.innerHTML = '';
+
+      const evList = Array.isArray(report.evidence) ? report.evidence : [];
+      const before = evList.find((e: any) => e.role === 'before' && e.url);
+      const after = evList.find((e: any) => e.role === 'after' && e.url);
+
+      if (before || after) {
+        const grid = document.createElement('div');
+        grid.className = 'trace-evidence__grid';
+
+        const addSlot = (label: string, ev: any, emptyMsg: string) => {
+          const fig = document.createElement('figure');
+          fig.className = 'trace-evidence__item';
+          const cap = document.createElement('figcaption');
+          cap.className = 'mono';
+          cap.textContent = label;
+          fig.appendChild(cap);
+
+          if (ev?.url) {
+            const img = document.createElement('img');
+            img.src = String(ev.url);
+            img.alt = `${label} — ${report.publicCode}`;
+            img.loading = 'lazy';
+            fig.appendChild(img);
+          } else {
+            const p = document.createElement('p');
+            p.className = 'trace-evidence__empty';
+            p.textContent = emptyMsg;
+            fig.appendChild(p);
+          }
+          grid.appendChild(fig);
+        };
+
+        addSlot('Antes · Evidencia inicial', before, 'Sin fotografía inicial pública');
+        addSlot('Después · Intervención', after, 'Pendiente de fotografía posterior');
+        evBox.appendChild(grid);
+      }
+    }
   };
 
   fetch('/cauce/api/reports/public', { headers: { Accept: 'application/json' } })
@@ -207,48 +205,50 @@ function initTraceabilityExplorer(): void {
 }
 
 function initDocReadingRoom(): void {
-  fetch('/cauce/api/documents', { headers: { Accept: 'application/json' } })
-    .then((response) => (response.ok ? response.json() : null))
-    .then((data) => {
-      const documents = Array.isArray(data?.documents) ? data.documents : [];
-      if (documents.length === 0) return;
-      documents.forEach((doc: { title?: string; summary?: string; simulated?: boolean; findings?: SampleFinding[] }, index: number) => {
-        const button = document.querySelector<HTMLButtonElement>(`[data-doc-index="${index}"]`);
-        const title = button?.querySelector('.doc-item__title');
-        if (title && doc.title) title.textContent = doc.title;
-        if (SAMPLE_DOCS[index]) {
-          SAMPLE_DOCS[index] = {
-            title: String(doc.title || SAMPLE_DOCS[index].title),
-            meta: doc.simulated ? 'Documento de muestra · Extracción simulada' : 'Documento · Extracción verificable',
-            date: 'Registro del sistema',
-            summary: String(doc.summary || ''),
-            findings: Array.isArray(doc.findings) && doc.findings.length > 0 ? doc.findings : SAMPLE_DOCS[index].findings,
-          };
-        }
-      });
-      const first = document.querySelector<HTMLButtonElement>('[data-doc-index="0"]');
-      first?.click();
-    })
-    .catch(() => {});
-
   const room = document.querySelector<HTMLElement>('[data-trans-doc-room]');
   if (!room) return;
 
-  const docBtns = room.querySelectorAll<HTMLButtonElement>('[data-doc-index]');
+  const sidebar = room.querySelector<HTMLElement>('.doc-room__sidebar');
   const stageEl = room.querySelector<HTMLElement>('[data-doc-stage]');
   const metaEl = room.querySelector<HTMLElement>('[data-doc-meta]');
   const dateEl = room.querySelector<HTMLElement>('[data-doc-date]');
   const titleEl = room.querySelector<HTMLElement>('[data-doc-title]');
   const summaryEl = room.querySelector<HTMLElement>('[data-doc-summary]');
+  const findingsWrap = room.querySelector<HTMLElement>('[data-doc-findings-wrap]');
   const findingsEl = room.querySelector<HTMLElement>('[data-doc-findings]');
   const quoteBox = room.querySelector<HTMLElement>('[data-doc-quote-box]');
   const quotePageEl = room.querySelector<HTMLElement>('[data-doc-quote-page]');
   const quoteTextEl = room.querySelector<HTMLElement>('[data-doc-quote-text]');
   const downloadEl = room.querySelector<HTMLAnchorElement>('[data-doc-download]');
 
-  let activeDocs: Array<SampleDoc & { fileUrl?: string }> = SAMPLE_DOCS;
+  let activeDocs: PublishedDocument[] = [];
 
-  const showFinding = (finding: SampleFinding) => {
+  const setSidebarState = (tone: 'loading' | 'empty' | 'error', title: string, detail: string, onRetry?: () => void) => {
+    if (!sidebar) return;
+    sidebar.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = `cauce-state-box cauce-state-box--${tone}`;
+    box.setAttribute('role', tone === 'error' ? 'alert' : 'status');
+    const strong = document.createElement('strong');
+    strong.textContent = title;
+    const p = document.createElement('p');
+    p.textContent = detail;
+    box.appendChild(strong);
+    box.appendChild(p);
+    if (onRetry) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cta cta--outline';
+      btn.style.marginTop = '12px';
+      btn.textContent = 'Reintentar carga';
+      btn.addEventListener('click', onRetry);
+      box.appendChild(btn);
+    }
+    sidebar.appendChild(box);
+  };
+
+  const showFinding = (finding: DocumentFinding) => {
+    if (quoteBox) quoteBox.hidden = false;
     if (quotePageEl) quotePageEl.textContent = `Página ${finding.page} · Cita textual`;
     if (quoteTextEl) quoteTextEl.textContent = finding.quote;
     animateFeedbackReveal(quoteBox);
@@ -276,48 +276,52 @@ function initDocReadingRoom(): void {
     }
 
     findingsEl.innerHTML = '';
-    doc.findings.forEach((finding, idx) => {
-      const li = document.createElement('li');
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'doc-finding-btn';
-      btn.setAttribute('aria-pressed', String(idx === 0));
+    if (doc.findings.length > 0) {
+      if (findingsWrap) findingsWrap.hidden = false;
+      doc.findings.forEach((finding, idx) => {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'doc-finding-btn';
+        btn.setAttribute('aria-pressed', String(idx === 0));
 
-      const pageBadge = document.createElement('span');
-      pageBadge.className = 'mono doc-finding-btn__page';
-      pageBadge.textContent = `Pág. ${finding.page}`;
+        const pageBadge = document.createElement('span');
+        pageBadge.className = 'mono doc-finding-btn__page';
+        pageBadge.textContent = `Pág. ${finding.page}`;
 
-      const claimSpan = document.createElement('span');
-      claimSpan.textContent = finding.claim;
+        const claimSpan = document.createElement('span');
+        claimSpan.textContent = finding.claim;
 
-      btn.appendChild(pageBadge);
-      btn.appendChild(claimSpan);
-      li.appendChild(btn);
-      findingsEl.appendChild(li);
+        btn.appendChild(pageBadge);
+        btn.appendChild(claimSpan);
+        li.appendChild(btn);
+        findingsEl.appendChild(li);
 
-      btn.addEventListener('click', () => {
-        findingsEl.querySelectorAll('.doc-finding-btn').forEach((b) => b.setAttribute('aria-pressed', 'false'));
-        btn.setAttribute('aria-pressed', 'true');
-        showFinding(finding);
+        btn.addEventListener('click', () => {
+          findingsEl.querySelectorAll('.doc-finding-btn').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+          btn.setAttribute('aria-pressed', 'true');
+          showFinding(finding);
+        });
       });
-    });
+      showFinding(doc.findings[0]);
+    } else {
+      if (findingsWrap) findingsWrap.hidden = true;
+      if (quoteBox) quoteBox.hidden = true;
+    }
 
-    if (doc.findings[0]) showFinding(doc.findings[0]);
     animateStageSwap(stageEl);
   };
 
-  const bindButtons = () => {
-    room.querySelectorAll<HTMLButtonElement>('[data-doc-index]').forEach((btn) => {
-      btn.addEventListener('click', () => renderDoc(Number(btn.getAttribute('data-doc-index'))));
-    });
-  };
+  const loadDocuments = () => {
+    setSidebarState('loading', 'Cargando documentos…', 'Consultando archivos publicados en TYPO3.');
 
-  fetch('/cauce/api/documents', { headers: { Accept: 'application/json' } })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((data) => {
-      const docs = Array.isArray(data?.documents) ? data.documents : [];
-      const sidebar = room.querySelector<HTMLElement>('.doc-room__sidebar');
-      if (docs.length > 0 && sidebar) {
+    fetch('/cauce/api/documents', { headers: { Accept: 'application/json' } })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((data) => {
+        const docs = Array.isArray(data?.documents) ? data.documents : [];
         activeDocs = docs.map((d: any) => ({
           title: String(d.title || ''),
           meta: d.simulated ? 'Extracción simulada · PDF en TYPO3' : 'Extracción verificada · PDF en TYPO3',
@@ -333,42 +337,75 @@ function initDocReadingRoom(): void {
             : [],
         }));
 
-        sidebar.innerHTML = '';
-        activeDocs.forEach((doc, idx) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'doc-item';
-          btn.setAttribute('role', 'tab');
-          btn.setAttribute('aria-selected', String(idx === 0));
-          btn.setAttribute('data-doc-index', String(idx));
+        if (activeDocs.length === 0) {
+          setSidebarState(
+            'empty',
+            'Sin documentos publicados',
+            'Actualmente no hay documentos públicos disponibles en el repositorio.'
+          );
+          if (metaEl) metaEl.textContent = 'Repositorio documental';
+          if (dateEl) dateEl.textContent = '';
+          if (titleEl) titleEl.textContent = 'No hay documentos publicados';
+          if (summaryEl) summaryEl.textContent = 'Cuando se publiquen documentos en TYPO3 aparecerán aquí junto con su enlace al archivo original.';
+          if (findingsWrap) findingsWrap.hidden = true;
+          if (quoteBox) quoteBox.hidden = true;
+          if (downloadEl) downloadEl.hidden = true;
+          return;
+        }
 
-          const num = document.createElement('span');
-          num.className = 'mono';
-          num.style.color = 'var(--laterite)';
-          num.textContent = `0${idx + 1}`;
+        if (sidebar) {
+          sidebar.innerHTML = '';
+          activeDocs.forEach((doc, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'doc-item';
+            btn.setAttribute('role', 'tab');
+            btn.setAttribute('aria-selected', String(idx === 0));
+            btn.setAttribute('data-doc-index', String(idx));
 
-          const wrap = document.createElement('span');
-          const strong = document.createElement('strong');
-          strong.className = 'doc-item__title';
-          strong.textContent = doc.title;
-          const meta = document.createElement('span');
-          meta.className = 'mono doc-item__meta';
-          meta.textContent = doc.meta;
-          wrap.appendChild(strong);
-          wrap.appendChild(meta);
+            const num = document.createElement('span');
+            num.className = 'mono';
+            num.style.color = 'var(--laterite)';
+            num.textContent = `0${idx + 1}`;
 
-          btn.appendChild(num);
-          btn.appendChild(wrap);
-          sidebar.appendChild(btn);
-        });
-      }
-      bindButtons();
-      renderDoc(0);
-    })
-    .catch(() => {
-      bindButtons();
-      renderDoc(0);
-    });
+            const wrap = document.createElement('span');
+            const strong = document.createElement('strong');
+            strong.className = 'doc-item__title';
+            strong.textContent = doc.title;
+            const meta = document.createElement('span');
+            meta.className = 'mono doc-item__meta';
+            meta.textContent = doc.meta;
+            wrap.appendChild(strong);
+            wrap.appendChild(meta);
+
+            btn.appendChild(num);
+            btn.appendChild(wrap);
+            btn.addEventListener('click', () => renderDoc(idx));
+            sidebar.appendChild(btn);
+          });
+        }
+
+        renderDoc(0);
+      })
+      .catch(() => {
+        activeDocs = [];
+        setSidebarState(
+          'error',
+          'No se pudieron cargar los documentos',
+          'Ocurrió un error al consultar el repositorio documental.',
+          loadDocuments
+        );
+        if (metaEl) metaEl.textContent = 'Error de conexión';
+        if (dateEl) dateEl.textContent = '';
+        if (titleEl) titleEl.textContent = 'Sala documental temporalmente no disponible';
+        if (summaryEl) summaryEl.textContent = 'Intenta recargar la lista de documentos desde el panel lateral.';
+        if (findingsWrap) findingsWrap.hidden = true;
+        if (quoteBox) quoteBox.hidden = true;
+        if (downloadEl) downloadEl.hidden = true;
+      });
+  };
+
+  loadDocuments();
 }
 
 export function initTransparenciaPortal(): void {

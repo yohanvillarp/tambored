@@ -38,6 +38,8 @@
 
                 <div class="preview-frame" data-preview-wrap hidden>
                     <img data-preview-img alt="Vista previa de la fotografía seleccionada para el reporte" />
+                    <div class="preview-scan-beam" data-scan-beam hidden aria-hidden="true"></div>
+                    <f:render partial="KoriMascot" />
                     <svg class="preview-seg-svg" viewBox="0 0 640 420" preserveAspectRatio="none" data-seg-svg hidden aria-hidden="true">
                         <rect x="195" y="238" width="250" height="114" rx="4" class="preview-seg-box" />
                         <ellipse cx="320" cy="295" rx="116" ry="44" class="preview-seg-mask" />
@@ -214,6 +216,8 @@
         </div>
     </div>
 </section>
+
+<f:render partial="ReportTracker" arguments="{_all}" />
 
 <f:render partial="Portals/ParticipaMapOnly" arguments="{_all}" />
 

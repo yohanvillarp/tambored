@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="es" datatype="plaintext" original="EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf" date="2026-12-04T18:12:00Z" product-name="tambored_sitepackage">
+        <header/>
+        <body>
+            <trans-unit id="nav.home" resname="nav.home">
+                <source>Inicio</source>
+            </trans-unit>
+            <trans-unit id="nav.portals" resname="nav.portals">
+                <source>Portales</source>
+            </trans-unit>
+            <trans-unit id="nav.menu" resname="nav.menu">
+                <source>Menú</source>
+            </trans-unit>
+            <trans-unit id="nav.close" resname="nav.close">
+                <source>Cerrar</source>
+            </trans-unit>
+            <trans-unit id="nav.closeAria" resname="nav.closeAria">
+                <source>Cerrar menú de portales</source>
+            </trans-unit>
+            <trans-unit id="nav.inThisPortal" resname="nav.inThisPortal">
+                <source>En este portal</source>
+            </trans-unit>
+            <trans-unit id="nav.ecosystemKicker" resname="nav.ecosystemKicker">
+                <source>Ecosistema Madre de Dios</source>
+            </trans-unit>
+            <trans-unit id="nav.ecosystemTitle" resname="nav.ecosystemTitle">
+                <source>Siete espacios unidos por un mismo territorio.</source>
+            </trans-unit>
+            <trans-unit id="nav.ecosystemLead" resname="nav.ecosystemLead">
+                <source>Accede directamente a cada portal especializado según lo que necesites consultar o gestionar.</source>
+            </trans-unit>
+            <trans-unit id="nav.academicLink" resname="nav.academicLink">
+                <source>Ver alcance académico</source>
+            </trans-unit>
+            <trans-unit id="nav.territoryNote" resname="nav.territoryNote">
+                <source>Tambopata es la primera implementación territorial · Manu y Tahuamanu se contemplan como expansiones futuras.</source>
+            </trans-unit>
+            <trans-unit id="nav.independenceNote" resname="nav.independenceNote">
+                <source>Iniciativa independiente y académica; no representa a una entidad gubernamental oficial.</source>
+            </trans-unit>
+
+            <trans-unit id="footer.portalsHeading" resname="footer.portalsHeading">
+                <source>Portales</source>
+            </trans-unit>
+            <trans-unit id="footer.aboutHeading" resname="footer.aboutHeading">
+                <source>Acerca de y acceso</source>
+            </trans-unit>
+            <trans-unit id="footer.editorialAccess" resname="footer.editorialAccess">
+                <source>Acceso editorial</source>
+            </trans-unit>
+            <trans-unit id="footer.academicScope" resname="footer.academicScope">
+                <source>Alcance académico</source>
+            </trans-unit>
+            <trans-unit id="footer.aboutPrimary" resname="footer.aboutPrimary">
+                <source>Cauce es una iniciativa independiente y académica orientada al territorio de Madre de Dios, iniciando en Tambopata y Puerto Maldonado.</source>
+            </trans-unit>
+            <trans-unit id="footer.aboutDisclaimer" resname="footer.aboutDisclaimer">
+                <source>No representa a una municipalidad ni a una entidad gubernamental oficial; los registros de muestra pueden corresponder a datos simulados.</source>
+            </trans-unit>
+            <trans-unit id="footer.barLeft" resname="footer.barLeft">
+                <source>Madre de Dios · Tambopata como primera implementación</source>
+            </trans-unit>
+            <trans-unit id="footer.barRight" resname="footer.barRight">
+                <source>Asistencia inteligente con confirmación y revisión humana</source>
+            </trans-unit>
+
+            <trans-unit id="tracker.kicker" resname="tracker.kicker">
+                <source>Seguimiento por código</source>
+            </trans-unit>
+            <trans-unit id="tracker.title" resname="tracker.title">
+                <source>Consulta el estado de tu reporte con tu código CAU.</source>
+            </trans-unit>
+            <trans-unit id="tracker.lead" resname="tracker.lead">
+                <source>Ingresa el código que recibiste al confirmar tu reporte para revisar su estado público, historial de cambios, intervención registrada y fotografías antes y después.</source>
+            </trans-unit>
+            <trans-unit id="tracker.inputLabel" resname="tracker.inputLabel">
+                <source>Código de seguimiento</source>
+            </trans-unit>
+            <trans-unit id="tracker.placeholder" resname="tracker.placeholder">
+                <source>Ej. CAU-20261203-AB12CD</source>
+            </trans-unit>
+            <trans-unit id="tracker.submit" resname="tracker.submit">
+                <source>Consultar estado</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

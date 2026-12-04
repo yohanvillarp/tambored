@@ -8,10 +8,10 @@
 
         <div class="tambo-masthead__grid">
             <div>
-                <span class="kicker" data-motion-hero>Portal territorial · Tambopata</span>
-                <h1 data-motion-hero>Información local, comunicados y avances del territorio.</h1>
+                <span class="kicker" data-motion-hero>{settings.cauce.portalEyebrow -> f:or(alternative: 'Portal territorial · Tambopata')}</span>
+                <h1 data-motion-hero>{settings.cauce.portalHeadline -> f:or(alternative: 'Información local, comunicados y avances del territorio.')}</h1>
                 <p class="tambo-masthead__lead" data-motion-hero>
-                    Consulta comunicados, programas en marcha y acciones vinculadas a las necesidades reportadas por los vecinos de Puerto Maldonado y Tambopata.
+                    {settings.cauce.portalLead -> f:or(alternative: 'Consulta comunicados, programas en marcha y acciones vinculadas a las necesidades reportadas por los vecinos de Puerto Maldonado y Tambopata.')}
                 </p>
             </div>
 
@@ -35,83 +35,41 @@
                     </div>
                 </dl>
                 <div class="tambo-pulse__links">
-                    <a data-cauce-portal="participa" href="https://participa.cauce.ddev.site/">
+                    <f:link.page pageUid="210">
                         <span>Ir a Participación</span>
                         <f:render partial="Icon" arguments="{name: 'arrow-up-right', size: 15}" />
-                    </a>
-                    <a data-cauce-portal="transparencia" href="https://transparencia.cauce.ddev.site/">
+                    </f:link.page>
+                    <f:link.page pageUid="220">
                         <span>Ver Transparencia</span>
                         <f:render partial="Icon" arguments="{name: 'arrow-up-right', size: 15}" />
-                    </a>
+                    </f:link.page>
                 </div>
             </aside>
         </div>
     </div>
 </section>
 
-<!-- Boletín destacado + comunicados filtrables -->
+<!-- Comunicados publicados del registro (fuente única: /cauce/api/communiques) -->
 <section class="section-band" data-motion-reveal>
     <div class="wrap">
         <div class="tambo-section-bar">
             <div>
-                <span class="kicker">Boletín local</span>
-                <h2>Comunicados y novedades</h2>
+                <span class="kicker">Boletín verificable</span>
+                <h2>Comunicados publicados</h2>
             </div>
-            <div class="ecosystem-filters" role="tablist" aria-label="Filtrar comunicados por tema" data-tambo-bulletin-filters style="margin-bottom:0;">
+            <div class="ecosystem-filters" role="tablist" aria-label="Filtrar comunicados por estado del caso" data-tambo-bulletin-filters style="margin-bottom:0;">
                 <button type="button" class="eco-tab" role="tab" aria-selected="true" data-tambo-filter="all">Todos</button>
-                <button type="button" class="eco-tab" role="tab" aria-selected="false" data-tambo-filter="obras">Obras</button>
-                <button type="button" class="eco-tab" role="tab" aria-selected="false" data-tambo-filter="ambiente">Ambiente</button>
-                <button type="button" class="eco-tab" role="tab" aria-selected="false" data-tambo-filter="comunidad">Comunidad</button>
+                <button type="button" class="eco-tab" role="tab" aria-selected="false" data-tambo-filter="published">Publicados</button>
+                <button type="button" class="eco-tab" role="tab" aria-selected="false" data-tambo-filter="in_intervention">En intervención</button>
+                <button type="button" class="eco-tab" role="tab" aria-selected="false" data-tambo-filter="resolved">Resueltos</button>
             </div>
         </div>
 
-        <div class="tambo-bulletin-grid">
-            <article class="tambo-lead-story" data-motion-item>
-                <div class="tambo-lead-story__meta">
-                    <f:render partial="Icon" arguments="{name: 'megaphone', size: 22, class: 'tambo-accent-icon'}" />
-                    <span class="mono">Comunicado destacado · Muestra editorial</span>
-                </div>
-                <h3>Seguimiento coordinado entre reportes vecinales y cuadrillas de mantenimiento vial en Puerto Maldonado</h3>
-                <p>
-                    Los reportes ciudadanos revisados en Participación permiten priorizar puntos críticos de calzada, drenaje y alumbrado. Cada intervención concluida se enlaza con su evidencia posterior y actualiza los indicadores abiertos de Tambopata.
-                </p>
-                <div class="tambo-lead-story__foot">
-                    <a class="cta cta--solid" data-cauce-portal="participa" href="https://participa.cauce.ddev.site/#mapa-publico">
-                        <span>Explorar mapa de avances</span>
-                        <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16}" />
-                    </a>
-                    <a class="cta cta--outline" data-cauce-portal="transparencia" href="https://transparencia.cauce.ddev.site/">
-                        Consultar indicadores
-                    </a>
-                </div>
-            </article>
-
-            <ul class="tambo-dispatch-list" data-tambo-bulletin-list>
-                <li class="tambo-dispatch" data-motion-item data-tambo-topic="obras">
-                    <div class="tambo-dispatch__meta">
-                        <span class="mono">Obras e infraestructura</span>
-                        <span class="mono">Nota de muestra</span>
-                    </div>
-                    <h4>Mantenimiento preventivo de vías y señalización en corredores urbanos</h4>
-                    <p>Programación de intervenciones priorizadas a partir de reportes verificados en el casco urbano de Puerto Maldonado.</p>
-                </li>
-                <li class="tambo-dispatch" data-motion-item data-tambo-topic="ambiente">
-                    <div class="tambo-dispatch__meta">
-                        <span class="mono">Gestión ambiental</span>
-                        <span class="mono">Nota de muestra</span>
-                    </div>
-                    <h4>Jornada de limpieza y monitoreo de puntos de residuos sólidos</h4>
-                    <p>Coordinación con el portal de Ambiente para mapear zonas de acumulación y difundir horarios de recolección.</p>
-                </li>
-                <li class="tambo-dispatch" data-motion-item data-tambo-topic="comunidad">
-                    <div class="tambo-dispatch__meta">
-                        <span class="mono">Comunidad</span>
-                        <span class="mono">Nota de muestra</span>
-                    </div>
-                    <h4>Espacios de diálogo vecinal para el seguimiento de mejoras barriales</h4>
-                    <p>Canales abiertos para revisar el avance de reportes publicados y recoger prioridades de los sectores de Tambopata.</p>
-                </li>
-            </ul>
+        <div class="tambo-communiques-stage" data-tambo-communiques aria-live="polite">
+            <div class="cauce-state-box cauce-state-box--loading" role="status">
+                <strong>Cargando comunicados…</strong>
+                <p>Consultando comunicados revisados y publicados en TYPO3.</p>
+            </div>
         </div>
     </div>
 </section>
@@ -153,7 +111,7 @@
     </div>
 </section>
 
-<!-- Avances recientes en vivo desde /cauce/api/reports/public + Agenda territorial -->
+<!-- Avances recientes en vivo desde /cauce/api/reports/public + Canal de agenda estructurada -->
 <section class="section-band" data-motion-reveal>
     <div class="wrap tambo-dual-grid">
         <div>
@@ -165,7 +123,10 @@
                 </div>
             </div>
             <div class="report-feed" data-tambo-recent-reports aria-live="polite" style="max-height:none;">
-                <p style="color:var(--ink-muted);font-size:14px;">Cargando casos públicos recientes…</p>
+                <div class="cauce-state-box cauce-state-box--loading" role="status">
+                    <strong>Cargando casos públicos…</strong>
+                    <p>Consultando reportes verificados de Tambopata.</p>
+                </div>
             </div>
         </div>
 
@@ -173,33 +134,23 @@
             <div class="tambo-col-head">
                 <f:render partial="Icon" arguments="{name: 'calendar', size: 24, class: 'tambo-accent-icon'}" />
                 <div>
-                    <span class="kicker" style="margin-bottom:6px;">Agenda local</span>
-                    <h2>Próximas jornadas y espacios</h2>
+                    <span class="kicker" style="margin-bottom:6px;">Agenda y publicaciones</span>
+                    <h2>Actividades territoriales</h2>
                 </div>
             </div>
-            <ol class="tambo-agenda">
-                <li class="tambo-agenda__item" data-motion-item>
-                    <span class="mono tambo-agenda__date">Próxima fecha · Muestra</span>
-                    <div>
-                        <h4>Mesa abierta de seguimiento de incidencias urbanas</h4>
-                        <p>Revisión pública de reportes atendidos y prioridades viales en Puerto Maldonado.</p>
-                    </div>
-                </li>
-                <li class="tambo-agenda__item" data-motion-item>
-                    <span class="mono tambo-agenda__date">Próxima fecha · Muestra</span>
-                    <div>
-                        <h4>Jornada vecinal de cuidado de áreas verdes y drenajes</h4>
-                        <p>Actividad coordinada entre vecinos y el frente ambiental de Tambopata.</p>
-                    </div>
-                </li>
-                <li class="tambo-agenda__item" data-motion-item>
-                    <span class="mono tambo-agenda__date">Permanente</span>
-                    <div>
-                        <h4>Recepción continua de reportes ciudadanos</h4>
-                        <p>Disponible en el portal de Participación con mapa interactivo y seguimiento por código.</p>
-                    </div>
-                </li>
-            </ol>
+            <div class="cauce-state-box cauce-state-box--empty" role="status">
+                <strong>Sin jornadas programadas en el calendario público</strong>
+                <p>Las noticias y eventos institucionales se mostrarán aquí cuando se publiquen registros estructurados con fecha, categoría y detalles verificados.</p>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
+                    <f:link.page pageUid="210" section="estudio-reporte" class="cta cta--solid">
+                        <span>Reportar una incidencia</span>
+                        <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16}" />
+                    </f:link.page>
+                    <f:link.page pageUid="220" class="cta cta--outline">
+                        Consultar indicadores
+                    </f:link.page>
+                </div>
+            </div>
         </div>
     </div>
 </section>

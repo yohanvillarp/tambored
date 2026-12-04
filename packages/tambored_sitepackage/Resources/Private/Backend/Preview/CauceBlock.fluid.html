@@ -1,0 +1,89 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+      xmlns:core="http://typo3.org/ns/TYPO3/CMS/Core/ViewHelpers"
+      data-namespace-typo3-fluid="true">
+<f:variable name="blockLabel" value="Bloque editorial Cauce" />
+<f:variable name="blockIcon" value="content-textpic" />
+<f:if condition="{CType} == 'cauce_hero'">
+    <f:variable name="blockLabel" value="Hero territorial principal" />
+    <f:variable name="blockIcon" value="content-image" />
+</f:if>
+<f:if condition="{CType} == 'cauce_ecosystem'">
+    <f:variable name="blockLabel" value="Ecosistema de portales" />
+    <f:variable name="blockIcon" value="content-menu-pages" />
+</f:if>
+<f:if condition="{CType} == 'cauce_territories'">
+    <f:variable name="blockLabel" value="Territorios y mapa" />
+    <f:variable name="blockIcon" value="content-beside-text-img-left" />
+</f:if>
+<f:if condition="{CType} == 'cauce_principles'">
+    <f:variable name="blockLabel" value="Principios y pilares" />
+    <f:variable name="blockIcon" value="content-card-group" />
+</f:if>
+<f:if condition="{CType} == 'cauce_editorial_band'">
+    <f:variable name="blockLabel" value="Banda editorial" />
+    <f:variable name="blockIcon" value="content-textpic" />
+</f:if>
+
+<div style="border-left:4px solid #C84B24;padding:10px 14px;background:rgba(250,248,243,0.92);font-size:13px;border-radius:2px;">
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;">
+        <core:icon identifier="{blockIcon}" size="small" />
+        <strong style="font-size:12px;color:#0F3D4C;letter-spacing:0.02em;">{blockLabel}</strong>
+        <f:if condition="{tx_tambored_kicker}">
+            <span style="text-transform:uppercase;letter-spacing:0.06em;font-size:11px;color:#52615B;">· {tx_tambored_kicker}</span>
+        </f:if>
+        <f:if condition="{tx_tambored_anchor}">
+            <span class="badge badge-default">#{tx_tambored_anchor}</span>
+        </f:if>
+        <f:if condition="{tx_tambored_surface}">
+            <span class="badge badge-default">Fondo: {tx_tambored_surface}</span>
+        </f:if>
+    </div>
+
+    <div style="display:flex;gap:14px;align-items:flex-start;">
+        <f:if condition="{image}">
+            <div style="flex:0 0 110px;border:1px solid #d9d2c5;background:#fff;padding:2px;">
+                <f:for each="{image}" as="imgRef" iteration="imgIter">
+                    <f:if condition="{imgIter.isFirst}">
+                        <f:media file="{imgRef}" width="110c" height="72c" alt="{imgRef.alternative}" />
+                    </f:if>
+                </f:for>
+            </div>
+        </f:if>
+
+        <div style="min-width:0;flex:1;">
+            <f:if condition="{header}">
+                <div style="font-weight:600;font-size:15px;margin-bottom:4px;color:#111b17;">
+                    {header}<f:if condition="{tx_tambored_headline_accent}"> <em style="color:#C84B24;">{tx_tambored_headline_accent}</em></f:if>
+                </div>
+            </f:if>
+
+            <f:if condition="{bodytext}">
+                <p style="margin:0 0 6px;color:#3d4a45;line-height:1.45;">{bodytext -> f:format.crop(maxCharacters: 200)}</p>
+            </f:if>
+
+            <f:if condition="{tx_tambored_coords} || {tx_tambored_place}">
+                <div style="font-size:12px;color:#52615B;margin-bottom:4px;">
+                    <strong>Territorio:</strong> {tx_tambored_coords} {tx_tambored_place}
+                </div>
+            </f:if>
+
+            <f:if condition="{tx_tambored_primary_label} || {tx_tambored_secondary_label}">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+                    <f:if condition="{tx_tambored_primary_label}">
+                        <span class="badge badge-primary">CTA 1: {tx_tambored_primary_label}</span>
+                    </f:if>
+                    <f:if condition="{tx_tambored_secondary_label}">
+                        <span class="badge badge-secondary">CTA 2: {tx_tambored_secondary_label}</span>
+                    </f:if>
+                </div>
+            </f:if>
+
+            <f:if condition="{tx_tambored_items}">
+                <div style="font-size:12px;color:#156B45;margin-top:6px;">
+                    <strong>Elementos relacionados configurados:</strong> {tx_tambored_items}
+                </div>
+            </f:if>
+        </div>
+    </div>
+</div>
+</html>
