@@ -6,8 +6,8 @@ Actualización del 4 de diciembre de 2026 tras la migración editorial a cinco C
 
 | Portal / Página | UID | Elementos visibles | Notas |
 |---|---|---|---|
-| Cauce `/` | 200 | 4 | `cauce_hero` (FAL), `cauce_ecosystem`, `cauce_territories`, `cauce_principles` |
-| Cauce `/la-plataforma`, `/territorios`, `/alcance-academico` | 201, 202, 203 | 1 c/u | `cauce_editorial_band` / `cauce_territories` |
+| Cauce `/` | 200 | 5 | `cauce_hero` (FAL), `cauce_editorial_band` (`#institucion`), `cauce_ecosystem`, `cauce_territories`, `cauce_principles` |
+| Cauce `/la-plataforma` (Nosotros), `/lineas-de-actuacion`, `/territorios`, `/alcance-academico` | 201, 300, 202, 203 | 3, 2, 2, 2 | Identidad institucional, misión/visión/valores, estructura funcional, 6 líneas de actuación y programas de IA, territorio y marco académico |
 | Tambopata `/` | 9 | 2 | Bloque editorial + nota introductoria; comunicados y casos desde API |
 | Tambopata `/gestion-ambiental`, `/desarrollo-social`, `/seguridad-ciudadana` | 10, 11, 12 | 1, 1, 2 | `cauce_editorial_band` por área de gestión |
 | Participación `/` y `/como-participar` | 210, 211 | 1 c/u | `cauce_editorial_band` + estudio y mapa funcionales |
@@ -22,7 +22,7 @@ Actualización del 4 de diciembre de 2026 tras la migración editorial a cinco C
 |---|---|---|---|
 | Todos | Barra, megamenú y pie | `Header.fluid.html`, `Footer.fluid.html`, `Language/locallang.xlf` | Menú desde árbol de páginas; enlaces entre portales con `<f:link.page pageUid="...">` (cero hosts `*.ddev.site`) y etiquetas funcionales en XLIFF (`locallang.xlf`). |
 | Todos | Antetítulo, titular y bajada de portadas secundarias | `Home.fluid.html`, `TambopataHome.fluid.html` | Site Settings `cauce.portal*`. |
-| Cauce `/` y `/la-plataforma`, `/territorios`, `/alcance-academico` | Hero, ecosistema, territorios, principios y bandas | `ContentElements/Cauce*.fluid.html` | 100% `tt_content` + `tx_tamboredsitepackage_item` + FAL (`fileadmin/cauce/editorial/madre-de-dios-hero.jpg`). Parcial estático `CauceHome.fluid.html` eliminado. |
+| Cauce `/` y `/la-plataforma`, `/lineas-de-actuacion`, `/territorios`, `/alcance-academico` | Hero, identidad institucional, ecosistema, territorios, principios, líneas de actuación y organización | `ContentElements/Cauce*.fluid.html` | 100% `tt_content` + `tx_tamboredsitepackage_item` + FAL (`fileadmin/cauce/editorial/madre-de-dios-hero.jpg`). Navegación dirigida por el árbol de TYPO3 (`mainMenu`). |
 | Tambopata `/` | Comunicados publicados | `TambopataHome.fluid.html`, `tambopata.ts` | Fuente única `GET /cauce/api/communiques` (`tx_caucereports_communique`) con filtro por estado y estados de carga/vacío/error. Notas de muestra eliminadas. |
 | Tambopata `/` | Últimos casos y áreas de gestión | `TambopataHome.fluid.html`, `tambopata.ts` | `GET /cauce/api/reports/public` y `mainMenu` desde TYPO3. |
 | Tambopata `/` | Agenda y publicaciones institucionales | `TambopataHome.fluid.html` | El Site Set entrega registros de TYPO3. Antigravity integrará las listas en el parcial según el [contrato editorial](contracts/tambopata-editorial.md). |

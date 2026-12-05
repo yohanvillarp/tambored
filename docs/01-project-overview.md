@@ -8,7 +8,7 @@ Hay siete sitios con base de producción y variante `Development/Local`. El coma
 
 ## Decisiones confirmadas
 
-- Cauce es el nombre público del producto. No es una institución gubernamental ni sustituye servicios de Gob.pe.
+- Cauce es una organización ficticia de desarrollo territorial e innovación cívica orientada al bienestar ciudadano y al desarrollo sostenible de Madre de Dios. Integra una dimensión corporativa e institucional con un ecosistema de seis portales gubernamentales demostrativos sobre TYPO3 CMS. No es una empresa comercializadora de software ni una autoridad gubernamental real, y no sustituye servicios de Gob.pe.
 - El nombre alude al cauce de un río: la circulación de información entre ciudadanos e instituciones.
 - El caso de demostración es Puerto Maldonado y la provincia de Tambopata, en Madre de Dios, Perú. Manu y Tahuamanu quedan como incorporaciones futuras, no como portales implementados.
 - Las problemáticas regionales pueden nombrarse. Los reportes, presupuestos, resoluciones y operaciones de la demostración son ficticios o se identifican como simulados.
@@ -26,7 +26,7 @@ La configuración de sitios posterior a la auditoría dejó los siete portales r
 
 ## Propuesta
 
-Cauce se explica en el portal principal como plataforma tecnológica académica. Tambopata es la primera implementación. Los otros portales comparten la misma instalación y, cuando hablen de incidencias ciudadanas, el mismo modelo de datos.
+Cauce se presenta en el portal principal (`cauce`) como una organización de desarrollo territorial e innovación cívica con identidad corporativa propia (misión, visión, valores, estructura funcional y líneas de actuación) conectada con sus seis portales gubernamentales demostrativos. Tambopata es la primera implementación territorial. Los otros portales comparten la misma instalación TYPO3 y, cuando tratan incidencias ciudadanas, el mismo modelo de datos.
 
 El documento histórico [ARCHITECTURE.md](ARCHITECTURE.md) se conserva. Describe el prototipo anterior y principios que siguen valiendo. No describe los dominios ni el alcance actuales.
 
