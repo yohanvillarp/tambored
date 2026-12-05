@@ -54,12 +54,19 @@ final class DomainTest extends TestCase
         $summary = IndicatorSummary::fromRows([
             ['status' => ReportStatus::PUBLISHED, 'scope' => 'participacion'],
             ['status' => ReportStatus::PENDING, 'scope' => 'participacion'],
-            ['status' => ReportStatus::RESOLVED, 'scope' => 'ambiente'],
+            ['status' => ReportStatus::RESOLVED, 'scope' => 'ambiente', 'category' => 'residuos'],
+            ['status' => ReportStatus::INTERVENTION, 'scope' => 'ambiente', 'category' => 'inundacion'],
+            ['status' => ReportStatus::REJECTED, 'scope' => 'ambiente', 'category' => 'otro'],
         ]);
         self::assertSame('code', $summary['generatedBy']);
-        self::assertSame(2, $summary['publicTotal']);
-        self::assertSame(1, $summary['countsByScope']['ambiente']);
+        self::assertSame(3, $summary['publicTotal']);
+        self::assertSame(2, $summary['countsByScope']['ambiente']);
         self::assertSame(1, $summary['countsByStatus'][ReportStatus::PENDING]);
+        self::assertSame(2, $summary['ambiente']['total']);
+        self::assertSame(0, $summary['ambiente'][ReportStatus::PUBLISHED]);
+        self::assertSame(1, $summary['ambiente'][ReportStatus::INTERVENTION]);
+        self::assertSame(1, $summary['ambiente'][ReportStatus::RESOLVED]);
+        self::assertSame(['inundacion' => 1, 'residuos' => 1], (array)$summary['ambiente']['byCategory']);
     }
 
     public function testCommuniqueFactsRejectCoordinatesAndImages(): void

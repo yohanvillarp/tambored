@@ -11,6 +11,7 @@ final class ReportStatus
     public const INTERVENTION = 'in_intervention';
     public const RESOLVED = 'resolved';
     public const REJECTED = 'rejected';
+    public const PUBLIC_STATUSES = [self::PUBLISHED, self::INTERVENTION, self::RESOLVED];
 
     /** @var array<string, list<string>> */
     private const ALLOWED = [
@@ -28,6 +29,6 @@ final class ReportStatus
 
     public static function isPublic(string $status): bool
     {
-        return in_array($status, [self::PUBLISHED, self::INTERVENTION, self::RESOLVED], true);
+        return in_array($status, self::PUBLIC_STATUSES, true);
     }
 }

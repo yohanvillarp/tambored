@@ -1,3 +1,41 @@
+<!-- Indicadores ambientales en vivo (fuente única: /cauce/api/indicators) -->
+<section class="section-band section-band--compact-top">
+    <div class="wrap">
+        <div class="amb-kpi-header">
+            <div>
+                <h2>Estado del monitoreo ambiental en Tambopata</h2>
+                <p class="ed-lead">Cifras calculadas en vivo a partir de las alertas ambientales registradas y revisadas en Cauce.</p>
+            </div>
+            <f:if condition="{mainMenu}">
+                <nav class="amb-subnav" aria-label="Secciones del portal Ambiente">
+                    <f:for each="{mainMenu}" as="item">
+                        <a href="{item.link}" class="cta cta--outline">{item.title}</a>
+                    </f:for>
+                </nav>
+            </f:if>
+        </div>
+
+        <div class="ledger-figures amb-ledger" data-cauce-live-indicators>
+            <div class="ledger-figure">
+                <div class="ledger-figure__num tabular" data-kpi="ambiente_total">—</div>
+                <div class="ledger-figure__label">Alertas ambientales públicas</div>
+            </div>
+            <div class="ledger-figure">
+                <div class="ledger-figure__num tabular" data-kpi="ambiente_published">—</div>
+                <div class="ledger-figure__label">Publicadas en seguimiento</div>
+            </div>
+            <div class="ledger-figure">
+                <div class="ledger-figure__num tabular" data-kpi="ambiente_in_intervention">—</div>
+                <div class="ledger-figure__label">En intervención ambiental</div>
+            </div>
+            <div class="ledger-figure">
+                <div class="ledger-figure__num tabular" data-kpi="ambiente_resolved">—</div>
+                <div class="ledger-figure__label">Resueltas</div>
+            </div>
+        </div>
+    </div>
+</section>
+
 <section id="mapa-publico" class="section-band section-band--stone" data-cauce-public-map-section data-initial-scope="ambiente">
     <div class="wrap">
         <div class="section-intro">
@@ -42,7 +80,7 @@
             <div id="cauce-public-map" class="cauce-map cauce-map--tall" role="region" aria-label="Mapa de alertas ambientales en Madre de Dios"></div>
             <div id="ambiente-alert-list" tabindex="-1">
                 <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;">
-                    <h3 style="margin:0;font-family:var(--font-display);font-size:22px;font-weight:500;">Alertas visibles</h3>
+                    <h3 style="margin:0;font-family:var(--font-display);font-size:22px;font-weight:700;">Alertas visibles</h3>
                     <span class="mono" style="font-size:13px;color:var(--ink-muted);"><span data-public-count>0</span> casos</span>
                 </div>
                 <div class="report-feed" data-public-report-list aria-live="polite">

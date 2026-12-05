@@ -6,6 +6,7 @@ Los siete sitios y sus árboles ya existen en DDEV. Las portadas tienen bloques 
 
 ## Coordinación activa
 
+- Codex instaló en DDEV cuatro casos ambientales y uno vial, todos simulados, y publicó tres comunicados enlazados. La segunda ejecución de `cauce:reports:seed-reference` no añadió registros. Antigravity puede consumir `?scope=ambiente`, `indicators.ambiente` y los campos `summary` y `updatedAt` según el [contrato HTTP](contracts/reports.md). Los cambios de plantillas, estilos y TypeScript siguen a cargo de Antigravity.
 - Codex aplicó el posicionamiento corporativo en DDEV mediante DataHandler y actualizó semillas, Site Settings, prompts y documentación. El cambio compartido con Antigravity se limitó al texto del encabezado, pie y etiquetas XLIFF. El aviso legal conserva el UID 203 y su URL histórica.
 - Codex aplicó el esquema, activó las membresías de los editores y separó la moderación de reportes de la publicación de comunicados. Las cuentas nuevas de Revisión y Publicación esperan la configuración de contraseñas. El detalle está en [el inventario editorial](11-editorial-inventory.md#semilla-y-permisos-editoriales).
 - Antigravity mantiene la integración visual de los CTypes y del contenido residual. Las plantillas, TypeScript, CSS, Kori, Motion y los artefactos de Vite forman parte de ese trabajo.

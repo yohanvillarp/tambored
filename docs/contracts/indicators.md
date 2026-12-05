@@ -17,10 +17,17 @@
     "participacion": 0,
     "ambiente": 0
   },
-  "publicTotal": 0
+  "publicTotal": 0,
+  "ambiente": {
+    "total": 0,
+    "published": 0,
+    "in_intervention": 0,
+    "resolved": 0,
+    "byCategory": {}
+  }
 }
 ```
 
-`publicTotal` suma `published`, `in_intervention` y `resolved`. `countsByScope` cuenta solo esos mismos estados. Los reportes borrados no entran.
+`publicTotal` suma `published`, `in_intervention` y `resolved`. `countsByScope` y `ambiente` cuentan solo esos mismos estados. `ambiente.byCategory` usa los identificadores de categoría y agrupa las referencias ausentes en `sin_categoria`. Los reportes borrados quedan fuera. Los casos simulados publicados cuentan como registros del sistema.
 
 Cada cifra se puede contrastar con `GET /cauce/api/reports/public` para los estados públicos y con el módulo Lista para el resto.

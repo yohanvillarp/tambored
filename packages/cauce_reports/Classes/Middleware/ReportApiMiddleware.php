@@ -52,7 +52,7 @@ final class ReportApiMiddleware implements MiddlewareInterface
                 'POST /cauce/api/audio/transcribe' => $this->transcribe($request),
                 'POST /cauce/api/procedures/guide' => $this->guide($request),
                 'POST /cauce/api/reports/segment' => $this->segment($request),
-                'GET /cauce/api/reports/public' => new JsonResponse(['reports' => $this->workflow->publicReports()]),
+                'GET /cauce/api/reports/public' => new JsonResponse(['reports' => $this->workflow->publicReports($request->getQueryParams()['scope'] ?? null)]),
                 'GET /cauce/api/communiques' => new JsonResponse(['communiques' => $this->communiques->published()]),
                 'GET /cauce/api/indicators' => new JsonResponse($this->workflow->indicators()),
                 'GET /cauce/api/documents' => new JsonResponse(['documents' => $this->workflow->documents()]),

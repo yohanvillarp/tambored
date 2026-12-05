@@ -409,6 +409,7 @@ export async function refreshLiveIndicators(): Promise<void> {
     if (!response.ok) return;
     const data = await response.json();
 
+    const amb = data.ambiente ?? null;
     const values: Record<string, number> = {
       publicTotal: data.publicTotal ?? 0,
       published: data.countsByStatus?.published ?? 0,
@@ -417,6 +418,10 @@ export async function refreshLiveIndicators(): Promise<void> {
       pending_moderation: data.countsByStatus?.pending_moderation ?? 0,
       scope_participacion: data.countsByScope?.participacion ?? 0,
       scope_ambiente: data.countsByScope?.ambiente ?? 0,
+      ambiente_total: amb?.total ?? data.countsByScope?.ambiente ?? 0,
+      ambiente_published: amb?.published ?? 0,
+      ambiente_in_intervention: amb?.in_intervention ?? 0,
+      ambiente_resolved: amb?.resolved ?? 0,
     };
 
     containers.forEach((container) => {

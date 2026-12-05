@@ -75,20 +75,31 @@
     </f:if>
 
     <f:if condition="{activePortal} == 'ambiente'">
-        <section class="portal-masthead portal-masthead--night">
-            <div class="wrap portal-masthead__grid">
-                <div>
-                    <span class="kicker kicker--light" data-motion-hero>{settings.cauce.portalEyebrow}</span>
-                    <h1 data-motion-hero style="color:#ffffff;">{settings.cauce.portalHeadline}</h1>
-                </div>
-                <div data-motion-hero>
-                    <p class="portal-masthead__lead">{settings.cauce.portalLead}</p>
-                    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:22px;">
+        <section class="doc-hero doc-hero--portal" data-scroll-hero>
+            <div class="doc-hero__media" aria-hidden="true">
+                <f:if condition="{navPortalRecord.0.images.5}">
+                    <f:image image="{navPortalRecord.0.images.5}" alt="{navPortalRecord.0.images.5.alternative}" loading="eager" additionalAttributes="{data-scroll-hero-img: ''}" />
+                </f:if>
+                <div class="doc-hero__scrim"></div>
+            </div>
+            <div class="wrap doc-hero__body">
+                <div class="doc-hero__copy" data-scroll-hero-copy>
+                    <h1>{settings.cauce.portalHeadline}</h1>
+                    <p class="doc-hero__lead">{settings.cauce.portalLead}</p>
+                    <div class="doc-hero__actions">
                         <f:link.page pageUid="210" section="estudio-reporte" class="cta cta--light">Reportar alerta ambiental</f:link.page>
-                        <a class="cta cta--outline-dark" href="#mapa-publico">Explorar mapa</a>
+                        <a class="cta cta--outline-dark" href="#mapa-publico">Explorar mapa ambiental</a>
                     </div>
                 </div>
             </div>
+            <f:if condition="{navPortalRecord.0.images.5.description}">
+                <div class="doc-hero__footer">
+                    <div class="wrap doc-hero__meta">
+                        <span class="doc-hero__loc">Madre de Dios · Monitoreo ambiental y conservación</span>
+                        <span class="doc-hero__credit">{navPortalRecord.0.images.5.description}</span>
+                    </div>
+                </div>
+            </f:if>
         </section>
         <f:render partial="Portals/AmbienteMap" arguments="{_all}" />
     </f:if>

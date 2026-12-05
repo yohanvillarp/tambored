@@ -1,24 +1,17 @@
-<!-- Cabecera editorial tipo boletín contemporáneo -->
-<section class="tambo-masthead">
+<!-- Cabecera documental provincial de Tambopata -->
+<section class="tambo-masthead tambo-masthead--doc">
     <div class="wrap">
-        <div class="tambo-masthead__bar">
-            <span class="mono">Provincia de Tambopata · Puerto Maldonado</span>
-            <span class="mono">Edición territorial informativa</span>
-        </div>
-
         <div class="tambo-masthead__grid">
             <div>
-                <span class="kicker" data-motion-hero>{settings.cauce.portalEyebrow -> f:or(alternative: 'Portal territorial · Tambopata')}</span>
-                <h1 data-motion-hero>{settings.cauce.portalHeadline -> f:or(alternative: 'Información local, comunicados y avances del territorio.')}</h1>
-                <p class="tambo-masthead__lead" data-motion-hero>
+                <h1>{settings.cauce.portalHeadline -> f:or(alternative: 'Información local, comunicados y avances del territorio.')}</h1>
+                <p class="tambo-masthead__lead">
                     {settings.cauce.portalLead -> f:or(alternative: 'Consulta comunicados, programas en marcha y acciones vinculadas a las necesidades reportadas por los vecinos de Puerto Maldonado y Tambopata.')}
                 </p>
             </div>
 
-            <aside class="tambo-pulse" data-cauce-live-indicators aria-label="Resumen verificado de atención en Tambopata" data-motion-hero>
+            <aside class="tambo-pulse tambo-pulse--dark" data-cauce-live-indicators aria-label="Resumen verificado de atención en Tambopata">
                 <div class="tambo-pulse__head">
-                    <f:render partial="Icon" arguments="{name: 'portal-transparencia', size: 22, class: 'tambo-pulse__icon'}" />
-                    <span>Seguimiento verificado</span>
+                    <span>Seguimiento en Tambopata</span>
                 </div>
                 <dl class="tambo-pulse__stats">
                     <div>
@@ -35,14 +28,8 @@
                     </div>
                 </dl>
                 <div class="tambo-pulse__links">
-                    <f:link.page pageUid="210">
-                        <span>Ir a Participación</span>
-                        <f:render partial="Icon" arguments="{name: 'arrow-up-right', size: 15}" />
-                    </f:link.page>
-                    <f:link.page pageUid="220">
-                        <span>Ver Transparencia</span>
-                        <f:render partial="Icon" arguments="{name: 'arrow-up-right', size: 15}" />
-                    </f:link.page>
+                    <f:link.page pageUid="210">Ir a Participación</f:link.page>
+                    <f:link.page pageUid="220">Ver Transparencia</f:link.page>
                 </div>
             </aside>
         </div>
@@ -50,11 +37,10 @@
 </section>
 
 <!-- Comunicados publicados del registro (fuente única: /cauce/api/communiques) -->
-<section class="section-band" data-motion-reveal>
+<section class="section-band">
     <div class="wrap">
         <div class="tambo-section-bar">
             <div>
-                <span class="kicker">Boletín verificable</span>
                 <h2>Comunicados publicados</h2>
             </div>
             <div class="ecosystem-filters" role="tablist" aria-label="Filtrar comunicados por estado del caso" data-tambo-bulletin-filters style="margin-bottom:0;">
@@ -136,32 +122,23 @@
 </section>
 
 <!-- Áreas de gestión generadas dinámicamente desde el árbol real de TYPO3 -->
-<section class="section-band section-band--stone" data-motion-reveal>
+<section class="section-band section-band--stone">
     <div class="wrap">
         <div class="section-intro">
             <div>
-                <span class="kicker">Áreas de gestión</span>
                 <h2>Líneas de trabajo en Tambopata.</h2>
             </div>
             <p>
-                Explora las secciones administradas directamente en este portal para conocer programas, líneas de acción y publicaciones temáticas.
+                Explora las secciones territoriales de este portal para conocer programas, líneas de acción y publicaciones temáticas.
             </p>
         </div>
 
-        <ol class="tambo-areas-grid">
-            <f:for each="{mainMenu}" as="item" iteration="iter">
-                <li class="tambo-area" data-motion-item>
-                    <a href="{item.link}" class="tambo-area__link">
-                        <div class="tambo-area__top">
-                            <f:if condition="{iter.cycle} == 1">
-                                <f:then><f:render partial="Icon" arguments="{name: 'portal-ambiente', size: 28, class: 'tambo-accent-icon'}" /></f:then>
-                                <f:else if="{iter.cycle} == 2"><f:render partial="Icon" arguments="{name: 'identification', size: 28, class: 'tambo-accent-icon'}" /></f:else>
-                                <f:else><f:render partial="Icon" arguments="{name: 'shield-check', size: 28, class: 'tambo-accent-icon'}" /></f:else>
-                            </f:if>
-                            <span class="mono tambo-area__idx">0{iter.cycle}</span>
-                        </div>
+        <ol class="tambo-areas-strip">
+            <f:for each="{mainMenu}" as="item">
+                <li class="tambo-area-row">
+                    <a href="{item.link}" class="tambo-area-row__link">
                         <h3>{item.title}</h3>
-                        <span class="tambo-area__cta">
+                        <span class="ed-text-link">
                             <span>Explorar sección</span>
                             <f:render partial="Icon" arguments="{name: 'arrow-right', size: 15}" />
                         </span>
@@ -173,15 +150,11 @@
 </section>
 
 <!-- Avances recientes en vivo desde /cauce/api/reports/public + Canal de agenda estructurada -->
-<section class="section-band" data-motion-reveal>
+<section class="section-band">
     <div class="wrap tambo-dual-grid">
         <div>
             <div class="tambo-col-head">
-                <f:render partial="Icon" arguments="{name: 'newspaper', size: 24, class: 'tambo-accent-icon'}" />
-                <div>
-                    <span class="kicker" style="margin-bottom:6px;">Registro verificable</span>
-                    <h2>Últimos casos públicos en Tambopata</h2>
-                </div>
+                <h2>Últimos casos públicos en Tambopata</h2>
             </div>
             <div class="report-feed" data-tambo-recent-reports aria-live="polite" style="max-height:none;">
                 <div class="cauce-state-box cauce-state-box--loading" role="status">
@@ -193,11 +166,7 @@
 
         <div>
             <div class="tambo-col-head">
-                <f:render partial="Icon" arguments="{name: 'calendar', size: 24, class: 'tambo-accent-icon'}" />
-                <div>
-                    <span class="kicker" style="margin-bottom:6px;">Agenda local</span>
-                    <h2>Actividades territoriales</h2>
-                </div>
+                <h2>Actividades territoriales</h2>
             </div>
             <f:if condition="{tambopataAgenda}">
                 <f:then>

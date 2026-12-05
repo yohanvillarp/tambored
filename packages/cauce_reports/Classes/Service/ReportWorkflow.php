@@ -157,22 +157,60 @@ final class ReportWorkflow
         return $target;
     }
 
+    /** Alta interna para casos simulados con un punto geográfico de referencia. */
+    public function registerReference(string $publicCode, array $input): bool
+    {
+        // Una baja editorial también reserva el código de la semilla.
+        if ($this->connectionPool->getConnectionForTable(self::REPORT)->count('uid', self::REPORT, ['public_code' => $publicCode]) > 0) {
+            return false;
+        }
+        $scope = $this->requireScope($input['scope']);
+        $territory = $this->requireActiveTerritory('tambopata');
+        $category = $this->requireCategory($input['category'], $scope);
+        if (!Geo::insideMadreDeDios($input['latitude'], $input['longitude'])) {
+            throw new WorkflowException('outside_area');
+        }
+        $ids = $this->writer->insert([
+            self::REPORT => [
+                'NEWREPORT' => [
+                    'pid' => self::FOLDER_UID,
+                    'public_code' => $publicCode,
+                    'scope' => $scope,
+                    'territory' => (int)$territory['uid'],
+                    'category' => (int)$category['uid'],
+                    'department' => (int)$category['department'],
+                    'title' => 'Caso simulado · ' . $input['title'],
+                    'description' => 'Caso simulado de Cauce. ' . $input['description'],
+                    'status' => ReportStatus::PENDING,
+                    'latitude' => $input['latitude'],
+                    'longitude' => $input['longitude'],
+                ],
+            ],
+        ]);
+        $uid = $ids['NEWREPORT'] ?? 0;
+        if ($uid === 0) {
+            throw new \RuntimeException('DataHandler no devolvió el UID del caso de referencia.');
+        }
+        $this->addEvent($uid, '', ReportStatus::PENDING, 'editorial', 'Cauce registró un caso simulado con una ubicación pública de referencia.');
+        return true;
+    }
+
     /**
      * @return list<array<string, mixed>>
      */
-    public function publicReports(): array
+    public function publicReports(mixed $scope = null): array
     {
         $query = $this->connectionPool->getQueryBuilderForTable(self::REPORT);
-        $rows = $query
+        $query
             ->select('uid', 'public_code', 'title', 'description', 'scope', 'status', 'latitude', 'longitude', 'category')
             ->from(self::REPORT)
-            ->executeQuery()
-            ->fetchAllAssociative();
+            ->where($query->expr()->in('status', $query->createNamedParameter(ReportStatus::PUBLIC_STATUSES, Connection::PARAM_STR_ARRAY)));
+        if ($scope !== null) {
+            $query->andWhere($query->expr()->eq('scope', $query->createNamedParameter($this->requireScope($scope))));
+        }
+        $rows = $query->executeQuery()->fetchAllAssociative();
         $items = [];
         foreach ($rows as $row) {
-            if (!ReportStatus::isPublic((string)$row['status'])) {
-                continue;
-            }
             $category = $this->findByUid('tx_caucereports_category', (int)$row['category']);
             $items[] = $this->publicCard($row, (string)($category['identifier'] ?? ''));
         }
@@ -356,8 +394,17 @@ final class ReportWorkflow
      */
     public function indicators(): array
     {
+        $categories = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_category')
+            ->select('uid', 'identifier')
+            ->from('tx_caucereports_category')
+            ->executeQuery()
+            ->fetchAllKeyValue();
         $query = $this->connectionPool->getQueryBuilderForTable(self::REPORT);
-        $rows = $query->select('status', 'scope')->from(self::REPORT)->executeQuery()->fetchAllAssociative();
+        $rows = $query->select('status', 'scope', 'category')->from(self::REPORT)->executeQuery()->fetchAllAssociative();
+        foreach ($rows as &$row) {
+            $row['category'] = $categories[$row['category']] ?? 'sin_categoria';
+        }
+        unset($row);
         return IndicatorSummary::fromRows($rows);
     }
 

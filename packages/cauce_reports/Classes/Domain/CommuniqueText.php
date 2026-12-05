@@ -41,7 +41,7 @@ final class CommuniqueText
     {
         $summary = trim($facts['interventionSummary']);
         $body = sprintf(
-            'La municipalidad de %s informa sobre el reporte %s (%s), %s. %s',
+            'Cauce informa sobre el reporte de %s con código %s (%s), %s. %s',
             $facts['territory'] !== '' ? $facts['territory'] : 'Tambopata',
             $facts['publicCode'],
             $facts['category'],

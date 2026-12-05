@@ -80,7 +80,7 @@ Errores 400: `invalid_json`, `invalid_report_text`, `invalid_scope`, `inactive_t
 
 ## `GET /cauce/api/reports/public`
 
-Lista reportes `published`, `in_intervention` y `resolved`.
+Lista reportes `published`, `in_intervention` y `resolved`. El parámetro opcional `scope` acepta `ambiente` o `participacion`. Sin parámetro se listan ambos ámbitos. Un valor inválido devuelve 400 `invalid_scope`.
 
 ```json
 {
@@ -103,7 +103,7 @@ No incluye la propuesta de IA ni la nota interna. Cada reporte público incluye 
 
 ## `GET /cauce/api/communiques`
 
-Lista comunicados en estado `published` cuyo reporte sigue siendo público. Un borrador no aparece. El cuerpo ya incluye el código del reporte y la frase de indicadores calculada en el servidor.
+Lista hasta 20 comunicados publicados cuyo reporte sigue siendo público. El orden es por fecha de última edición descendente, con el UID como desempate descendente. `updatedAt` es la fecha de última edición en ISO 8601 UTC. `summary` se deriva del primer párrafo del cuerpo y se abrevia si resulta largo. Los borradores quedan fuera de la lista.
 
 ```json
 {
@@ -111,8 +111,10 @@ Lista comunicados en estado `published` cuyo reporte sigue siendo público. Un b
     {
       "publicCode": "CAU-20261203-AB12CD",
       "title": "Comunicado CAU-20261203-AB12CD",
+      "summary": "Texto revisado por un editor.",
       "body": "Texto revisado por un editor.",
-      "reportStatus": "resolved"
+      "reportStatus": "resolved",
+      "updatedAt": "2026-12-05T15:00:00+00:00"
     }
   ]
 }
@@ -177,11 +179,12 @@ Las rutas HTTP de transcripción y orientación devuelven `Cache-Control: privat
 
 ## `GET /cauce/api/indicators`
 
-Ver [indicators.md](indicators.md).
+`countsByScope.ambiente` coincide con `ambiente.total`. El objeto `ambiente` añade los conteos `published`, `in_intervention`, `resolved` y `byCategory`, con claves del catálogo de categorías (`sin_categoria` si falta la referencia). Cada desglose suma el mismo total de reportes ambientales públicos y se puede contrastar con `GET /cauce/api/reports/public?scope=ambiente`. Ver [indicators.md](indicators.md).
 
 ## Seguimiento interno
 
 Estas operaciones no están en el HTTP público. Las usa el backend y la CLI:
 
 - `cauce:reports:transition <publicCode> publish|reject|intervene|resolve [nota]` añade una fila de historial.
+- `cauce:reports:seed-reference` instala cuatro casos ambientales, un caso vial y tres comunicados simulados usando el catálogo de Tambopata. En una instalación nueva, ejecuta primero `cauce:reports:ensure`. Los códigos de referencia son estables y la semilla respeta ediciones, bajas y cambios de estado. Cada comunicado inicial lleva el código y las cifras calculadas al publicarlo. Las ubicaciones son referencias geográficas públicas, y los incidentes y avances se identifican como simulados en los títulos, descripciones y comunicados. [MINCETUR](https://transparencia.mincetur.gob.pe/documentos/newweb/portals/0/transparencia/pmi/Anexo_4-CPS-CB-ZonaDesarrolloTuristico-17092025.pdf#page=36), [Universidad Nacional Amazónica de Madre de Dios](https://repositorio.unamad.edu.pe/server/api/core/bitstreams/e6da6d62-6c11-4301-9ef8-a5e576c59cb6/content#page=41), [estadio](https://mapcarta.com/W307662509), [mercado](https://es.maps.me/maps/country-peru/city-puerto-maldonado-268802158/).
 - `cauce:documents:extract <identifier> [--accept=<operationUid>]` prepara o publica una extracción revisada. El flujo completo está en [ai.md](ai.md#extracción-y-publicación-de-pdf).

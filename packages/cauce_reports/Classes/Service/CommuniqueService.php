@@ -86,13 +86,13 @@ final class CommuniqueService
     }
 
     /**
-     * @return list<array{publicCode: string, title: string, body: string, reportStatus: string}>
+     * @return list<array{publicCode: string, title: string, summary: string, body: string, reportStatus: string, updatedAt: string}>
      */
     public function published(): array
     {
         $query = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
         $rows = $query
-            ->select('c.title', 'c.body', 'r.public_code')
+            ->select('c.title', 'c.body', 'c.tstamp', 'r.public_code')
             ->addSelectLiteral('r.status AS report_status')
             ->from(self::TABLE, 'c')
             ->join(
@@ -102,20 +102,23 @@ final class CommuniqueService
                 $query->expr()->eq('r.uid', $query->quoteIdentifier('c.report')),
             )
             ->where($query->expr()->eq('c.status', $query->createNamedParameter('published')))
+            ->andWhere($query->expr()->in('r.status', $query->createNamedParameter(ReportStatus::PUBLIC_STATUSES, Connection::PARAM_STR_ARRAY)))
             ->orderBy('c.tstamp', 'DESC')
+            ->addOrderBy('c.uid', 'DESC')
             ->setMaxResults(20)
             ->executeQuery()
             ->fetchAllAssociative();
         $items = [];
         foreach ($rows as $row) {
-            if (!ReportStatus::isPublic((string)$row['report_status'])) {
-                continue;
-            }
+            $body = (string)$row['body'];
+            $paragraph = preg_split('/\R\h*\R/u', trim($body), 2)[0] ?? '';
             $items[] = [
                 'publicCode' => (string)$row['public_code'],
                 'title' => (string)$row['title'],
-                'body' => (string)$row['body'],
+                'summary' => mb_strimwidth(preg_replace('/\s+/u', ' ', $paragraph) ?? $paragraph, 0, 240, '…'),
+                'body' => $body,
                 'reportStatus' => (string)$row['report_status'],
+                'updatedAt' => gmdate(DATE_ATOM, (int)$row['tstamp']),
             ];
         }
         return $items;
