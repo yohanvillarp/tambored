@@ -21,213 +21,298 @@
 
 <section id="estudio-reporte" class="section-band">
     <div class="wrap">
-        <div class="studio-grid" data-cauce-report-studio data-default-scope="participacion">
-            <!-- Columna 1: Evidencia fotográfica + lectura asistida -->
-            <div class="studio-panel">
-                <div class="studio-panel__head">
-                    <h2>1. Evidencia fotográfica</h2>
-                    <span class="mono" style="font-size:12px;color:var(--ink-muted);">JPEG · PNG · WebP · máx. 5 MB</span>
-                </div>
-
-                <div class="dropzone" data-dropzone>
-                    <input type="file" id="cauce-photo-input" accept="image/jpeg,image/png,image/webp" aria-label="Seleccionar fotografía de la incidencia" />
-                    <f:render partial="Icon" arguments="{name: 'camera', size: 30, class: 'dropzone__icon'}" />
-                    <strong style="display:block;font-size:16px;margin-bottom:6px;">Arrastra una fotografía o pulsa para elegirla</strong>
-                    <span class="field__hint">Procura evitar rostros reconocibles, placas vehiculares o datos personales.</span>
-                </div>
-
-                <div class="preview-frame" data-preview-wrap hidden>
-                    <img data-preview-img alt="Vista previa de la fotografía seleccionada para el reporte" />
-                    <div class="preview-scan-beam" data-scan-beam hidden aria-hidden="true"></div>
-                    <f:render partial="KoriMascot" />
-                    <svg class="preview-seg-svg" viewBox="0 0 640 420" preserveAspectRatio="none" data-seg-svg hidden aria-hidden="true"></svg>
-                    <div class="preview-hud" data-overlay-hud hidden>
-                        <span class="preview-hud__tag" data-overlay-category>Propuesta de categoría</span>
-                        <span class="preview-hud__tag" data-overlay-meta>Severidad · Confianza</span>
-                    </div>
-                </div>
-
-                <div class="seg-toolbar" data-seg-toolbar hidden>
-                    <div class="seg-toolbar__row">
-                        <button type="button" class="seg-toggle" aria-pressed="false" data-btn-seg-toggle>
-                            <f:render partial="Icon" arguments="{name: 'ai-layers', size: 16}" />
-                            <span>Mostrar capa de segmentación</span>
-                        </button>
-                        <button type="button" class="seg-toggle" data-btn-seg-rerun hidden>
-                            <span>Reanalizar zona</span>
-                        </button>
-                    </div>
-
-                    <div class="seg-prompt-panel" data-seg-prompt-panel hidden>
-                        <label class="mono seg-prompt-panel__label" for="cauce-seg-prompt">Concepto visual para SAM 3.1 (frase corta)</label>
-                        <div class="seg-prompt-panel__controls">
-                            <input
-                                type="text"
-                                id="cauce-seg-prompt"
-                                class="mono"
-                                value="pothole"
-                                maxlength="80"
-                                placeholder="Ej. pothole, pile of garbage, puddle"
-                                data-seg-prompt-input
-                            />
-                            <div class="seg-prompt-chips" data-seg-prompt-chips aria-label="Conceptos visuales sugeridos"></div>
-                        </div>
-                    </div>
-
-                    <span class="mono seg-toolbar__hint" data-seg-hint>Vista referencial · No calcula medidas físicas</span>
-                </div>
-
-                <div class="field" style="margin-top:18px;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-                        <label for="cauce-citizen-note">Comentario breve (opcional)</label>
-                        <button type="button" class="voice-btn" aria-pressed="false" data-btn-voice>
-                            <f:render partial="Icon" arguments="{name: 'voice-mic', size: 16}" />
-                            <span data-voice-label>Grabar nota de voz</span>
-                        </button>
-                    </div>
-                    <input type="text" id="cauce-citizen-note" placeholder="Ej. Hueco profundo con agua acumulada frente al parque" maxlength="240" />
-                    <span class="field__hint" data-voice-status>Ayuda a precisar la sugerencia automática antes de confirmar.</span>
-                </div>
-
-                <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-                    <button type="button" class="cta cta--solid" data-btn-analyze disabled>
-                        <f:render partial="Icon" arguments="{name: 'ai-sparkle', size: 18}" />
-                        <span>Analizar fotografía</span>
-                    </button>
-                    <button type="button" class="cta cta--outline" data-btn-demo-image>
-                        <f:render partial="Icon" arguments="{name: 'upload', size: 17}" />
-                        <span>Usar imagen de prueba</span>
-                    </button>
-                </div>
-
-                <div class="ai-box" data-ai-panel hidden aria-live="polite">
-                    <div class="ai-box__head">
-                        <strong style="font-size:14.5px;">Sugerencia editable</strong>
-                        <span class="mode-tag" data-ai-mode-badge>Simulación de prueba</span>
-                    </div>
-                    <p data-ai-summary style="margin:0;font-size:14.5px;color:var(--ink-secondary);"></p>
-                    <div class="notice notice--warn" data-privacy-warning hidden>
-                        Aviso de privacidad: revisa si en la fotografía aparecen rostros o placas visibles antes de enviarla.
-                    </div>
-                </div>
+        <div class="studio-wizard" data-cauce-report-studio data-default-scope="participacion">
+            <!-- Selectores progresivos sin numeración -->
+            <div class="studio-tabs" role="tablist" aria-label="Secciones del reporte ciudadano">
+                <button type="button" class="studio-tab" role="tab" aria-selected="true" data-studio-tab="evidence">
+                    <f:render partial="Icon" arguments="{name: 'camera', size: 17}" />
+                    <span>Evidencia fotográfica</span>
+                </button>
+                <button type="button" class="studio-tab" role="tab" aria-selected="false" data-studio-tab="details" disabled>
+                    <f:render partial="Icon" arguments="{name: 'file-text', size: 17}" />
+                    <span>Datos del reporte</span>
+                </button>
+                <button type="button" class="studio-tab" role="tab" aria-selected="false" data-studio-tab="location" disabled>
+                    <f:render partial="Icon" arguments="{name: 'map-pin', size: 17}" />
+                    <span>Ubicación y envío</span>
+                </button>
             </div>
 
-            <!-- Columna 2: Confirmación ciudadana + mapa selector -->
-            <form class="studio-panel" data-report-form novalidate>
-                <div class="studio-panel__head">
-                    <h2>2. Confirma los datos y ubica el punto</h2>
-                    <span class="mono" style="font-size:12px;color:var(--ink-muted);">Tambopata</span>
-                </div>
+            <form class="studio-panel studio-panel--wizard" data-report-form novalidate>
+                <!-- Sección A: Evidencia fotográfica + lectura asistida -->
+                <div class="studio-pane" data-studio-pane="evidence">
+                    <div class="studio-panel__head">
+                        <h2>Evidencia fotográfica</h2>
+                    </div>
 
-                <div class="field">
-                    <label>Categoría confirmada</label>
-                    <div class="cat-picker" role="radiogroup" aria-label="Seleccionar categoría de incidencia" data-cat-picker>
-                        <button type="button" class="cat-chip" role="radio" aria-checked="true" data-cat-val="bache">
-                            <f:render partial="Icon" arguments="{name: 'cat-bache', size: 20}" />
-                            <span>Bache</span>
-                        </button>
-                        <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="residuos">
-                            <f:render partial="Icon" arguments="{name: 'cat-residuos', size: 20}" />
-                            <span>Residuos</span>
-                        </button>
-                        <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="inundacion">
-                            <f:render partial="Icon" arguments="{name: 'cat-inundacion', size: 20}" />
-                            <span>Inundación</span>
-                        </button>
-                        <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="alumbrado">
-                            <f:render partial="Icon" arguments="{name: 'cat-alumbrado', size: 20}" />
-                            <span>Alumbrado</span>
-                        </button>
-                        <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="senalizacion">
-                            <f:render partial="Icon" arguments="{name: 'cat-senalizacion', size: 20}" />
-                            <span>Señalización</span>
-                        </button>
-                        <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="espacio_publico">
-                            <f:render partial="Icon" arguments="{name: 'cat-espacio', size: 20}" />
-                            <span>Espacio público</span>
-                        </button>
-                        <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="otro">
-                            <f:render partial="Icon" arguments="{name: 'cat-otro', size: 20}" />
-                            <span>Otro</span>
+                    <div class="field">
+                        <label>¿Qué tipo de problema vas a reportar?</label>
+                        <div class="cat-picker" role="radiogroup" aria-label="Seleccionar categoría de incidencia" data-cat-picker>
+                            <button type="button" class="cat-chip" role="radio" aria-checked="true" data-cat-val="bache">
+                                <f:render partial="Icon" arguments="{name: 'cat-bache', size: 20}" />
+                                <span>Bache</span>
+                            </button>
+                            <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="residuos">
+                                <f:render partial="Icon" arguments="{name: 'cat-residuos', size: 20}" />
+                                <span>Residuos</span>
+                            </button>
+                            <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="inundacion">
+                                <f:render partial="Icon" arguments="{name: 'cat-inundacion', size: 20}" />
+                                <span>Inundación</span>
+                            </button>
+                            <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="alumbrado">
+                                <f:render partial="Icon" arguments="{name: 'cat-alumbrado', size: 20}" />
+                                <span>Alumbrado</span>
+                            </button>
+                            <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="senalizacion">
+                                <f:render partial="Icon" arguments="{name: 'cat-senalizacion', size: 20}" />
+                                <span>Señalización</span>
+                            </button>
+                            <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="espacio_publico">
+                                <f:render partial="Icon" arguments="{name: 'cat-espacio', size: 20}" />
+                                <span>Espacio público</span>
+                            </button>
+                            <button type="button" class="cat-chip" role="radio" aria-checked="false" data-cat-val="otro">
+                                <f:render partial="Icon" arguments="{name: 'cat-otro', size: 20}" />
+                                <span>Otro</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="dropzone" data-dropzone>
+                        <input type="file" id="cauce-photo-input" accept="image/jpeg,image/png,image/webp" aria-label="Seleccionar fotografía de la incidencia" />
+                        <f:render partial="Icon" arguments="{name: 'camera', size: 30, class: 'dropzone__icon'}" />
+                        <strong style="display:block;font-size:16px;margin-bottom:6px;">Arrastra una fotografía o pulsa para elegirla</strong>
+                        <span class="field__hint">Procura evitar rostros reconocibles, placas vehiculares o datos personales.</span>
+                    </div>
+
+                    <div class="preview-frame" data-preview-wrap hidden>
+                        <img data-preview-img alt="Vista previa de la fotografía seleccionada para el reporte" />
+                        <div class="preview-actions" data-preview-actions>
+                            <button type="button" class="preview-action-btn" data-btn-change-photo>
+                                <f:render partial="Icon" arguments="{name: 'camera', size: 15}" />
+                                <span>Cambiar foto</span>
+                            </button>
+                            <button type="button" class="preview-action-btn preview-action-btn--ghost" data-btn-remove-photo aria-label="Quitar fotografía seleccionada">
+                                <f:render partial="Icon" arguments="{name: 'nav-close', size: 15}" />
+                                <span>Quitar</span>
+                            </button>
+                        </div>
+                        <div class="preview-scan-beam" data-scan-beam hidden aria-hidden="true"></div>
+                        <f:render partial="KoriMascot" />
+                        <svg class="preview-seg-svg" viewBox="0 0 640 420" preserveAspectRatio="none" data-seg-svg hidden aria-hidden="true"></svg>
+                        <div class="preview-hud" data-overlay-hud hidden>
+                            <span class="preview-hud__tag" data-overlay-category>Propuesta de categoría</span>
+                            <span class="preview-hud__tag" data-overlay-meta>Severidad · Confianza</span>
+                        </div>
+                    </div>
+
+                    <div class="seg-toolbar" data-seg-toolbar hidden>
+                        <div class="seg-toolbar__row">
+                            <button type="button" class="seg-toggle" aria-pressed="false" data-btn-seg-toggle>
+                                <f:render partial="Icon" arguments="{name: 'ai-layers', size: 16}" />
+                                <span>Mostrar capa de segmentación</span>
+                            </button>
+                            <button type="button" class="seg-toggle" data-btn-seg-rerun hidden>
+                                <span>Reanalizar zona</span>
+                            </button>
+                        </div>
+
+                        <div class="seg-prompt-panel" data-seg-prompt-panel hidden>
+                            <label class="mono seg-prompt-panel__label" for="cauce-seg-prompt">Concepto visual para SAM 3.1 (frase corta)</label>
+                            <div class="seg-prompt-panel__controls">
+                                <input
+                                    type="text"
+                                    id="cauce-seg-prompt"
+                                    class="mono"
+                                    value="pothole"
+                                    maxlength="80"
+                                    placeholder="Ej. pothole, pile of garbage, puddle"
+                                    data-seg-prompt-input
+                                />
+                                <div class="seg-prompt-chips" data-seg-prompt-chips aria-label="Conceptos visuales sugeridos"></div>
+                            </div>
+                        </div>
+
+                        <span class="mono seg-toolbar__hint" data-seg-hint>Vista referencial · No calcula medidas físicas</span>
+                    </div>
+
+                    <div class="field" style="margin-top:18px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <label for="cauce-citizen-note">Comentario breve (opcional)</label>
+                            <button type="button" class="voice-btn" aria-pressed="false" data-btn-voice>
+                                <f:render partial="Icon" arguments="{name: 'voice-mic', size: 16}" />
+                                <span data-voice-label>Grabar nota de voz</span>
+                            </button>
+                        </div>
+                        <input type="text" id="cauce-citizen-note" placeholder="Ej. Hueco profundo con agua acumulada frente al parque" maxlength="240" />
+                        <span class="field__hint" data-voice-status>Ayuda a precisar la sugerencia automática antes de confirmar.</span>
+                    </div>
+
+                    <div class="ai-box" data-ai-panel hidden aria-live="polite">
+                        <div class="ai-box__head">
+                            <strong style="font-size:14.5px;">Sugerencia editable</strong>
+                            <span class="mode-tag" data-ai-mode-badge>Simulación de prueba</span>
+                        </div>
+                        <p data-ai-summary style="margin:0;font-size:14.5px;color:var(--ink-secondary);"></p>
+                        <div class="notice notice--warn" data-privacy-warning hidden>
+                            Aviso de privacidad: revisa si en la fotografía aparecen rostros o placas visibles antes de enviarla.
+                        </div>
+                    </div>
+
+                    <div class="studio-pane__nav">
+                        <div class="studio-pane__nav-actions">
+                            <button type="button" class="cta cta--solid" data-btn-analyze disabled>
+                                <f:render partial="Icon" arguments="{name: 'ai-sparkle', size: 18}" />
+                                <span>Analizar fotografía</span>
+                            </button>
+                            <button type="button" class="studio-help-btn" data-btn-analyze-help aria-label="¿Qué hace Analizar fotografía?" title="¿Qué hace Analizar fotografía?">
+                                ?
+                            </button>
+                        </div>
+                        <button type="button" class="cta cta--outline" data-studio-next="details" disabled>
+                            <span>Continuar a datos del reporte</span>
+                            <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16}" />
                         </button>
                     </div>
                 </div>
 
-                <div class="field-row">
+                <!-- Sección B: Datos del reporte -->
+                <div class="studio-pane" data-studio-pane="details" hidden>
+                    <div class="studio-panel__head">
+                        <h2>Datos del reporte</h2>
+                        <span class="mono" style="font-size:12px;color:var(--ink-muted);">Revisa o corrige libremente</span>
+                    </div>
+
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="cauce-scope">Tipo de espacio</label>
+                            <select id="cauce-scope" name="scope" required>
+                                <option value="participacion">Ciudad y vía pública</option>
+                                <option value="ambiente">Medio ambiente</option>
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="cauce-category">Categoría confirmada</label>
+                            <select id="cauce-category" name="category" required>
+                                <option value="bache">Bache en vía</option>
+                                <option value="residuos">Residuos sólidos</option>
+                                <option value="inundacion">Inundación o aniego</option>
+                                <option value="alumbrado">Alumbrado público</option>
+                                <option value="senalizacion">Señalización vial</option>
+                                <option value="espacio_publico">Espacio público deteriorado</option>
+                                <option value="otro">Otro</option>
+                            </select>
+                        </div>
+                    </div>
+
                     <div class="field">
-                        <label for="cauce-scope">Tipo de espacio</label>
-                        <select id="cauce-scope" name="scope" required>
-                            <option value="participacion">Ciudad y vía pública</option>
-                            <option value="ambiente">Medio ambiente</option>
+                        <label for="cauce-department">Área sugerida de atención</label>
+                        <select id="cauce-department" name="department" required>
+                            <option value="obras">Obras e infraestructura</option>
+                            <option value="limpieza">Limpieza pública</option>
+                            <option value="medio_ambiente">Medio ambiente</option>
+                            <option value="servicios_publicos">Servicios públicos</option>
+                            <option value="revision_manual">Revisión manual</option>
                         </select>
                     </div>
 
                     <div class="field">
-                        <label for="cauce-category">Categoría (lista)</label>
-                        <select id="cauce-category" name="category" required>
-                            <option value="bache">Bache en vía</option>
-                            <option value="residuos">Residuos sólidos</option>
-                            <option value="inundacion">Inundación o aniego</option>
-                            <option value="alumbrado">Alumbrado público</option>
-                            <option value="senalizacion">Señalización vial</option>
-                            <option value="espacio_publico">Espacio público deteriorado</option>
-                            <option value="otro">Otro</option>
-                        </select>
+                        <label for="cauce-title">Título del reporte</label>
+                        <input type="text" id="cauce-title" name="title" required maxlength="160" placeholder="Ej. Hundimiento en calzada de Av. León Velarde" />
                     </div>
-                </div>
 
-                <div class="field">
-                    <label for="cauce-department">Área sugerida de atención</label>
-                    <select id="cauce-department" name="department" required>
-                        <option value="obras">Obras e infraestructura</option>
-                        <option value="limpieza">Limpieza pública</option>
-                        <option value="medio_ambiente">Medio ambiente</option>
-                        <option value="servicios_publicos">Servicios públicos</option>
-                        <option value="revision_manual">Revisión manual</option>
-                    </select>
-                </div>
+                    <div class="field">
+                        <label for="cauce-description">Descripción confirmada</label>
+                        <textarea id="cauce-description" name="description" required maxlength="1200" placeholder="Describe brevemente lo ocurrido y una referencia cercana."></textarea>
+                    </div>
 
-                <div class="field">
-                    <label for="cauce-title">Título del reporte</label>
-                    <input type="text" id="cauce-title" name="title" required maxlength="160" placeholder="Ej. Hundimiento en calzada de Av. León Velarde" />
-                </div>
-
-                <div class="field">
-                    <label for="cauce-description">Descripción confirmada</label>
-                    <textarea id="cauce-description" name="description" required maxlength="1200" placeholder="Describe brevemente lo ocurrido y una referencia cercana."></textarea>
-                </div>
-
-                <div class="field">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-                        <label for="cauce-lat">Ubicación en el mapa (arrastra el marcador o haz clic)</label>
-                        <button type="button" class="cta cta--outline" style="min-height:36px;padding:0 14px;font-size:13px;" data-btn-geolocate>
-                            <f:render partial="Icon" arguments="{name: 'crosshair', size: 16}" />
-                            <span>Usar mi ubicación</span>
+                    <div class="studio-pane__nav">
+                        <button type="button" class="cta cta--outline" data-studio-prev="evidence">Volver a evidencia</button>
+                        <button type="button" class="cta cta--solid" data-studio-next="location">
+                            <span>Continuar a ubicación y envío</span>
+                            <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16}" />
                         </button>
                     </div>
-                    <div id="cauce-picker-map" class="cauce-map" role="application" aria-label="Mapa interactivo para ubicar el reporte en Puerto Maldonado"></div>
-                    <div class="field-row" style="margin-top:8px;">
-                        <div>
-                            <label for="cauce-lat" class="sr-only">Latitud</label>
-                            <input type="number" id="cauce-lat" name="latitude" step="0.0001" min="-13.5" max="-9.8" value="-12.5933" required />
-                            <span class="field__hint mono">Latitud (-13.5 a -9.8)</span>
-                        </div>
-                        <div>
-                            <label for="cauce-lng" class="sr-only">Longitud</label>
-                            <input type="number" id="cauce-lng" name="longitude" step="0.0001" min="-72.5" max="-68.5" value="-69.1891" required />
-                            <span class="field__hint mono">Longitud (-72.5 a -68.5)</span>
-                        </div>
-                    </div>
                 </div>
 
-                <label class="consent-box">
-                    <input type="checkbox" id="cauce-consent" name="locationConsent" required />
-                    <span>Confirmo que esta información es de prueba o autorizada para Cauce y acepto registrar la ubicación señalada en el mapa.</span>
-                </label>
+                <!-- Sección C: Ubicación en mapa y confirmación final -->
+                <div class="studio-pane" data-studio-pane="location" hidden>
+                    <div class="studio-panel__head">
+                        <h2>Ubicación y envío</h2>
+                        <span class="mono" style="font-size:12px;color:var(--ink-muted);">Tambopata · Madre de Dios</span>
+                    </div>
 
-                <button type="submit" class="cta cta--solid" style="width:100%;" data-btn-submit>
-                    Confirmar y enviar reporte a revisión
-                </button>
+                    <div class="field">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <label for="cauce-place-search">¿Dónde ocurre? Busca un lugar o tócalo en el mapa</label>
+                            <button type="button" class="cta cta--outline" style="min-height:36px;padding:0 14px;font-size:13px;" data-btn-geolocate>
+                                <f:render partial="Icon" arguments="{name: 'crosshair', size: 16}" />
+                                <span>Usar mi ubicación</span>
+                            </button>
+                        </div>
+
+                        <div class="place-search-row">
+                            <input
+                                type="search"
+                                id="cauce-place-search"
+                                placeholder="Ej. Av. León Velarde, Mercado Modelo, Plaza de Armas, El Triunfo…"
+                                autocomplete="off"
+                                data-place-search
+                            />
+                            <button type="button" class="cta cta--outline place-search-btn" data-btn-place-search>
+                                <f:render partial="Icon" arguments="{name: 'search', size: 15}" />
+                                <span>Buscar</span>
+                            </button>
+                        </div>
+
+                        <ul class="place-results" data-place-results hidden aria-live="polite"></ul>
+
+                        <div class="place-quick-chips" aria-label="Lugares frecuentes en Puerto Maldonado">
+                            <button type="button" class="seg-chip" data-quick-place="Plaza de Armas, Puerto Maldonado" data-quick-lat="-12.5933" data-quick-lng="-69.1891">Plaza de Armas</button>
+                            <button type="button" class="seg-chip" data-quick-place="Av. León Velarde, Puerto Maldonado" data-quick-lat="-12.5958" data-quick-lng="-69.1872">Av. León Velarde</button>
+                            <button type="button" class="seg-chip" data-quick-place="Mercado Modelo, Puerto Maldonado" data-quick-lat="-12.5964" data-quick-lng="-69.1889">Mercado Modelo</button>
+                            <button type="button" class="seg-chip" data-quick-place="Malecón Grau, Puerto Maldonado" data-quick-lat="-12.5924" data-quick-lng="-69.1772">Malecón Grau</button>
+                            <button type="button" class="seg-chip" data-quick-place="El Triunfo, Las Piedras" data-quick-lat="-12.5735" data-quick-lng="-69.1818">El Triunfo</button>
+                            <button type="button" class="seg-chip" data-quick-place="La Joya, Tambopata" data-quick-lat="-12.6152" data-quick-lng="-69.2115">La Joya</button>
+                        </div>
+
+                        <div id="cauce-picker-map" class="cauce-map cauce-map--tall" role="application" aria-label="Mapa interactivo para ubicar el reporte en Puerto Maldonado"></div>
+
+                        <p class="place-selected-note" data-location-summary>
+                            Ubicación marcada: Plaza de Armas, Puerto Maldonado · Arrastra el pin o haz clic en el mapa para afinar.
+                        </p>
+
+                        <details class="coords-disclosure">
+                            <summary class="mono">Ver o ajustar coordenadas exactas (opcional)</summary>
+                            <div class="field-row" style="margin-top:10px;">
+                                <div>
+                                    <label for="cauce-lat" class="sr-only">Latitud</label>
+                                    <input type="number" id="cauce-lat" name="latitude" step="0.0001" min="-13.5" max="-9.8" value="-12.5933" required />
+                                    <span class="field__hint mono">Latitud (-13.5 a -9.8)</span>
+                                </div>
+                                <div>
+                                    <label for="cauce-lng" class="sr-only">Longitud</label>
+                                    <input type="number" id="cauce-lng" name="longitude" step="0.0001" min="-72.5" max="-68.5" value="-69.1891" required />
+                                    <span class="field__hint mono">Longitud (-72.5 a -68.5)</span>
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+
+                    <label class="consent-box">
+                        <input type="checkbox" id="cauce-consent" name="locationConsent" required />
+                        <span>Confirmo que esta información es de prueba o autorizada para Cauce y acepto registrar la ubicación señalada en el mapa.</span>
+                    </label>
+
+                    <div class="studio-pane__nav">
+                        <button type="button" class="cta cta--outline" data-studio-prev="details">Volver a datos</button>
+                        <button type="submit" class="cta cta--solid" data-btn-submit>
+                            Confirmar y enviar reporte a revisión
+                        </button>
+                    </div>
+                </div>
 
                 <div data-form-feedback aria-live="polite"></div>
             </form>

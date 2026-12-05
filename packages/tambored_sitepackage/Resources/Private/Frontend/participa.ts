@@ -82,38 +82,6 @@ function clampCoord(lat: number, lng: number): { lat: number; lng: number } {
   return { lat: Number(safeLat.toFixed(5)), lng: Number(safeLng.toFixed(5)) };
 }
 
-function createDemoImageDataUrl(): string {
-  const canvas = document.createElement('canvas');
-  canvas.width = 640;
-  canvas.height = 420;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
-
-  ctx.fillStyle = '#dde5df';
-  ctx.fillRect(0, 0, 640, 165);
-  ctx.fillStyle = '#1b4d37';
-  ctx.fillRect(0, 128, 640, 44);
-  ctx.fillStyle = '#575c60';
-  ctx.fillRect(0, 170, 640, 250);
-
-  ctx.fillStyle = '#382a22';
-  ctx.beginPath();
-  ctx.ellipse(320, 295, 118, 44, 0.08, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#6c584a';
-  ctx.beginPath();
-  ctx.ellipse(315, 290, 96, 31, 0.06, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = 'rgba(10, 21, 18, 0.88)';
-  ctx.fillRect(16, 16, 330, 42);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '600 14px system-ui, sans-serif';
-  ctx.fillText('IMAGEN DE PRUEBA · CAUCE TAMBOPATA', 28, 42);
-
-  return canvas.toDataURL('image/jpeg', 0.88);
-}
-
 function renderFeedback(container: HTMLElement, message: string, kind: 'warn' | 'info' | 'success'): void {
   container.innerHTML = '';
   const div = document.createElement('div');
@@ -131,6 +99,8 @@ export function initReportStudio(): void {
   const dropzone = studio.querySelector<HTMLElement>('[data-dropzone]');
   const previewWrap = studio.querySelector<HTMLElement>('[data-preview-wrap]');
   const previewImg = studio.querySelector<HTMLImageElement>('[data-preview-img]');
+  const btnChangePhoto = studio.querySelector<HTMLButtonElement>('[data-btn-change-photo]');
+  const btnRemovePhoto = studio.querySelector<HTMLButtonElement>('[data-btn-remove-photo]');
   const overlayHud = studio.querySelector<HTMLElement>('[data-overlay-hud]');
   const overlayCategory = studio.querySelector<HTMLElement>('[data-overlay-category]');
   const overlayMeta = studio.querySelector<HTMLElement>('[data-overlay-meta]');
@@ -151,14 +121,14 @@ export function initReportStudio(): void {
   const catButtons = studio.querySelectorAll<HTMLButtonElement>('[data-cat-val]');
   const noteInput = studio.querySelector<HTMLInputElement>('#cauce-citizen-note');
   const btnAnalyze = studio.querySelector<HTMLButtonElement>('[data-btn-analyze]');
-  const btnDemoImage = studio.querySelector<HTMLButtonElement>('[data-btn-demo-image]');
+  const btnAnalyzeHelp = studio.querySelector<HTMLButtonElement>('[data-btn-analyze-help]');
   const aiPanel = studio.querySelector<HTMLElement>('[data-ai-panel]');
   const aiModeBadge = studio.querySelector<HTMLElement>('[data-ai-mode-badge]');
   const aiSummary = studio.querySelector<HTMLElement>('[data-ai-summary]');
   const privacyWarning = studio.querySelector<HTMLElement>('[data-privacy-warning]');
 
   const form = studio.querySelector<HTMLFormElement>('[data-report-form]');
-  if (!form || !fileInput || !dropzone || !previewWrap || !previewImg || !overlayHud || !noteInput || !btnAnalyze || !btnDemoImage || !aiPanel || !aiModeBadge || !aiSummary || !privacyWarning) {
+  if (!form || !fileInput || !dropzone || !previewWrap || !previewImg || !overlayHud || !noteInput || !btnAnalyze || !aiPanel || !aiModeBadge || !aiSummary || !privacyWarning) {
     return;
   }
 
@@ -169,12 +139,98 @@ export function initReportStudio(): void {
   const descInput = form.querySelector<HTMLTextAreaElement>('#cauce-description')!;
   const latInput = form.querySelector<HTMLInputElement>('#cauce-lat')!;
   const lngInput = form.querySelector<HTMLInputElement>('#cauce-lng')!;
+  const placeSearchInput = form.querySelector<HTMLInputElement>('[data-place-search]');
+  const btnPlaceSearch = form.querySelector<HTMLButtonElement>('[data-btn-place-search]');
+  const placeResultsList = form.querySelector<HTMLElement>('[data-place-results]');
+  const quickPlaceButtons = form.querySelectorAll<HTMLButtonElement>('[data-quick-place]');
+  const locationSummary = form.querySelector<HTMLElement>('[data-location-summary]');
   const consentInput = form.querySelector<HTMLInputElement>('#cauce-consent')!;
   const btnGeolocate = form.querySelector<HTMLButtonElement>('[data-btn-geolocate]')!;
   const btnSubmit = form.querySelector<HTMLButtonElement>('[data-btn-submit]')!;
   const feedbackEl = form.querySelector<HTMLElement>('[data-form-feedback]')!;
 
+  type StudioStep = 'evidence' | 'details' | 'location';
+  const wizardTabs = studio.querySelectorAll<HTMLButtonElement>('[data-studio-tab]');
+  const wizardPanes = studio.querySelectorAll<HTMLElement>('[data-studio-pane]');
+  const tabDetails = studio.querySelector<HTMLButtonElement>('[data-studio-tab="details"]');
+  const tabLocation = studio.querySelector<HTMLButtonElement>('[data-studio-tab="location"]');
+  const btnNextDetails = studio.querySelector<HTMLButtonElement>('[data-studio-next="details"]');
+  const btnSkipAnalysis = studio.querySelector<HTMLButtonElement>('[data-studio-skip-analysis]');
+  const btnNextLocation = studio.querySelector<HTMLButtonElement>('[data-studio-next="location"]');
+  const btnPrevEvidence = studio.querySelector<HTMLButtonElement>('[data-studio-prev="evidence"]');
+  const btnPrevDetails = studio.querySelector<HTMLButtonElement>('[data-studio-prev="details"]');
+  const evidenceGateHint = studio.querySelector<HTMLElement>('[data-evidence-gate-hint]');
+
   let currentImageBase64 = '';
+  let photoAnalyzed = false;
+  let manualBypass = false;
+  let pickerMap: any = null;
+  let pickerMarker: any = null;
+
+  const syncWizardLocks = () => {
+    const hasPhoto = currentImageBase64.length > 0;
+    const hasDetails = titleInput.value.trim().length > 0 && descInput.value.trim().length > 0;
+
+    if (tabDetails) tabDetails.disabled = !hasPhoto;
+    if (tabLocation) tabLocation.disabled = !(hasPhoto && hasDetails);
+
+    if (btnNextDetails) {
+      btnNextDetails.hidden = false;
+      btnNextDetails.disabled = !hasPhoto;
+      btnNextDetails.classList.toggle('cta--solid', photoAnalyzed);
+      btnNextDetails.classList.toggle('cta--outline', !photoAnalyzed);
+    }
+
+    // Jerarquía visual: «Analizar fotografía» destaca primero; tras analizar destaca «Continuar a datos del reporte»
+    btnAnalyze.classList.toggle('cta--solid', !photoAnalyzed);
+    btnAnalyze.classList.toggle('cta--outline', photoAnalyzed);
+  };
+
+  const setWizardStep = (step: StudioStep) => {
+    syncWizardLocks();
+    if (step === 'details' && !currentImageBase64) return;
+    if (step === 'location' && (!currentImageBase64 || !titleInput.value.trim() || !descInput.value.trim())) {
+      renderFeedback(feedbackEl, 'Completa el título y la descripción del reporte antes de pasar a la ubicación.', 'warn');
+      if (!titleInput.value.trim()) titleInput.focus();
+      else descInput.focus();
+      return;
+    }
+
+    feedbackEl.innerHTML = '';
+    wizardTabs.forEach((tab) => {
+      tab.setAttribute('aria-selected', String(tab.getAttribute('data-studio-tab') === step));
+    });
+    wizardPanes.forEach((pane) => {
+      const active = pane.getAttribute('data-studio-pane') === step;
+      pane.hidden = !active;
+      if (active) animateFeedbackReveal(pane);
+    });
+
+    if (step === 'location' && pickerMap) {
+      window.setTimeout(() => {
+        pickerMap.invalidateSize();
+      }, 60);
+    }
+  };
+
+  wizardTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const target = tab.getAttribute('data-studio-tab') as StudioStep | null;
+      if (target && !tab.disabled) setWizardStep(target);
+    });
+  });
+  btnNextDetails?.addEventListener('click', () => setWizardStep('details'));
+  btnSkipAnalysis?.addEventListener('click', () => {
+    manualBypass = true;
+    syncWizardLocks();
+    setWizardStep('details');
+  });
+  btnNextLocation?.addEventListener('click', () => setWizardStep('location'));
+  btnPrevEvidence?.addEventListener('click', () => setWizardStep('evidence'));
+  btnPrevDetails?.addEventListener('click', () => setWizardStep('details'));
+  titleInput.addEventListener('input', syncWizardLocks);
+  descInput.addEventListener('input', syncWizardLocks);
+  syncWizardLocks();
 
   const syncCategoryChips = (value: string) => {
     catButtons.forEach((btn) => {
@@ -320,20 +376,73 @@ export function initReportStudio(): void {
     });
   }
 
+  const clearSelectedImage = () => {
+    currentImageBase64 = '';
+    photoAnalyzed = false;
+    manualBypass = false;
+    fileInput.value = '';
+    previewImg.removeAttribute('src');
+    previewWrap.hidden = true;
+    dropzone.hidden = false;
+    overlayHud.hidden = true;
+    aiPanel.hidden = true;
+    if (segSvg) {
+      segSvg.innerHTML = '';
+      segSvg.setAttribute('hidden', '');
+    }
+    if (segToolbar) segToolbar.hidden = true;
+    if (segPromptPanel) segPromptPanel.hidden = true;
+    if (btnSegRerun) btnSegRerun.hidden = true;
+    if (scanBeam) scanBeam.hidden = true;
+    kori?.setState('hidden');
+    if (btnSegToggle) btnSegToggle.setAttribute('aria-pressed', 'false');
+    btnAnalyze.disabled = true;
+    syncWizardLocks();
+  };
+
   const setImageDataUrl = (dataUrl: string) => {
     const parts = dataUrl.split(',');
     currentImageBase64 = parts.length > 1 ? parts[1] : dataUrl;
+    photoAnalyzed = false;
+    manualBypass = false;
     previewImg.src = dataUrl;
+    dropzone.hidden = true;
     previewWrap.hidden = false;
     overlayHud.hidden = true;
-    if (segSvg) segSvg.setAttribute('hidden', '');
+    if (segSvg) {
+      segSvg.innerHTML = '';
+      segSvg.setAttribute('hidden', '');
+    }
     if (segToolbar) segToolbar.hidden = true;
+    if (segPromptPanel) segPromptPanel.hidden = true;
+    if (btnSegRerun) btnSegRerun.hidden = true;
     if (scanBeam) scanBeam.hidden = true;
     kori?.setState('hidden');
     if (btnSegToggle) btnSegToggle.setAttribute('aria-pressed', 'false');
     btnAnalyze.disabled = false;
+    syncWizardLocks();
     animateFeedbackReveal(previewWrap);
   };
+
+  btnChangePhoto?.addEventListener('click', () => {
+    fileInput.value = '';
+    fileInput.click();
+  });
+
+  btnRemovePhoto?.addEventListener('click', () => {
+    clearSelectedImage();
+  });
+
+  previewWrap.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    previewWrap.classList.add('is-dragover');
+  });
+  previewWrap.addEventListener('dragleave', () => previewWrap.classList.remove('is-dragover'));
+  previewWrap.addEventListener('drop', (e) => {
+    e.preventDefault();
+    previewWrap.classList.remove('is-dragover');
+    handleFile(e.dataTransfer?.files?.[0]);
+  });
 
   const handleFile = (file?: File | null) => {
     if (!file) return;
@@ -363,16 +472,6 @@ export function initReportStudio(): void {
     e.preventDefault();
     dropzone.classList.remove('is-dragover');
     handleFile(e.dataTransfer?.files?.[0]);
-  });
-
-  btnDemoImage.addEventListener('click', () => {
-    const dataUrl = createDemoImageDataUrl();
-    if (dataUrl) {
-      setImageDataUrl(dataUrl);
-      if (!noteInput.value) {
-        noteInput.value = 'Hundimiento en la calzada cerca de la esquina principal';
-      }
-    }
   });
 
   scopeSelect.addEventListener('change', () => {
@@ -476,6 +575,25 @@ export function initReportStudio(): void {
     }
   };
 
+  btnAnalyzeHelp?.addEventListener('click', () => {
+    showCauceAlert({
+      variant: 'info',
+      showKori: true,
+      eyebrow: 'Asistencia inteligente · Kori',
+      title: '¿Qué hace Kori al analizar tu fotografía?',
+      message:
+        'Kori revisa tu foto para ahorrarte tiempo al completar el reporte. Ningún dato se envía ni se publica automáticamente: siempre puedes corregir cada campo antes de confirmar.',
+      detailsTitle: 'En qué te ayuda',
+      details: [
+        { label: 'Categoría y área', value: 'Propone el tipo de incidencia y el área responsable' },
+        { label: 'Borrador editable', value: 'Sugiere un título y resumen inicial para tu reporte' },
+        { label: 'Aviso de privacidad', value: 'Te alerta si detecta rostros o placas visibles' },
+        { label: 'Zona visual (SAM 3.1)', value: 'Resalta el área afectada solo como referencia' },
+      ],
+      confirmLabel: 'Entendido',
+    });
+  });
+
   btnAnalyze.addEventListener('click', async () => {
     if (!currentImageBase64) return;
     btnAnalyze.disabled = true;
@@ -517,6 +635,8 @@ export function initReportStudio(): void {
         aiSummary.textContent = 'La sugerencia automática no está disponible ahora. Puedes elegir la categoría y completar el reporte manualmente.';
         kori?.setState('fallback');
         window.setTimeout(() => kori?.setState('hidden'), 1100);
+        manualBypass = true;
+        syncWizardLocks();
         animateFeedbackReveal(aiPanel);
         return;
       }
@@ -591,6 +711,8 @@ export function initReportStudio(): void {
       if (p.suggested_department) deptSelect.value = p.suggested_department;
       if (p.suggested_title) titleInput.value = p.suggested_title;
       if (p.suggested_description) descInput.value = p.suggested_description;
+      photoAnalyzed = true;
+      syncWizardLocks();
       animateFeedbackReveal(aiPanel);
     } catch {
       window.clearTimeout(scanStartTimer);
@@ -607,16 +729,128 @@ export function initReportStudio(): void {
     }
   });
 
-  let pickerMap: any = null;
-  let pickerMarker: any = null;
-
-  const updatePickerPosition = (lat: number, lng: number, pan = false) => {
+  const updatePickerPosition = (lat: number, lng: number, pan = false, label?: string) => {
     const safe = clampCoord(lat, lng);
     latInput.value = String(safe.lat);
     lngInput.value = String(safe.lng);
     if (pickerMarker) pickerMarker.setLatLng([safe.lat, safe.lng]);
-    if (pickerMap && pan) pickerMap.setView([safe.lat, safe.lng], 15);
+    if (pickerMap && pan) pickerMap.setView([safe.lat, safe.lng], 16);
+    if (locationSummary) {
+      locationSummary.textContent = label
+        ? `Ubicación marcada: ${label} · Arrastra el pin o haz clic en el mapa para afinar.`
+        : 'Punto ajustado manualmente en el mapa · Arrastra el pin si necesitas mayor precisión.';
+    }
   };
+
+  quickPlaceButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const label = btn.getAttribute('data-quick-place') || btn.textContent || 'Puerto Maldonado';
+      const lat = Number(btn.getAttribute('data-quick-lat'));
+      const lng = Number(btn.getAttribute('data-quick-lng'));
+      if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+        updatePickerPosition(lat, lng, true, label);
+        if (placeSearchInput) placeSearchInput.value = label;
+        if (placeResultsList) placeResultsList.hidden = true;
+      }
+    });
+  });
+
+  const runPlaceSearch = async () => {
+    if (!placeSearchInput || !placeResultsList) return;
+    const raw = placeSearchInput.value.trim();
+    if (raw.length < 2) {
+      placeResultsList.hidden = true;
+      return;
+    }
+
+    placeResultsList.hidden = false;
+    placeResultsList.innerHTML = '';
+    const loadingLi = document.createElement('li');
+    loadingLi.className = 'place-results__status';
+    loadingLi.textContent = `Buscando «${raw}» en Tambopata y Madre de Dios…`;
+    placeResultsList.appendChild(loadingLi);
+
+    const localMatches: Array<{ label: string; lat: number; lng: number }> = [];
+    const norm = raw.toLowerCase();
+    quickPlaceButtons.forEach((btn) => {
+      const label = btn.getAttribute('data-quick-place') || '';
+      if (label.toLowerCase().includes(norm)) {
+        localMatches.push({
+          label,
+          lat: Number(btn.getAttribute('data-quick-lat')),
+          lng: Number(btn.getAttribute('data-quick-lng')),
+        });
+      }
+    });
+
+    let remoteMatches: Array<{ label: string; lat: number; lng: number }> = [];
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=pe&bounded=1&viewbox=-72.5,-9.8,-68.5,-13.5&q=${encodeURIComponent(`${raw}, Madre de Dios, Peru`)}`;
+      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (res.ok) {
+        const items = await res.json();
+        if (Array.isArray(items)) {
+          remoteMatches = items
+            .map((it: any) => ({
+              label: String(it.display_name || '').split(',').slice(0, 3).join(', '),
+              lat: Number(it.lat),
+              lng: Number(it.lon),
+            }))
+            .filter(
+              (m) =>
+                !Number.isNaN(m.lat) &&
+                !Number.isNaN(m.lng) &&
+                m.lat >= MADRE_DE_DIOS_BOUNDS.minLat &&
+                m.lat <= MADRE_DE_DIOS_BOUNDS.maxLat &&
+                m.lng >= MADRE_DE_DIOS_BOUNDS.minLng &&
+                m.lng <= MADRE_DE_DIOS_BOUNDS.maxLng
+            );
+        }
+      }
+    } catch {
+      // Fallback silencioso a referencias locales si no hay red hacia Nominatim
+    }
+
+    const merged = [...localMatches, ...remoteMatches].slice(0, 5);
+    placeResultsList.innerHTML = '';
+
+    if (merged.length === 0) {
+      const emptyLi = document.createElement('li');
+      emptyLi.className = 'place-results__status';
+      emptyLi.textContent = 'No encontramos ese lugar en Madre de Dios. Prueba con una avenida principal, un sector cercano o toca directamente el mapa.';
+      placeResultsList.appendChild(emptyLi);
+      return;
+    }
+
+    merged.forEach((place) => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'place-results__btn';
+      btn.textContent = place.label;
+      btn.addEventListener('click', () => {
+        updatePickerPosition(place.lat, place.lng, true, place.label);
+        placeSearchInput.value = place.label;
+        placeResultsList.hidden = true;
+      });
+      li.appendChild(btn);
+      placeResultsList.appendChild(li);
+    });
+  };
+
+  if (btnPlaceSearch) {
+    btnPlaceSearch.addEventListener('click', () => {
+      void runPlaceSearch();
+    });
+  }
+  if (placeSearchInput) {
+    placeSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        void runPlaceSearch();
+      }
+    });
+  }
 
   if (typeof window.L !== 'undefined' && document.getElementById('cauce-picker-map')) {
     pickerMap = window.L.map('cauce-picker-map', { scrollWheelZoom: false }).setView(
@@ -662,7 +896,7 @@ export function initReportStudio(): void {
           updatePickerPosition(PUERTO_MALDONADO.lat, PUERTO_MALDONADO.lng, true);
           return;
         }
-        updatePickerPosition(latitude, longitude, true);
+        updatePickerPosition(latitude, longitude, true, 'Tu ubicación actual en Madre de Dios');
       },
       () => {
         btnGeolocate.disabled = false;
@@ -714,22 +948,12 @@ export function initReportStudio(): void {
       const duplicates = Array.isArray(data.possibleDuplicates) ? data.possibleDuplicates : [];
 
       form.reset();
-      currentImageBase64 = '';
-      fileInput.value = '';
       noteInput.value = '';
-      previewImg.removeAttribute('src');
-      previewWrap.hidden = true;
-      overlayHud.hidden = true;
-      aiPanel.hidden = true;
-      if (segSvg) segSvg.setAttribute('hidden', '');
-      if (segToolbar) segToolbar.hidden = true;
-      if (scanBeam) scanBeam.hidden = true;
-      kori?.setState('hidden');
-      if (btnSegToggle) btnSegToggle.setAttribute('aria-pressed', 'false');
-      btnAnalyze.disabled = true;
+      clearSelectedImage();
       syncCategoryChips('bache');
-      updatePickerPosition(PUERTO_MALDONADO.lat, PUERTO_MALDONADO.lng, true);
+      updatePickerPosition(PUERTO_MALDONADO.lat, PUERTO_MALDONADO.lng, true, 'Plaza de Armas, Puerto Maldonado');
       feedbackEl.innerHTML = '';
+      setWizardStep('evidence');
 
       showCauceAlert({
         variant: 'success',

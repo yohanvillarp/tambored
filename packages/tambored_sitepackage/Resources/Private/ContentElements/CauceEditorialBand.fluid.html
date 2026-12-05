@@ -45,6 +45,14 @@
                         <f:if condition="{item.data.body}">
                             <p class="editorial-card__body">{item.data.body}</p>
                         </f:if>
+                        <f:if condition="{item.data.link}">
+                            <div class="editorial-card__foot">
+                                <f:link.typolink parameter="{item.data.link}" class="editorial-card__link">
+                                    <span>{item.data.link_label -> f:or(alternative: 'Explorar')}</span>
+                                    <f:render partial="Icon" arguments="{name: 'arrow-right', size: 14}" />
+                                </f:link.typolink>
+                            </div>
+                        </f:if>
                     </li>
                 </f:for>
             </ol>
