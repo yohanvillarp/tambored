@@ -313,7 +313,7 @@ function initDocReadingRoom(): void {
   };
 
   const loadDocuments = () => {
-    setSidebarState('loading', 'Cargando documentos…', 'Consultando archivos publicados en TYPO3.');
+    setSidebarState('loading', 'Cargando documentos…', 'Consultando el repositorio documental de Cauce.');
 
     fetch('/cauce/api/documents', { headers: { Accept: 'application/json' } })
       .then((r) => {
@@ -324,7 +324,7 @@ function initDocReadingRoom(): void {
         const docs = Array.isArray(data?.documents) ? data.documents : [];
         activeDocs = docs.map((d: any) => ({
           title: String(d.title || ''),
-          meta: d.simulated ? 'Extracción simulada · PDF en TYPO3' : 'Extracción verificada · PDF en TYPO3',
+          meta: d.simulated ? 'Extracción de referencia · PDF original' : 'Extracción verificada · PDF original',
           date: String(d.identifier || 'Documento'),
           summary: String(d.summary || ''),
           fileUrl: d.fileUrl ? String(d.fileUrl) : undefined,
@@ -346,7 +346,7 @@ function initDocReadingRoom(): void {
           if (metaEl) metaEl.textContent = 'Repositorio documental';
           if (dateEl) dateEl.textContent = '';
           if (titleEl) titleEl.textContent = 'No hay documentos publicados';
-          if (summaryEl) summaryEl.textContent = 'Cuando se publiquen documentos en TYPO3 aparecerán aquí junto con su enlace al archivo original.';
+          if (summaryEl) summaryEl.textContent = 'Cuando se publiquen documentos aparecerán aquí junto con su enlace al archivo original.';
           if (findingsWrap) findingsWrap.hidden = true;
           if (quoteBox) quoteBox.hidden = true;
           if (downloadEl) downloadEl.hidden = true;
@@ -363,22 +363,16 @@ function initDocReadingRoom(): void {
             btn.setAttribute('aria-selected', String(idx === 0));
             btn.setAttribute('data-doc-index', String(idx));
 
-            const num = document.createElement('span');
-            num.className = 'mono';
-            num.style.color = 'var(--laterite)';
-            num.textContent = `0${idx + 1}`;
-
             const wrap = document.createElement('span');
             const strong = document.createElement('strong');
             strong.className = 'doc-item__title';
             strong.textContent = doc.title;
             const meta = document.createElement('span');
-            meta.className = 'mono doc-item__meta';
+            meta.className = 'doc-item__meta';
             meta.textContent = doc.meta;
             wrap.appendChild(strong);
             wrap.appendChild(meta);
 
-            btn.appendChild(num);
             btn.appendChild(wrap);
             btn.addEventListener('click', () => renderDoc(idx));
             sidebar.appendChild(btn);

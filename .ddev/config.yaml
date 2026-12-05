@@ -1,4 +1,5 @@
 name: tambored
+webimage_extra_packages: [ffmpeg, poppler-utils]
 type: typo3
 docroot: public
 php_version: "8.4"

@@ -9,12 +9,22 @@ use Cauce\Reports\Domain\CommuniqueFacts;
 use Cauce\Reports\Domain\CommuniqueText;
 use Cauce\Reports\Domain\Geo;
 use Cauce\Reports\Domain\IndicatorSummary;
+use Cauce\Reports\Domain\PdfCitations;
 use Cauce\Reports\Domain\ReportEvidence;
 use Cauce\Reports\Domain\ReportStatus;
 use PHPUnit\Framework\TestCase;
 
 final class DomainTest extends TestCase
 {
+    public function testPdfCitationMustMatchItsPhysicalPage(): void
+    {
+        $citation = ['page' => 2, 'quote' => "Hay 8 tramos\npriorizados"];
+        $pages = ['Portada', 'Hay 8 tramos priorizados en el plan.'];
+        PdfCitations::verify(['citations' => [$citation]], $pages);
+        $this->expectExceptionMessage('unverified_pdf_citation');
+        PdfCitations::verify(['citations' => [['page' => 1] + $citation]], $pages);
+    }
+
     public function testOnlyVerifiedAndConfidentIrrelevanceBlocksEvidence(): void
     {
         $unrelated = ['is_valid_urban_incident' => false, 'confidence' => 0.90];

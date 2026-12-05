@@ -66,7 +66,7 @@ final class SchemaValidator
         if (isset($schema['enum']) && !in_array($value, $schema['enum'], true)) {
             throw new SchemaException($path . ' está fuera del enumerado');
         }
-        if ($type === 'number' && (!is_finite((float)$value)
+        if (in_array($type, ['number', 'integer'], true) && (!is_finite((float)$value)
             || (isset($schema['minimum']) && $value < $schema['minimum'])
             || (isset($schema['maximum']) && $value > $schema['maximum']))) {
             throw new SchemaException($path . ' está fuera del rango');
@@ -81,6 +81,7 @@ final class SchemaValidator
             'string' => is_string($value),
             'boolean' => is_bool($value),
             'number' => is_int($value) || is_float($value),
+            'integer' => is_int($value) || (is_float($value) && is_finite($value) && floor($value) === $value),
             'null' => $value === null,
             default => false,
         };

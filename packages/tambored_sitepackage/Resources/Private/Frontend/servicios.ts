@@ -13,12 +13,29 @@ interface ServiceGuidance {
   blocks: AllowedBlock[];
 }
 
+interface ProcedureGuideProposal {
+  identifier?: string;
+  summary: string;
+  disclaimer?: string;
+  blocks: AllowedBlock[];
+}
+
+interface ProcedureGuideResponse {
+  mode?: string;
+  accountVerified?: boolean;
+  fallback?: boolean;
+  cached?: boolean;
+  reason?: string;
+  proposal?: ProcedureGuideProposal | null;
+}
+
 function resolvePortalHref(portalKey: string): string {
   const { protocol, hostname, port } = window.location;
   const suffix = port ? `:${port}` : '';
   const root = hostname.includes('nikelyh.com') ? 'cauce.nikelyh.com' : 'cauce.ddev.site';
   const host = portalKey === 'cauce' ? root : `${portalKey}.${root}`;
-  return `${protocol}//${host}${suffix}/#estudio-reporte`;
+  const hash = portalKey === 'participa' ? '/#estudio-reporte' : '/';
+  return `${protocol}//${host}${suffix}${hash}`;
 }
 
 function inferServiceGroup(guide: ServiceGuidance): 'comercio' | 'ciudad' | 'certificados' {
@@ -30,9 +47,9 @@ function inferServiceGroup(guide: ServiceGuidance): 'comercio' | 'ciudad' | 'cer
 }
 
 function groupMetaLabel(group: 'comercio' | 'ciudad' | 'certificados'): string {
-  if (group === 'comercio') return 'Comercio local · Catálogo TYPO3';
-  if (group === 'certificados') return 'Certificados · Catálogo TYPO3';
-  return 'Ciudad y limpieza · Catálogo TYPO3';
+  if (group === 'comercio') return 'Comercio local · Guía orientativa';
+  if (group === 'certificados') return 'Certificados · Guía orientativa';
+  return 'Ciudad y limpieza · Guía orientativa';
 }
 
 function renderStateNotice(
@@ -68,97 +85,60 @@ function renderStateNotice(
   container.appendChild(box);
 }
 
-function renderBoundedUi(
+function renderProposalBlocks(
   stage: HTMLElement,
   query: string,
-  guides: ServiceGuidance[],
-  loadState: 'loading' | 'ready' | 'error'
+  proposal: ProcedureGuideProposal,
+  mode?: string
 ): void {
   stage.hidden = false;
   stage.innerHTML = '';
 
-  if (loadState === 'loading') {
-    renderStateNotice(stage, 'loading', 'Cargando guías de trámites…', 'Consultando el catálogo administrado en TYPO3.');
-    return;
-  }
-
-  if (loadState === 'error') {
-    renderStateNotice(
-      stage,
-      'error',
-      'No se pudo consultar el catálogo de trámites',
-      'Verifica la conexión e inténtalo de nuevo en unos momentos.'
-    );
-    return;
-  }
-
-  if (guides.length === 0) {
-    renderStateNotice(
-      stage,
-      'empty',
-      'Sin guías publicadas en el catálogo',
-      'Aún no hay trámites publicados para orientar esta consulta.'
-    );
-    return;
-  }
-
-  const normalized = query.toLowerCase();
-  const matched = guides.find(
-    (g) =>
-      g.keywords.some((kw) => normalized.includes(kw.toLowerCase())) ||
-      g.heading.toLowerCase().includes(normalized)
-  );
-
-  if (!matched) {
-    renderStateNotice(
-      stage,
-      'empty',
-      `Sin coincidencias para «${query}»`,
-      'No encontramos una guía publicada con esos términos. Explora el catálogo inferior o prueba con palabras como licencia, residuos, bache o constancia.'
-    );
-    animateStageSwap(stage);
-    return;
-  }
-
   const head = document.createElement('div');
   head.className = 'srv-gen__head';
 
-  const kicker = document.createElement('span');
-  kicker.className = 'mono';
-  kicker.textContent = `Consulta: «${query}»`;
+  const meta = document.createElement('span');
+  meta.className = 'srv-gen__meta';
+  meta.textContent =
+    mode === 'live'
+      ? `Orientación asistida · Consulta: «${query}»`
+      : `Orientación referencial · Consulta: «${query}»`;
 
   const heading = document.createElement('h3');
-  heading.textContent = matched.heading;
+  heading.textContent = proposal.summary;
 
-  const note = document.createElement('p');
-  note.className = 'srv-gen__disclaimer';
-  note.textContent = matched.disclaimer;
-
-  head.appendChild(kicker);
+  head.appendChild(meta);
   head.appendChild(heading);
-  head.appendChild(note);
+
+  if (proposal.disclaimer) {
+    const note = document.createElement('p');
+    note.className = 'srv-gen__disclaimer';
+    note.textContent = proposal.disclaimer;
+    head.appendChild(note);
+  }
+
   stage.appendChild(head);
 
   const grid = document.createElement('div');
   grid.className = 'srv-gen__blocks';
 
   // Renderizador estricto por lista blanca de componentes permitidos
-  matched.blocks.forEach((block) => {
-    const card = document.createElement('div');
-    card.className = 'srv-gen__block';
+  (proposal.blocks || []).forEach((block) => {
+    const item = document.createElement('div');
+    item.className = 'srv-gen__block';
 
     const title = document.createElement('strong');
     title.textContent = block.title;
-    card.appendChild(title);
+    item.appendChild(title);
 
     if (block.type === 'checklist' || block.type === 'steps') {
       const list = document.createElement(block.type === 'steps' ? 'ol' : 'ul');
-      block.items.forEach((text) => {
+      (block.items || []).forEach((text) => {
         const li = document.createElement('li');
         li.textContent = text;
         list.appendChild(li);
       });
-      card.appendChild(list);
+      item.appendChild(list);
     } else if (block.type === 'portal_redirect') {
       const p = document.createElement('p');
       p.textContent = block.body;
@@ -166,15 +146,103 @@ function renderBoundedUi(
       a.className = 'cta cta--solid';
       a.href = resolvePortalHref(block.portal);
       a.textContent = block.label;
-      card.appendChild(p);
-      card.appendChild(a);
+      item.appendChild(p);
+      item.appendChild(a);
     }
 
-    grid.appendChild(card);
+    grid.appendChild(item);
   });
 
   stage.appendChild(grid);
   animateStageSwap(stage);
+}
+
+let activeGuideRequestId = 0;
+
+async function requestGuidedOrientation(
+  stage: HTMLElement,
+  query: string,
+  controls: HTMLButtonElement[]
+): Promise<void> {
+  const cleaned = query.trim();
+  if (!cleaned) return;
+
+  const requestId = ++activeGuideRequestId;
+  stage.hidden = false;
+  renderStateNotice(
+    stage,
+    'loading',
+    'Preparando orientación para tu consulta…',
+    `Buscando pasos y requisitos vigentes para «${cleaned}».`
+  );
+  controls.forEach((btn) => {
+    btn.disabled = true;
+  });
+
+  try {
+    const response = await fetch('/cauce/api/procedures/guide', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ query: cleaned }),
+    });
+
+    if (requestId !== activeGuideRequestId) return;
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const data: ProcedureGuideResponse = await response.json();
+    if (requestId !== activeGuideRequestId) return;
+
+    if (data.fallback && data.reason === 'no_matching_procedure') {
+      renderStateNotice(
+        stage,
+        'empty',
+        `Sin coincidencias para «${cleaned}»`,
+        'No encontramos una guía publicada con esos términos. Explora el catálogo inferior o prueba con palabras como licencia, residuos, bache o constancia.'
+      );
+      animateStageSwap(stage);
+      return;
+    }
+
+    if (data.fallback || !data.proposal || !Array.isArray(data.proposal.blocks)) {
+      renderStateNotice(
+        stage,
+        'error',
+        'No se pudo generar la orientación en este momento',
+        'Puedes intentarlo nuevamente o revisar las guías completas en el catálogo inferior.',
+        () => {
+          void requestGuidedOrientation(stage, cleaned, controls);
+        }
+      );
+      animateStageSwap(stage);
+      return;
+    }
+
+    renderProposalBlocks(stage, cleaned, data.proposal, data.mode);
+  } catch {
+    if (requestId !== activeGuideRequestId) return;
+    renderStateNotice(
+      stage,
+      'error',
+      'No se pudo consultar la orientación guiada',
+      'Verifica tu conexión e inténtalo de nuevo, o revisa el catálogo de trámites debajo.',
+      () => {
+        void requestGuidedOrientation(stage, cleaned, controls);
+      }
+    );
+    animateStageSwap(stage);
+  } finally {
+    if (requestId === activeGuideRequestId) {
+      controls.forEach((btn) => {
+        btn.disabled = false;
+      });
+    }
+  }
 }
 
 function renderCatalog(
@@ -207,29 +275,22 @@ function renderCatalog(
     const summary = document.createElement('summary');
     summary.className = 'srv-entry__summary';
 
-    const badge = document.createElement('span');
-    badge.className = 'mono';
-    badge.style.color = 'var(--portal-accent)';
-    badge.style.fontWeight = '600';
-    badge.textContent = `0${idx + 1}`;
-
     const info = document.createElement('span');
     const titleEl = document.createElement('strong');
     titleEl.className = 'srv-entry__title';
     titleEl.textContent = guide.heading;
 
     const metaEl = document.createElement('span');
-    metaEl.className = 'mono srv-entry__meta';
+    metaEl.className = 'srv-entry__meta';
     metaEl.textContent = groupMetaLabel(group);
 
     info.appendChild(titleEl);
     info.appendChild(metaEl);
 
     const toggleEl = document.createElement('span');
-    toggleEl.className = 'mono srv-entry__toggle';
+    toggleEl.className = 'srv-entry__toggle';
     toggleEl.textContent = 'Ver guía';
 
-    summary.appendChild(badge);
     summary.appendChild(info);
     summary.appendChild(toggleEl);
     details.appendChild(summary);
@@ -289,7 +350,7 @@ export function initServiciosPortal(): void {
   const loadProcedures = () => {
     loadState = 'loading';
     if (catalog) {
-      renderStateNotice(catalog, 'loading', 'Cargando catálogo de trámites…', 'Consultando las guías publicadas en TYPO3.');
+      renderStateNotice(catalog, 'loading', 'Cargando catálogo de trámites…', 'Consultando las guías publicadas en este portal.');
     }
 
     fetch('/cauce/api/procedures', { headers: { Accept: 'application/json' } })
@@ -318,11 +379,15 @@ export function initServiciosPortal(): void {
   };
 
   if (stage) {
-    presets.forEach((btn) => {
+    const presetButtons = Array.from(presets);
+    const submitButton = searchForm?.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const interactiveControls = submitButton ? [...presetButtons, submitButton] : presetButtons;
+
+    presetButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         const q = btn.getAttribute('data-intent-preset') || '';
         if (searchInput) searchInput.value = q;
-        renderBoundedUi(stage, q, serviceGuides, loadState);
+        void requestGuidedOrientation(stage, q, interactiveControls);
       });
     });
 
@@ -330,7 +395,7 @@ export function initServiciosPortal(): void {
       searchForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const q = searchInput.value.trim();
-        if (q) renderBoundedUi(stage, q, serviceGuides, loadState);
+        if (q) void requestGuidedOrientation(stage, q, interactiveControls);
       });
     }
   }

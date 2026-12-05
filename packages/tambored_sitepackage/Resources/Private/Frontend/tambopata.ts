@@ -230,7 +230,7 @@ function initPublishedCommuniques(): void {
   };
 
   const load = () => {
-    renderStateBox(container, 'loading', 'Cargando comunicados…', 'Consultando comunicados revisados y publicados en TYPO3.');
+    renderStateBox(container, 'loading', 'Cargando comunicados…', 'Consultando comunicados revisados y publicados.');
 
     fetch('/cauce/api/communiques', { headers: { Accept: 'application/json' } })
       .then((response) => {
@@ -273,7 +273,51 @@ function initPublishedCommuniques(): void {
   load();
 }
 
+function initPublicationCategoryFilters(): void {
+  const section = document.querySelector<HTMLElement>('[data-tambo-pub-section]');
+  if (!section) return;
+
+  const filterBar = section.querySelector<HTMLElement>('[data-tambo-pub-filters]');
+  const cards = Array.from(section.querySelectorAll<HTMLElement>('[data-pub-category]'));
+  if (!filterBar || cards.length === 0) return;
+
+  const categories = Array.from(
+    new Set(
+      cards
+        .map((c) => (c.getAttribute('data-pub-category') || '').trim())
+        .filter((val) => val.length > 0)
+    )
+  );
+  if (categories.length < 2) return;
+
+  filterBar.hidden = false;
+  filterBar.innerHTML = '';
+
+  const options = [{ label: 'Todas', value: 'all' }, ...categories.map((cat) => ({ label: cat, value: cat }))];
+  const buttons: HTMLButtonElement[] = [];
+
+  options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'eco-tab';
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', String(idx === 0));
+    btn.textContent = opt.label;
+    btn.addEventListener('click', () => {
+      buttons.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+      cards.forEach((card) => {
+        const match = opt.value === 'all' || (card.getAttribute('data-pub-category') || '').trim() === opt.value;
+        card.hidden = !match;
+        if (match) animateFeedbackReveal(card);
+      });
+    });
+    buttons.push(btn);
+    filterBar.appendChild(btn);
+  });
+}
+
 export function initTambopataPortal(): void {
   initPublishedCommuniques();
+  initPublicationCategoryFilters();
   initRecentPublicReports();
 }

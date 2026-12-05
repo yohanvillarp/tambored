@@ -6,9 +6,13 @@ namespace Cauce\Ai\Runtime;
 
 use Cauce\Ai\Client\ChatCompletion;
 use Cauce\Ai\Client\HttpPoster;
+use Cauce\Ai\Client\LiveChatClient;
 use Cauce\Ai\Client\MetaHttpClient;
+use Cauce\Ai\Client\PostcardGeneration;
 use Cauce\Ai\Client\SamSegmentation;
 use Cauce\Ai\Client\SimulatedModelClient;
+use Cauce\Ai\Client\ToolSelection;
+use Cauce\Ai\Client\VoiceTranscription;
 use Cauce\Ai\Log\OperationLog;
 use Cauce\Ai\Schema\SchemaCatalog;
 use Cauce\Ai\Schema\SchemaException;
@@ -24,12 +28,13 @@ final class OperationService
         private readonly ToolRegistry $tools,
         private readonly OperationLog $log,
         private readonly HttpPoster $http,
+        private readonly GeneratedImages $generatedImages = new GeneratedImages(),
     ) {}
 
     /**
      * @param array<string, mixed> $userData
      */
-    public function run(string $operation, array $userData, string $subjectTable = '', int $subjectUid = 0): OperationResult
+    public function run(string $operation, array $userData, string $subjectTable = '', int $subjectUid = 0, bool $cacheOnly = false): OperationResult
     {
         $modeName = $this->mode->name();
         try {
@@ -37,24 +42,26 @@ final class OperationService
         } catch (SchemaException $exception) {
             return $this->storeFallback($modeName, $operation, '', $userData, $exception->getMessage(), $subjectTable, $subjectUid);
         }
-        if ($operation === 'image.segment' && !isset($userData['imageSha256']) && is_string($userData['imageBase64'] ?? null)) {
-            $userData['imageSha256'] = hash('sha256', $userData['imageBase64']);
-        }
         // Earlier caches used a different segmentation parser and photo relevance prompt.
         $cacheOperation = match ($operation) {
             'image.segment' => $operation . '|v2|' . $modeName,
             'image.classify' => $operation . '|v3|' . $modeName,
+            'audio.transcribe', 'document.extract', 'tools.call', 'image.generate' => $operation . '|live-v1|' . $modeName,
             default => $operation,
         };
         $hash = hash('sha256', $cacheOperation . '|' . json_encode($this->hashable($userData), JSON_THROW_ON_ERROR));
-        if ($operation === 'image.segment' && $this->mode->isLive() && !$this->mode->hasKey()) {
+        if ($this->mode->isLive() && !$this->mode->hasKey()) {
+            if ($cacheOnly) {
+                return OperationResult::fallback($modeName, 0, 'missing_key');
+            }
             return $this->storeFallback('simulated', $operation, $schemaName, $userData, 'missing_key', $subjectTable, $subjectUid, $hash);
         }
         $cached = $this->log->findValidated($operation, $hash);
         if (is_array($cached) && is_string($cached['response_json'] ?? null)) {
             $payload = json_decode($cached['response_json'], true);
             $cachedLive = ($cached['run_mode'] ?? '') === 'live';
-            if (is_array($payload) && ($modeName === 'live') === $cachedLive) {
+            if (is_array($payload) && ($modeName === 'live') === $cachedLive
+                && ($operation !== 'image.generate' || !$cachedLive || $this->generatedImages->read((string)($payload['asset'] ?? '')) !== null)) {
                 return OperationResult::proposal(
                     $modeName,
                     (int)$cached['uid'],
@@ -63,6 +70,9 @@ final class OperationService
                     $cachedLive,
                 );
             }
+        }
+        if ($cacheOnly) {
+            return OperationResult::fallback($modeName, 0, 'not_cached');
         }
         if ($this->log->countToday() >= $this->mode->dailyLimit()) {
             return $this->storeFallback($modeName, $operation, $schemaName, $userData, 'daily_limit', $subjectTable, $subjectUid, $hash);
@@ -80,6 +90,9 @@ final class OperationService
                     'tool' => $toolName,
                     'result' => $this->tools->execute($toolName, $arguments),
                 ];
+                if ($toolName === 'select_procedure' && $payload['result'] === []) {
+                    throw new \RuntimeException('no_matching_procedure');
+                }
             } else {
                 $payload = $raw;
             }
@@ -111,23 +124,27 @@ final class OperationService
      */
     private function dispatch(string $operation, array $userData): array
     {
-        $chat = in_array($operation, ['image.classify', 'document.extract', 'communique.draft'], true);
-        $segmentation = $operation === 'image.segment';
-        if (!$this->mode->isLive() || (!$chat && !$segmentation)) {
+        if (!$this->mode->isLive()) {
             return ['payload' => $this->simulated->complete($operation, $userData), 'live' => false];
         }
-        if (!$this->mode->hasKey()) {
-            throw new \RuntimeException('missing_key');
-        }
-        if ($segmentation) {
-            $client = new SamSegmentation(new MetaHttpClient($this->http, $this->mode->key()));
-            $payload = $client->segment(
+        $key = $this->mode->key();
+        $client = new MetaHttpClient($this->http, $key);
+        $payload = match ($operation) {
+            'image.segment' => (new SamSegmentation($client))->segment(
                 is_string($userData['prompt'] ?? null) ? $userData['prompt'] : 'incidencia',
                 is_string($userData['imageBase64'] ?? null) ? $userData['imageBase64'] : '',
-            );
-        } else {
-            $payload = (new ChatCompletion($this->http, $this->schemas, $this->mode->key()))->complete($operation, $userData);
-        }
+            ),
+            'audio.transcribe' => (new VoiceTranscription($client))->transcribe(base64_decode($userData['wavBase64'] ?? '', true) ?: ''),
+            'image.generate' => [
+                'alt' => $userData['alt'] ?? 'Postal generada por IA',
+                'simulated' => false,
+                'asset' => $this->generatedImages->store((new PostcardGeneration($client))->generate($userData['prompt'])),
+            ],
+            'tools.call' => (new ToolSelection(new LiveChatClient($this->http, $key)))->select(
+                $userData['query'] ?? 'Consulta las categorías de reportes.', $userData['procedures'] ?? null,
+            ),
+            default => (new ChatCompletion($this->http, $this->schemas, $key))->complete($operation, $userData),
+        };
         return ['payload' => $payload, 'live' => true];
     }
 
@@ -137,7 +154,13 @@ final class OperationService
      */
     private function hashable(array $userData): array
     {
-        unset($userData['imageBase64'], $userData['audioBase64']);
+        foreach (['imageBase64' => 'imageSha256', 'wavBase64' => 'audioSha256', 'pdfBase64' => 'pdfSha256'] as $raw => $digest) {
+            if (!isset($userData[$digest]) && is_string($userData[$raw] ?? null)) {
+                $userData[$digest] = hash('sha256', $userData[$raw]);
+            }
+            unset($userData[$raw]);
+        }
+        unset($userData['audioBase64']);
         return $userData;
     }
 

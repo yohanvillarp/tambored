@@ -85,7 +85,59 @@ export function initScrollChoreography(): void {
     }
   }
 
+  // 1. Revelado fotográfico por máscara suave (sin rebote)
+  document.querySelectorAll<HTMLElement>('[data-motion-media]').forEach((media) => {
+    inView(
+      media,
+      () => {
+        const img = media.querySelector('img');
+        animate(
+          media,
+          { opacity: [0.25, 1], clipPath: ['inset(6% 0% 0% 0%)', 'inset(0% 0% 0% 0%)'] },
+          { duration: 0.72, ease: EASE_EDITORIAL }
+        );
+        if (img) {
+          animate(img, { scale: [1.045, 1] }, { duration: 0.9, ease: EASE_EDITORIAL });
+        }
+      },
+      { margin: '-50px' }
+    );
+  });
+
+  // 2. Declaraciones tipográficas editoriales (pausadas y sobrias)
+  document.querySelectorAll<HTMLElement>('[data-motion-statement]').forEach((block) => {
+    inView(
+      block,
+      () => {
+        animate(block, { opacity: [0, 1], y: [14, 0] }, { duration: 0.65, ease: EASE_EDITORIAL });
+      },
+      { margin: '-50px' }
+    );
+  });
+
+  // 3. Filas de índice arquitectónico y recorridos (desplazamiento lateral sutil)
+  document.querySelectorAll<HTMLElement>('[data-motion-ledger]').forEach((ledger) => {
+    inView(
+      ledger,
+      () => {
+        const rows = ledger.querySelectorAll('[data-motion-row]');
+        if (rows.length > 0) {
+          animate(
+            Array.from(rows),
+            { opacity: [0, 1], x: [-12, 0] },
+            { delay: stagger(0.06), duration: 0.5, ease: EASE_EDITORIAL }
+          );
+        }
+      },
+      { margin: '-50px' }
+    );
+  });
+
+  // 4. Secciones estándar con ítems (directorio de portales, territorios, tarjetas)
   document.querySelectorAll('[data-motion-reveal]').forEach((section) => {
+    if (section.querySelector('[data-motion-statement], [data-motion-ledger], [data-motion-media]')) {
+      return;
+    }
     inView(
       section,
       () => {

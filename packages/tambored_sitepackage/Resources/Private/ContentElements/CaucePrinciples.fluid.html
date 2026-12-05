@@ -5,35 +5,29 @@
 
 <section{f:if(condition: data.tx_tambored_anchor, then: ' id="{data.tx_tambored_anchor}"')} class="section-band{surfaceClass}" data-motion-reveal>
     <div class="wrap">
-        <div class="section-intro">
-            <div>
-                <f:if condition="{data.tx_tambored_kicker}">
-                    <span class="kicker{f:if(condition: '{data.tx_tambored_surface} == \'night\' || !{data.tx_tambored_surface}', then: ' kicker--light')}">{data.tx_tambored_kicker}</span>
-                </f:if>
+        <div class="ed-principles-split">
+            <div class="ed-principles-split__intro" data-motion-statement>
                 <f:if condition="{data.header}">
                     <h2>{data.header}</h2>
                 </f:if>
+                <f:if condition="{data.bodytext}">
+                    <p>{data.bodytext}</p>
+                </f:if>
             </div>
-            <f:if condition="{data.bodytext}">
-                <p>{data.bodytext}</p>
+
+            <f:if condition="{items}">
+                <ol class="ed-principles-list" data-motion-ledger>
+                    <f:for each="{items}" as="item">
+                        <li class="ed-principles-list__item" data-motion-row>
+                            <h3>{item.data.title}</h3>
+                            <f:if condition="{item.data.body}">
+                                <p>{item.data.body}</p>
+                            </f:if>
+                        </li>
+                    </f:for>
+                </ol>
             </f:if>
         </div>
-
-        <f:if condition="{items}">
-            <div class="principles-grid">
-                <f:for each="{items}" as="item">
-                    <article class="principle-item" data-motion-item>
-                        <f:if condition="{item.data.icon}">
-                            <f:render partial="Icon" arguments="{name: item.data.icon, size: 26, class: 'principle-item__icon'}" />
-                        </f:if>
-                        <h3>{item.data.title}</h3>
-                        <f:if condition="{item.data.body}">
-                            <p>{item.data.body}</p>
-                        </f:if>
-                    </article>
-                </f:for>
-            </div>
-        </f:if>
     </div>
 </section>
 </html>

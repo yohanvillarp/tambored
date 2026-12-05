@@ -1,10 +1,10 @@
-<!-- Navegación por intención + Interfaz generativa acotada -->
+<!-- Navegación por intención + Orientación guiada -->
 <section class="section-band" data-motion-reveal>
     <div class="wrap" data-cauce-servicios>
         <div class="srv-intent-panel">
             <div class="srv-intent-panel__head">
-                <f:render partial="Icon" arguments="{name: 'ai-sparkle', size: 22, class: 'tambo-accent-icon'}" />
-                <span class="mono">Orientación guiada · Basada en el catálogo administrado</span>
+                <f:render partial="Icon" arguments="{name: 'ai-sparkle', size: 20, class: 'tambo-accent-icon'}" />
+                <span>Orientación guiada · Consulta en lenguaje natural</span>
             </div>
 
             <div class="srv-quick-intents" aria-label="Consultas frecuentes">
@@ -14,14 +14,13 @@
                 <button type="button" class="eco-tab" data-intent-preset="reportar un bache en mi calle">Reportar daño en vía pública</button>
             </div>
 
-            <!-- Escenario de interfaz generativa acotada (lista blanca estricta en TypeScript) -->
+            <!-- Escenario de orientación guiada (lista blanca estricta en TypeScript) -->
             <div class="srv-gen-stage" data-srv-gen-stage aria-live="polite" hidden></div>
         </div>
 
-        <!-- Catálogo estructurado de trámites (fuente única: /cauce/api/procedures) -->
+        <!-- Catálogo estructurado de trámites -->
         <div class="tambo-section-bar" style="margin-top:52px;">
             <div>
-                <span class="kicker">Catálogo de trámites</span>
                 <h2>Guías prácticas por tema</h2>
             </div>
             <div class="ecosystem-filters" role="tablist" aria-label="Filtrar trámites por área" data-srv-cat-filters style="margin-bottom:0;">
@@ -35,7 +34,7 @@
         <div class="srv-catalog" data-srv-catalog aria-live="polite">
             <div class="cauce-state-box cauce-state-box--loading" role="status">
                 <strong>Cargando catálogo de trámites…</strong>
-                <p>Consultando las guías publicadas en TYPO3.</p>
+                <p>Consultando las guías publicadas en este portal.</p>
             </div>
         </div>
     </div>

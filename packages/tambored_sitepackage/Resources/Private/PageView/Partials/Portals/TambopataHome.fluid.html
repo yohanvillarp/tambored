@@ -68,39 +68,36 @@
         <div class="tambo-communiques-stage" data-tambo-communiques aria-live="polite">
             <div class="cauce-state-box cauce-state-box--loading" role="status">
                 <strong>Cargando comunicados…</strong>
-                <p>Consultando comunicados revisados y publicados en TYPO3.</p>
+                <p>Consultando comunicados revisados y publicados.</p>
             </div>
         </div>
     </div>
 </section>
 
 <!-- Publicaciones institucionales administradas en TYPO3 (tambopataPublications) -->
-<section id="publicaciones-tambopata" class="section-band section-band--compact-top" data-motion-reveal>
+<section id="publicaciones-tambopata" class="section-band section-band--compact-top" data-motion-reveal data-tambo-pub-section>
     <div class="wrap">
-        <div class="section-intro">
+        <div class="tambo-section-bar">
             <div>
-                <span class="kicker">Publicaciones locales</span>
-                <h2>Notas y avances editoriales de Tambopata.</h2>
+                <h2>Publicaciones y avances editoriales de Tambopata.</h2>
             </div>
-            <p>
-                Publicaciones administradas directamente en TYPO3 con fecha, categoría, autoría y detalle completo.
-            </p>
+            <div class="ecosystem-filters" role="tablist" aria-label="Filtrar publicaciones por categoría" data-tambo-pub-filters style="margin-bottom:0;" hidden></div>
         </div>
 
         <f:if condition="{tambopataPublications}">
             <f:then>
-                <div class="tambo-pub-grid">
-                    <f:for each="{tambopataPublications}" as="pub">
-                        <article id="publicacion-{pub.data.uid}" class="tambo-pub-card" data-motion-item>
+                <div class="tambo-editorial-feature" data-tambo-pub-grid>
+                    <f:for each="{tambopataPublications}" as="pub" iteration="pubIter">
+                        <article id="publicacion-{pub.data.uid}" class="tambo-story {f:if(condition: pubIter.isFirst, then: 'tambo-story--lead', else: 'tambo-story--brief')}" data-motion-item data-pub-category="{pub.categories.0.data.title}">
                             <f:if condition="{pub.images.0}">
-                                <figure class="tambo-pub-card__media">
+                                <figure class="tambo-story__media" data-motion-media>
                                     <f:image image="{pub.images.0}" alt="{pub.images.0.alternative}" title="{pub.images.0.title}" loading="lazy" />
                                 </figure>
                             </f:if>
-                            <div class="tambo-pub-card__body">
-                                <div class="tambo-pub-card__meta mono">
+                            <div class="tambo-story__body">
+                                <div class="tambo-story__meta">
                                     <f:if condition="{pub.categories.0.data.title}">
-                                        <span class="tambo-pub-card__cat">{pub.categories.0.data.title}</span>
+                                        <span class="tambo-story__cat">{pub.categories.0.data.title}</span>
                                     </f:if>
                                     <f:if condition="{pub.data.activity_date}">
                                         <time datetime="{pub.data.activity_date -> f:format.date(format: 'c')}">
@@ -110,15 +107,15 @@
                                 </div>
                                 <h3>{pub.data.title}</h3>
                                 <f:if condition="{pub.data.summary}">
-                                    <p class="tambo-pub-card__summary">{pub.data.summary}</p>
+                                    <p class="tambo-story__summary">{pub.data.summary}</p>
                                 </f:if>
                                 <f:if condition="{pub.data.author}">
-                                    <span class="tambo-pub-card__author">Por {pub.data.author}</span>
+                                    <span class="tambo-story__author">{pub.data.author}</span>
                                 </f:if>
                                 <f:if condition="{pub.data.bodytext}">
-                                    <details class="tambo-pub-card__detail">
-                                        <summary class="mono">Leer detalle completo</summary>
-                                        <div class="tambo-pub-card__richtext">
+                                    <details class="tambo-story__detail">
+                                        <summary>Leer publicación completa</summary>
+                                        <div class="tambo-story__richtext">
                                             <f:format.html>{pub.data.bodytext}</f:format.html>
                                         </div>
                                     </details>
@@ -131,7 +128,7 @@
             <f:else>
                 <div class="cauce-state-box cauce-state-box--empty" role="status">
                     <strong>Sin publicaciones editoriales visibles</strong>
-                    <p>Las publicaciones institucionales creadas en el módulo Lista de Tambopata aparecerán automáticamente aquí.</p>
+                    <p>Las publicaciones institucionales de Tambopata aparecerán automáticamente aquí.</p>
                 </div>
             </f:else>
         </f:if>
@@ -219,6 +216,11 @@
                                 </span>
                                 <div>
                                     <h4>{ev.data.title}</h4>
+                                    <f:if condition="{ev.images.0}">
+                                        <figure class="tambo-pub-card__media" style="margin:10px 0;max-height:150px;">
+                                            <f:image image="{ev.images.0}" alt="{ev.images.0.alternative}" title="{ev.images.0.title}" loading="lazy" />
+                                        </figure>
+                                    </f:if>
                                     <f:if condition="{ev.data.summary}">
                                         <p>{ev.data.summary}</p>
                                     </f:if>
@@ -241,7 +243,7 @@
                 <f:else>
                     <div class="cauce-state-box cauce-state-box--empty" role="status">
                         <strong>Sin jornadas programadas en el calendario público</strong>
-                        <p>Las actividades institucionales publicadas desde TYPO3 aparecerán aquí ordenadas por fecha de inicio.</p>
+                        <p>Las actividades institucionales programadas aparecerán aquí ordenadas por fecha de inicio.</p>
                         <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
                             <f:link.page pageUid="210" section="estudio-reporte" class="cta cta--solid">
                                 <span>Reportar una incidencia</span>

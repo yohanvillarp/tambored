@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Cauce\Reports\Middleware;
 
+use Cauce\Ai\Runtime\AiMode;
 use Cauce\Ai\Runtime\OperationService;
+use Cauce\Ai\Runtime\OperationResult;
+use Cauce\Reports\Audio\AudioNormalizer;
 use Cauce\Reports\Domain\ReportEvidence;
 use Cauce\Reports\Image\ImageInspector;
 use Cauce\Reports\Image\ImageRejected;
 use Cauce\Reports\Service\CommuniqueService;
 use Cauce\Reports\Service\ReportWorkflow;
+use Cauce\Reports\Service\PortalAssistance;
 use Cauce\Reports\Service\WorkflowException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -26,6 +30,9 @@ final class ReportApiMiddleware implements MiddlewareInterface
         private readonly CommuniqueService $communiques,
         private readonly OperationService $operations,
         private readonly ImageInspector $images,
+        private readonly AudioNormalizer $audio,
+        private readonly PortalAssistance $assistance,
+        private readonly AiMode $mode,
     ) {}
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -43,6 +50,8 @@ final class ReportApiMiddleware implements MiddlewareInterface
                 'POST /cauce/api/reports/analyze' => $this->analyze($request),
                 'POST /cauce/api/reports' => $this->submit($request),
                 'POST /cauce/api/audio/transcribe' => $this->transcribe($request),
+                'POST /cauce/api/procedures/guide' => $this->guide($request),
+                'POST /cauce/api/attractions/postcard' => $this->postcard($request),
                 'POST /cauce/api/reports/segment' => $this->segment($request),
                 'GET /cauce/api/reports/public' => new JsonResponse(['reports' => $this->workflow->publicReports()]),
                 'GET /cauce/api/communiques' => new JsonResponse(['communiques' => $this->communiques->published()]),
@@ -66,7 +75,7 @@ final class ReportApiMiddleware implements MiddlewareInterface
             }
             return new JsonResponse(['error' => 'not_found'], 404);
         } catch (WorkflowException | ImageRejected $exception) {
-            return new JsonResponse(['error' => $exception->getMessage()], $exception->getMessage() === 'unknown_report' ? 404 : 400);
+            return new JsonResponse(['error' => $exception->getMessage()], in_array($exception->getMessage(), ['unknown_report', 'unknown_attraction'], true) ? 404 : 400);
         }
     }
 
@@ -86,15 +95,34 @@ final class ReportApiMiddleware implements MiddlewareInterface
     private function transcribe(ServerRequestInterface $request): JsonResponse
     {
         $payload = $this->json($request);
-        $binary = base64_decode((string)($payload['audioBase64'] ?? ''), true);
-        if ($binary === false || $binary === '' || strlen($binary) > 2_000_000) {
-            throw new WorkflowException('invalid_audio');
+        try {
+            $wav = $this->audio->wav($payload['audioBase64'] ?? null, $payload['mime'] ?? null);
+        } catch (WorkflowException $exception) {
+            throw $exception;
+        } catch (\RuntimeException) {
+            return $this->aiResponse(OperationResult::fallback($this->mode->name(), 0, 'audio_conversion_unavailable')->toArray());
         }
         $result = $this->operations->run('audio.transcribe', [
-            'audioSha256' => hash('sha256', $binary),
-            'mime' => (string)($payload['mime'] ?? ''),
+            'audioSha256' => hash('sha256', $wav),
+            'wavBase64' => base64_encode($wav),
         ]);
-        return new JsonResponse($result->toArray());
+        return $this->aiResponse($result->toArray());
+    }
+
+    private function guide(ServerRequestInterface $request): JsonResponse
+    {
+        return $this->aiResponse($this->assistance->guide($this->json($request)['query'] ?? null));
+    }
+
+    private function postcard(ServerRequestInterface $request): JsonResponse
+    {
+        $payload = $this->json($request);
+        return $this->aiResponse($this->assistance->postcard($payload['attraction'] ?? null, $payload['style'] ?? null));
+    }
+
+    private function aiResponse(array $payload): JsonResponse
+    {
+        return new JsonResponse($payload, 200, ['Cache-Control' => 'private, no-store']);
     }
 
     private function segment(ServerRequestInterface $request): JsonResponse

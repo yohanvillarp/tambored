@@ -264,13 +264,34 @@ final class ReportWorkflow
     {
         return $this->catalogRows('tx_caucereports_document', static function (array $row): array {
             $extraction = json_decode((string)$row['extraction_json'], true);
+            $summary = $row['summary'];
+            if (isset($extraction['fileSha1'], $extraction['fileUid'])) {
+                try {
+                    $file = GeneralUtility::makeInstance(\TYPO3\CMS\Core\Resource\ResourceFactory::class)
+                        ->getFileObject((int)$row['file_reference']);
+                    $current = (int)$extraction['fileUid'] === $file->getUid() && !$file->isMissing()
+                        && hash_equals((string)$extraction['fileSha1'], $file->getSha1());
+                } catch (\TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException) {
+                    $current = false;
+                }
+                if ($current) {
+                    $summary = $extraction['plain_language_summary'] ?? $summary;
+                } else {
+                    $extraction = [];
+                }
+            }
             return [
                 'identifier' => $row['identifier'],
                 'title' => $row['title'],
-                'summary' => $row['summary'],
+                'summary' => $summary,
                 'simulated' => (int)$row['simulated'] === 1,
                 'fileUrl' => '/cauce/api/documents/' . rawurlencode((string)$row['identifier']) . '/file',
-                'findings' => is_array($extraction['citations'] ?? null) ? $extraction['citations'] : [],
+                'findings' => is_array($extraction['citations'] ?? null)
+                    ? array_values(array_map(
+                        static fn (array $citation): array => $citation + ['claim' => $citation['quote'] ?? ''],
+                        array_filter($extraction['citations'], 'is_array'),
+                    ))
+                    : [],
             ];
         });
     }

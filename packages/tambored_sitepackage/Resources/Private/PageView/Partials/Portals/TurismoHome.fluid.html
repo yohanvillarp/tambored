@@ -1,9 +1,8 @@
-<!-- Explorador editorial de atractivos de Tambopata (fuente única: /cauce/api/attractions) -->
+<!-- Explorador editorial de atractivos de Tambopata -->
 <section class="section-band" data-motion-reveal>
     <div class="wrap" data-cauce-turismo>
         <div class="tambo-section-bar">
             <div>
-                <span class="kicker">Atractivos de Tambopata</span>
                 <h2>Lugares para descubrir con respeto al territorio.</h2>
             </div>
             <div class="ecosystem-filters" role="tablist" aria-label="Filtrar atractivos por experiencia" data-tur-filters style="margin-bottom:0;">
@@ -17,22 +16,21 @@
         <ol class="tur-directory" data-tur-list aria-live="polite">
             <li class="cauce-state-box cauce-state-box--loading" role="status">
                 <strong>Cargando atractivos…</strong>
-                <p>Consultando el catálogo turístico en TYPO3.</p>
+                <p>Consultando el catálogo turístico de Tambopata.</p>
             </li>
         </ol>
     </div>
 </section>
 
-<!-- Armador de itinerarios grounded en catálogo + Mapa Leaflet de Tambopata -->
+<!-- Armador de itinerarios + Mapa Leaflet de Tambopata -->
 <section class="section-band section-band--stone" data-motion-reveal>
     <div class="wrap">
         <div class="section-intro">
             <div>
-                <span class="kicker">Planificador territorial</span>
                 <h2>Arma un recorrido a tu ritmo en Tambopata.</h2>
             </div>
             <p>
-                Elige cuánto tiempo tienes y qué prefieres explorar. El itinerario combina únicamente los atractivos curados de este portal y los ubica en el mapa.
+                Elige cuánto tiempo tienes y qué prefieres explorar. El itinerario combina los atractivos curados de este portal y los ubica en el mapa.
             </p>
         </div>
 
@@ -66,6 +64,57 @@
             </div>
 
             <div id="cauce-turismo-map" class="cauce-map cauce-map--tall" role="application" aria-label="Mapa turístico de atractivos curados en Tambopata"></div>
+        </div>
+    </div>
+</section>
+
+<!-- Generador editorial de postales ilustradas -->
+<section class="section-band" id="postales-tambopata" data-motion-reveal>
+    <div class="wrap">
+        <div class="tur-postcard-studio" data-tur-postcard>
+            <div class="tur-postcard-studio__controls">
+                <h2>Postales ilustradas de Tambopata</h2>
+                <p class="tur-postcard-studio__lead">
+                    Crea una postal conmemorativa inspirada en un atractivo de Tambopata para compartir o guardar como recuerdo del territorio.
+                </p>
+
+                <form class="tur-postcard-form" data-tur-postcard-form>
+                    <div class="field">
+                        <label for="tur-postcard-attraction">Atractivo de Tambopata</label>
+                        <select id="tur-postcard-attraction" data-tur-postcard-attraction required disabled>
+                            <option value="">Cargando atractivos…</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <span class="tur-postcard-label">Estilo visual</span>
+                        <div class="tur-postcard-styles" role="radiogroup" aria-label="Estilo visual de la postal" data-tur-postcard-styles>
+                            <button type="button" class="eco-tab" role="radio" aria-checked="true" data-postcard-style="watercolor">Acuarela</button>
+                            <button type="button" class="eco-tab" role="radio" aria-checked="false" data-postcard-style="illustration">Ilustración editorial</button>
+                            <button type="button" class="eco-tab" role="radio" aria-checked="false" data-postcard-style="retro">Postal retro</button>
+                        </div>
+                    </div>
+
+                    <div class="tur-postcard-actions">
+                        <button type="submit" class="cta cta--solid" data-tur-postcard-submit disabled>
+                            <f:render partial="Icon" arguments="{name: 'ai-sparkle', size: 18}" />
+                            <span>Generar postal</span>
+                        </button>
+                    </div>
+                </form>
+
+                <p class="tur-postcard-note">
+                    Las postales se generan mediante inteligencia artificial a partir de los lugares curados de este portal y se identifican siempre como material ilustrativo.
+                </p>
+            </div>
+
+            <div class="tur-postcard-stage" data-tur-postcard-stage aria-live="polite">
+                <div class="tur-postcard-placeholder">
+                    <f:render partial="Icon" arguments="{name: 'camera', size: 28, class: 'tambo-accent-icon'}" />
+                    <strong>Tu postal aparecerá aquí</strong>
+                    <p>Elige un lugar de Tambopata y un estilo visual para crear una ilustración lista para descargar.</p>
+                </div>
+            </div>
         </div>
     </div>
 </section>

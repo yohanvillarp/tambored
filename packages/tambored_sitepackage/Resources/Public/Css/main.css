@@ -62,7 +62,7 @@
   /* Contenedor y ritmo */
   --container: 1380px;
   --gutter: clamp(20px, 3.8vw, 56px);
-  --section-space: clamp(56px, 6.5vw, 96px);
+  --section-space: clamp(40px, 4.8vw, 72px);
 }
 
 *,
@@ -647,14 +647,19 @@ body[data-portal="cauce"].is-home .site-bar:not(.is-scrolled):not(.is-menu-open)
 
 .flagship-hero {
   position: relative;
-  min-height: clamp(580px, 86vh, 840px);
+  min-height: clamp(480px, 74vh, 700px);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   background: var(--surface-night);
   color: var(--ink-on-dark);
   overflow: hidden;
-  padding: clamp(104px, 12vh, 136px) 0 clamp(48px, 6.5vh, 76px);
+  padding: clamp(88px, 10vh, 112px) 0 clamp(40px, 5vh, 64px);
+}
+
+body:not([data-portal="cauce"]) .flagship-hero {
+  min-height: clamp(400px, 54vh, 540px);
+  padding: clamp(40px, 4.5vw, 64px) 0 clamp(32px, 4vw, 52px);
 }
 
 .flagship-hero__media {
@@ -1350,7 +1355,7 @@ body[data-portal="cauce"].is-home .site-bar:not(.is-scrolled):not(.is-menu-open)
    ========================================================================== */
 
 .portal-masthead {
-  padding: clamp(48px, 6vw, 84px) 0 clamp(36px, 4vw, 56px);
+  padding: clamp(28px, 3.4vw, 46px) 0 clamp(24px, 2.8vw, 36px);
   border-bottom: 1px solid var(--rule);
   background: var(--canvas);
 }
@@ -4231,29 +4236,575 @@ body[data-portal="cauce"].is-home .site-bar:not(.is-scrolled):not(.is-menu-open)
   outline-offset: -4px;
 }
 
-/* Cabecera interior compacta y entrada directa para vistas funcionales */
-.interior-header {
-  background: var(--surface-stone);
+/* Cabecera interior compacta y jerarquía limpia sin espacio muerto */
+.page-head {
+  background: var(--canvas);
   border-bottom: 1px solid var(--rule);
-  padding: 96px 0 26px;
+  padding: clamp(20px, 2.4vw, 30px) 0 clamp(18px, 2vw, 24px);
 }
 
-.interior-header h1 {
+.page-head__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 32px;
+}
+
+.page-head h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(28px, 3.4vw, 40px);
+  font-size: clamp(24px, 2.6vw, 34px);
   font-weight: 500;
-  line-height: 1.1;
+  line-height: 1.12;
   letter-spacing: -0.02em;
   color: var(--ink);
 }
 
+.page-head__sub {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  max-width: 58ch;
+}
+
+.interior-editorial > .section-band:first-of-type {
+  padding-top: clamp(32px, 3.6vw, 48px);
+}
+
 .interior-functional {
-  padding-top: 72px;
+  padding-top: 0;
 }
 
 .interior-functional > .section-band:first-of-type {
-  padding-top: clamp(28px, 4vw, 44px);
+  padding-top: clamp(28px, 3.4vw, 42px);
+}
+
+/* ==========================================================================
+   DIRECCIÓN ARTÍSTICA EDITORIAL — Composiciones arquitectónicas sin tarjetas
+   ========================================================================== */
+
+.ed-band h2 {
+  margin: 0 0 18px;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.6vw, 44px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.ed-lead,
+.ed-manifesto__lead {
+  margin: 0;
+  font-size: clamp(16px, 1.35vw, 18.5px);
+  line-height: 1.65;
+  color: var(--ink-secondary);
+  max-width: 58ch;
+}
+
+.ed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.ed-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--portal-accent);
+  transition: gap 0.18s ease, color 0.18s ease;
+}
+
+.ed-text-link:hover {
+  gap: 11px;
+  color: var(--ink);
+}
+
+/* A. Manifiesto asimétrico con fotografía amazónica (7/5) */
+.ed-manifesto__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.85fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
+  padding-bottom: clamp(40px, 5vw, 64px);
+  border-bottom: 1px solid var(--rule);
+}
+
+@media (max-width: 900px) {
+  .ed-manifesto__top { grid-template-columns: 1fr; }
+}
+
+.ed-manifesto__media {
+  margin: 0;
+  overflow: hidden;
+}
+
+.ed-manifesto__media img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
+}
+
+.ed-manifesto__media figcaption {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.ed-manifesto__pillars {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(28px, 5vw, 72px);
+  padding: clamp(34px, 4.5vw, 56px) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+@media (max-width: 820px) {
+  .ed-manifesto__pillars { grid-template-columns: 1fr; }
+}
+
+.ed-pillar h3 {
+  margin: 0 0 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--portal-accent);
+}
+
+.ed-pillar--major .ed-pillar__statement {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.1vw, 27px);
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.ed-manifesto__notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(28px, 5vw, 72px);
+  padding-top: clamp(28px, 3.5vw, 44px);
+}
+
+@media (max-width: 780px) {
+  .ed-manifesto__notes { grid-template-columns: 1fr; }
+}
+
+.ed-note-row h4 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.ed-note-row p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+  max-width: 48ch;
+}
+
+/* B. Índice editorial arquitectónico en filas (Líneas de actuación / Organización) */
+.ed-head-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: end;
+  margin-bottom: clamp(28px, 4vw, 48px);
+}
+
+@media (max-width: 820px) {
+  .ed-head-split { grid-template-columns: 1fr; }
+}
+
+.ed-ledger {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.ed-ledger__row {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(16px, 3vw, 48px);
+  align-items: start;
+  padding: clamp(18px, 2.2vw, 24px) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+@media (max-width: 840px) {
+  .ed-ledger__row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+.ed-ledger__title h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2vw, 25px);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.ed-ledger__tag {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.ed-ledger__body p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+}
+
+.ed-ledger__action .ed-text-link {
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+/* C. Franja abierta de valores */
+.ed-values-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(24px, 4vw, 56px);
+  padding-top: clamp(28px, 3.5vw, 44px);
+}
+
+@media (max-width: 720px) {
+  .ed-values-strip { grid-template-columns: 1fr; }
+}
+
+.ed-value-col h4 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.ed-value-col p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+}
+
+/* D. Recorrido vertical limpio con línea lateral (Cómo participar) */
+.ed-flow-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .ed-flow-layout { grid-template-columns: 1fr; }
+}
+
+.ed-flow-rail {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 26px;
+  border-left: 1px solid var(--rule-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.ed-flow-step {
+  position: relative;
+}
+
+.ed-flow-step__dot {
+  position: absolute;
+  left: -32px;
+  top: 7px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--portal-accent);
+  border: 2px solid var(--canvas);
+}
+
+.ed-flow-step h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.ed-flow-step p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+  max-width: 54ch;
+}
+
+/* E. Prosa editorial asimétrica */
+.ed-prose-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(24px, 5vw, 68px);
+  align-items: start;
+}
+
+@media (max-width: 820px) {
+  .ed-prose-split { grid-template-columns: 1fr; }
+}
+
+/* F. Principios nocturnos asimétricos 5/7 (sticky left + lista abierta derecha) */
+.ed-principles-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  gap: clamp(36px, 5vw, 80px);
+  align-items: start;
+}
+
+@media (max-width: 880px) {
+  .ed-principles-split { grid-template-columns: 1fr; }
+}
+
+.ed-principles-split__intro {
+  position: sticky;
+  top: 108px;
+}
+
+@media (max-width: 880px) {
+  .ed-principles-split__intro { position: static; }
+}
+
+.ed-principles-split__intro h2 {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.4vw, 42px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+.ed-principles-split__intro p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--ink-on-dark-soft);
+  max-width: 42ch;
+}
+
+.ed-principles-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule-on-dark);
+}
+
+.ed-principles-list__item {
+  padding: clamp(22px, 2.6vw, 32px) 0;
+  border-bottom: 1px solid var(--rule-on-dark);
+}
+
+.ed-principles-list__item h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(21px, 2.2vw, 27px);
+  font-weight: 500;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+.ed-principles-list__item p {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--ink-on-dark-soft);
+  max-width: 56ch;
+}
+
+/* Contraste sobre superficie nocturna para bandas editoriales */
+.section-band--night.ed-band h2,
+.section-band--night .ed-ledger__title h3,
+.section-band--night .ed-pillar--major .ed-pillar__statement,
+.section-band--night .ed-note-row h4,
+.section-band--night .ed-value-col h4,
+.section-band--night .ed-flow-step h3 {
+  color: #ffffff;
+}
+
+.section-band--night .ed-lead,
+.section-band--night .ed-manifesto__lead,
+.section-band--night .ed-ledger__body p,
+.section-band--night .ed-note-row p,
+.section-band--night .ed-value-col p,
+.section-band--night .ed-flow-step p {
+  color: var(--ink-on-dark-soft);
+}
+
+.section-band--night .ed-ledger,
+.section-band--night .ed-ledger__row,
+.section-band--night .ed-manifesto__top,
+.section-band--night .ed-manifesto__pillars {
+  border-color: var(--rule-on-dark);
+}
+
+.section-band--night .ed-ledger__tag {
+  color: #f0a88a;
+}
+
+.section-band--night .ed-text-link {
+  color: #f4b79b;
+}
+
+.section-band--night .ed-text-link:hover {
+  color: #ffffff;
+}
+
+/* G. Composición periodística asimétrica en Tambopata (artículo protagonista + columna de despachos) */
+.tambo-editorial-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: clamp(28px, 4.5vw, 56px);
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .tambo-editorial-feature { grid-template-columns: 1fr; }
+}
+
+.tambo-story--lead {
+  grid-row: span 3;
+}
+
+.tambo-story__media {
+  margin: 0 0 18px;
+  overflow: hidden;
+}
+
+.tambo-story--lead .tambo-story__media img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+}
+
+.tambo-story--brief .tambo-story__media img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 150px;
+  object-fit: cover;
+  display: block;
+}
+
+.tambo-story--brief {
+  padding-top: 22px;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.tambo-story--brief:nth-child(2) {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.tambo-story__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+
+.tambo-story__cat {
+  font-weight: 700;
+  color: var(--portal-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11.5px;
+}
+
+.tambo-story--lead h3 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 2.8vw, 36px);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.tambo-story--brief h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.22;
+  color: var(--ink);
+}
+
+.tambo-story__summary {
+  margin: 0 0 10px;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+}
+
+.tambo-story--brief .tambo-story__summary {
+  font-size: 14.5px;
+}
+
+.tambo-story__author {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.tambo-story__detail {
+  margin-top: 12px;
+}
+
+.tambo-story__detail summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--portal-accent);
+  list-style: none;
+}
+
+.tambo-story__detail summary::-webkit-details-marker {
+  display: none;
+}
+
+.tambo-story__richtext {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--ink-secondary);
 }
 
 /* ==========================================================================
@@ -4333,4 +4884,399 @@ body[data-portal="cauce"].is-home .site-bar:not(.is-scrolled):not(.is-menu-open)
   gap: 12px;
   font-size: 13px;
   color: var(--ink-on-dark-soft);
+}
+
+/* ==========================================================================
+   Opción B & C: Orientación guiada (Servicios), Postales IA (Turismo)
+   y refinamiento editorial sin numeraciones decorativas
+   ========================================================================== */
+
+.srv-gen__meta {
+  display: inline-block;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--portal-accent);
+  margin-bottom: 6px;
+}
+
+.srv-entry__summary {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.srv-entry__meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.srv-entry__toggle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--portal-accent);
+}
+
+.tur-item {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.tur-item__meta {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--portal-accent);
+}
+
+.tur-item__coords {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.doc-item {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.doc-item__meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+/* Estudio editorial de postales ilustradas de Tambopata */
+.tur-postcard-studio {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(32px, 5vw, 64px);
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .tur-postcard-studio {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tur-postcard-studio__controls h2 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3vw, 38px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.tur-postcard-studio__lead {
+  margin: 0 0 28px;
+  color: var(--ink-secondary);
+  font-size: 16px;
+  line-height: 1.65;
+  max-width: 46ch;
+}
+
+.tur-postcard-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.tur-postcard-label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.tur-postcard-styles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tur-postcard-styles .eco-tab[aria-checked="true"] {
+  background: var(--portal-accent);
+  border-color: var(--portal-accent);
+  color: #ffffff;
+}
+
+.tur-postcard-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.tur-postcard-note {
+  margin: 22px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.tur-postcard-stage {
+  min-height: 360px;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.tur-postcard-placeholder {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: clamp(36px, 5vw, 56px);
+  background: var(--surface-stone);
+  border: 1px dashed var(--rule-strong);
+  color: var(--ink-secondary);
+}
+
+.tur-postcard-placeholder strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.tur-postcard-placeholder p {
+  margin: 0;
+  max-width: 38ch;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.tur-postcard-state {
+  width: 100%;
+  align-self: center;
+}
+
+.tur-postcard-result {
+  width: 100%;
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  overflow: hidden;
+}
+
+.tur-postcard-result__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--surface-stone);
+}
+
+.tur-postcard-result__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  border-top: 1px solid var(--rule);
+}
+
+.tur-postcard-result__info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tur-postcard-result__badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--portal-accent);
+}
+
+.tur-postcard-result__info strong {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* ==========================================================================
+   Dossier editorial de Líneas de actuación (sin tarjetas ni filas repetitivas)
+   ========================================================================== */
+
+.ed-axes__opening {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(28px, 4.5vw, 64px);
+  align-items: center;
+  padding-bottom: clamp(36px, 4.5vw, 56px);
+  border-bottom: 1px solid var(--rule);
+}
+
+@media (max-width: 900px) {
+  .ed-axes__opening {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ed-axes__thesis h2 {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.2vw, 42px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.ed-axes__media {
+  margin: 0;
+}
+
+.ed-axes__media img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  background: var(--surface-stone);
+}
+
+.ed-axes__media figcaption {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.ed-axes__featured {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(28px, 4vw, 56px);
+  padding: clamp(34px, 4vw, 52px) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+@media (max-width: 820px) {
+  .ed-axes__featured {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ed-axis-feature {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ed-axis-feature + .ed-axis-feature {
+  padding-left: clamp(24px, 3.5vw, 48px);
+  border-left: 1px solid var(--rule);
+}
+
+@media (max-width: 820px) {
+  .ed-axis-feature + .ed-axis-feature {
+    padding-left: 0;
+    padding-top: 28px;
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
+}
+
+.ed-axis__domain {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--portal-accent);
+}
+
+.ed-axis-feature h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.4vw, 31px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.ed-axis-feature p {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+  max-width: 54ch;
+}
+
+.ed-axis__channel {
+  margin-top: 6px;
+}
+
+.ed-axes__columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(28px, 3.8vw, 48px) clamp(28px, 4.5vw, 64px);
+  padding-top: clamp(32px, 3.8vw, 48px);
+}
+
+@media (max-width: 820px) {
+  .ed-axes__columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ed-axis-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+.ed-axis-entry h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2vw, 24px);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.ed-axis-entry p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.62;
+  color: var(--ink-secondary);
+  max-width: 52ch;
+}
+
+/* Foco visible de alto contraste y ergonomía táctil (WCAG 2.1 AA) */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 2.5px solid var(--portal-accent);
+  outline-offset: 3px;
+}
+
+.eco-tab,
+.cta,
+.nav-link {
+  min-height: 40px;
+}
+
+@media (max-width: 768px) {
+  .eco-tab,
+  .cta {
+    min-height: 44px;
+  }
 }

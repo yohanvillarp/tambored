@@ -10,12 +10,14 @@ use Cauce\Ai\Client\SimulatedModelClient;
 use Cauce\Ai\Log\OperationLog;
 use Cauce\Ai\Runtime\AiMode;
 use Cauce\Ai\Runtime\EnvFile;
+use Cauce\Ai\Runtime\GeneratedImages;
 use Cauce\Ai\Runtime\OperationService;
 use Cauce\Ai\Runtime\SchemaValidatorAdapter;
 use Cauce\Ai\Schema\SchemaCatalog;
 use Cauce\Ai\Schema\SchemaValidator;
 use Cauce\Ai\Tool\Tool;
 use Cauce\Ai\Tool\ToolRegistry;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class OperationServiceTest extends TestCase
@@ -359,6 +361,126 @@ final class OperationServiceTest extends TestCase
     {
         return implode('', array_map(static fn (array $event): string => 'data: '
             . json_encode($event, JSON_THROW_ON_ERROR) . "\n\n", $events));
+    }
+
+    public static function additionalLiveOperations(): iterable
+    {
+        $wav = 'RIFF' . pack('V', 38) . 'WAVEfmt ' . pack('VvvVVvv', 16, 1, 1, 24000, 48000, 2, 16)
+            . 'data' . pack('V', 2) . "\0\0";
+        yield 'voice' => ['audio.transcribe', ['wavBase64' => base64_encode($wav)], '/asr/transcribe',
+            ['transcript' => 'Hay un bache', 'audioDurationMs' => 1], 'transcript', 'Hay un bache'];
+        $document = ['document_title' => 'Plan vial', 'plain_language_summary' => 'Mantenimiento vial',
+            'citations' => [['page' => 1, 'quote' => 'Mantenimiento vial']]];
+        yield 'pdf' => ['document.extract', ['pdfBase64' => base64_encode('%PDF-1.4 fixture')], '/chat/completions',
+            ['choices' => [['message' => ['content' => json_encode($document, JSON_THROW_ON_ERROR)]]]], 'citations', $document['citations']];
+        yield 'tools' => ['tools.call', ['query' => 'licencia', 'procedures' => [
+            ['identifier' => 'licencia', 'heading' => 'Licencia', 'keywords' => ['licencia']],
+        ]], '/chat/completions', ['choices' => [['message' => ['tool_calls' => [[
+            'type' => 'function', 'function' => ['name' => 'select_procedure', 'arguments' => '{"identifier":"licencia"}'],
+        ]]]]]], 'result', ['licencia']];
+        ob_start();
+        imagepng(imagecreatetruecolor(2, 2));
+        $png = base64_encode((string)ob_get_clean());
+        yield 'image' => ['image.generate', ['prompt' => 'Postal del lago', 'alt' => 'Postal del lago'], '/images/generations',
+            ['data' => [['b64_json' => $png]]],
+            'simulated', false];
+    }
+
+    public function testLiveGuideRejectsAProviderToolOutsideTheGuide(): void
+    {
+        $poster = $this->createMock(HttpPoster::class);
+        $poster->expects(self::once())->method('post')->willReturn(['status' => 200, 'body' => json_encode([
+            'choices' => [['message' => ['tool_calls' => [[
+                'type' => 'function', 'function' => ['name' => 'list_categories', 'arguments' => '{}'],
+            ]]]]],
+        ], JSON_THROW_ON_ERROR)]);
+        putenv('CAUCE_AI_MODE=live');
+        putenv('CAUCE_META_API_KEY=fixture-key');
+        try {
+            $result = $this->service(new MemoryOperationLog(), poster: $poster)->run('tools.call', [
+                'query' => 'licencia', 'procedures' => [['identifier' => 'licencia']],
+            ]);
+            self::assertTrue($result->fallback);
+            self::assertSame('invalid_tool_call', $result->reason);
+        } finally {
+            putenv('CAUCE_AI_MODE');
+            putenv('CAUCE_META_API_KEY');
+        }
+    }
+
+    #[DataProvider('additionalLiveOperations')]
+    public function testAdditionalLiveOperationsReuseCacheAndDegrade(
+        string $operation, array $input, string $path, array $providerResult, string $field, mixed $expected,
+    ): void {
+        $directory = sys_get_temp_dir() . '/cauce-postcards-test-' . bin2hex(random_bytes(8));
+        $images = new GeneratedImages($directory);
+        $poster = $this->createMock(HttpPoster::class);
+        $calls = 0;
+        $poster->expects(self::exactly(4))->method('post')->willReturnCallback(
+            static function (string $url, array $headers, string $body, int $timeout) use ($path, $operation, $providerResult, &$calls): array {
+                self::assertSame('https://api.meta.ai/v1' . $path, $url);
+                self::assertSame(30, $timeout);
+                self::assertSame('Bearer fixture-key', $headers['Authorization']);
+                if ($operation === 'audio.transcribe') {
+                    self::assertStringStartsWith('multipart/form-data; boundary=', $headers['Content-Type']);
+                    self::assertStringContainsString('muse-voice-transcribe-1.0', $body);
+                    self::assertStringContainsString('name="audio"', $body);
+                } else {
+                    $payload = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+                    if ($operation === 'document.extract') {
+                        self::assertStringStartsWith('data:application/pdf;base64,', $payload['messages'][1]['content'][1]['file']['file_data']);
+                    } elseif ($operation === 'tools.call') {
+                        self::assertSame('auto', $payload['tool_choice']);
+                        self::assertSame('select_procedure', $payload['tools'][0]['function']['name']);
+                    } else {
+                        self::assertSame('muse-image-1.0', $payload['model']);
+                        self::assertSame('b64_json', $payload['response_format']);
+                    }
+                }
+                return match (++$calls) {
+                    1, 3 => ['status' => 503, 'body' => ''],
+                    2 => ['status' => 200, 'body' => json_encode($providerResult, JSON_THROW_ON_ERROR)],
+                    4 => throw new \RuntimeException('No se pudo contactar al proveedor'),
+                };
+            },
+        );
+        $tool = new class implements Tool {
+            public function name(): string { return 'select_procedure'; }
+            public function execute(array $arguments): array { return [$arguments['identifier']]; }
+        };
+        putenv('CAUCE_AI_MODE=live');
+        putenv('CAUCE_META_API_KEY=fixture-key');
+        putenv('CAUCE_AI_DAILY_LIMIT=2');
+        try {
+            $log = new MemoryOperationLog();
+            $service = new OperationService(new AiMode(), new SimulatedModelClient(), new SchemaCatalog(),
+                new SchemaValidatorAdapter(new SchemaValidator()), new ToolRegistry([$tool]), $log, $poster, $images);
+            $result = $service->run($operation, $input);
+            self::assertFalse($result->fallback, $result->reason);
+            self::assertTrue($result->accountVerified);
+            self::assertSame($expected, $result->proposal[$field]);
+            if ($operation === 'image.generate') {
+                self::assertStringStartsWith("\xff\xd8", $images->read($result->proposal['asset']));
+                self::assertStringNotContainsString('b64_json', $log->rows[0]['response_json']);
+            }
+            self::assertTrue($service->run($operation, $input)->cached);
+            $failure = $service->run($operation, $input + ['newAttempt' => 1]);
+            self::assertTrue($failure->fallback);
+            self::assertFalse($failure->accountVerified);
+            self::assertNull($failure->proposal);
+            self::assertSame('No se pudo contactar al proveedor', $failure->reason);
+            self::assertSame('daily_limit', $service->run($operation, $input + ['newAttempt' => 2])->reason);
+        } finally {
+            putenv('CAUCE_AI_MODE');
+            putenv('CAUCE_META_API_KEY');
+            putenv('CAUCE_AI_DAILY_LIMIT');
+            foreach (glob($directory . '/*.jpg') ?: [] as $image) {
+                unlink($image);
+            }
+            if (is_dir($directory)) {
+                rmdir($directory);
+            }
+        }
     }
 
     public function testEnvFileDoesNotOverrideAValueAlreadySet(): void

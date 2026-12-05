@@ -16,9 +16,14 @@ final class MetaHttpClient
     public function post(string $path, array $payload, string $accept): string
     {
         $body = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        return $this->postBody($path, $body, 'application/json', $accept);
+    }
+
+    public function postBody(string $path, string $body, string $contentType, string $accept): string
+    {
         $headers = [
             'Authorization' => 'Bearer ' . $this->apiKey,
-            'Content-Type' => 'application/json',
+            'Content-Type' => $contentType,
             'Accept' => $accept,
         ];
         $response = $this->poster->post($this->baseUrl . $path, $headers, $body, 30);

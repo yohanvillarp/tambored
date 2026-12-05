@@ -11,9 +11,9 @@ Paquete: `cauce_ai`. Ningún portal llama a `api.meta.ai` por su cuenta.
 
 `simulated` no abre red. La respuesta lleva `mode: simulated` y `accountVerified: false`. Una prueba simulada no cuenta como verificación de la cuenta.
 
-La clave vive en `.env`, en la raíz del repositorio. Ese archivo está cubierto por `.gitignore` (`.env` y `.env.*`, con la excepción `!.env.example`). El ejemplo versionado es `.env.example` y no lleva secreto. PHP lee `.env` al construir el modo y no pisa una variable que el proceso ya tenga. La clave permanece en el servidor. Con `CAUCE_AI_MODE=live` y la clave presente, `image.classify`, `document.extract` y `communique.draft` usan `https://api.meta.ai/v1/chat/completions`. `image.segment` usa `https://api.meta.ai/v1/responses`. La voz, la generación de imágenes y las herramientas siguen simuladas.
+La clave vive en `.env`, en la raíz del repositorio. Ese archivo está cubierto por `.gitignore` (`.env` y `.env.*`, con la excepción `!.env.example`). El ejemplo versionado es `.env.example` y no lleva secreto. PHP lee `.env` al construir el modo y no pisa una variable que el proceso ya tenga. La clave permanece en el servidor. Con `CAUCE_AI_MODE=live` y la clave presente, `image.classify`, `document.extract` y `communique.draft` usan `https://api.meta.ai/v1/chat/completions`. `image.segment` usa `https://api.meta.ai/v1/responses`. La voz usa `/v1/asr/transcribe`, las postales usan `/v1/images/generations` y las herramientas usan `/v1/chat/completions`.
 
-## Proveedor documentado, no verificado aquí
+## Contratos del proveedor y verificación
 
 Base documentada: `https://api.meta.ai/v1`. Autenticación documentada: `Authorization: Bearer`. El libro de cocina oficial describe chat completions, salida estructurada, herramientas, visión, razonamiento y search grounding. La visión general del proveedor documenta además SAM 3.1, transcripción y generación de imágenes.
 
@@ -22,10 +22,10 @@ Una foto real, el 3 de diciembre de 2026, recibió HTTP 200 y `content` vacío: 
 | Operación | Capacidad documentada | Esquema de salida | Estado |
 |---|---|---|---|
 | `image.classify` | Visión y JSON Schema en chat completions | `cauce_incident_classification` | En vivo solo con modo `live` y clave. Si no, simulada |
-| `document.extract` | Comprensión de archivos | `cauce_document_extraction` | Simulada y validada |
-| `audio.transcribe` | `muse-voice-transcribe-1.0` | `cauce_transcript` | Simulada y validada |
+| `document.extract` | PDF inline en Chat Completions | `cauce_document_extraction` | En vivo desde CLI con revisión antes de publicar |
+| `audio.transcribe` | `muse-voice-transcribe-1.0` | `cauce_transcript` | En vivo para WAV PCM convertido en el servidor |
 | `image.segment` | `sam-3.1` | `cauce_segmentation` | Implementada en vivo con modo `live` y clave. Transporte verificado con simulación HTTP |
-| `image.generate` | `muse-image-1.0` | `cauce_generated_image` | Simulada. No produce un archivo real |
+| `image.generate` | `muse-image-1.0` | `cauce_generated_image` | En vivo para postales de atractivos del catálogo |
 | `tools.call` | Function calling | `cauce_tool_result` | Ejecuta solo herramientas registradas |
 | `communique.draft` | Texto a partir de una ficha cerrada | `cauce_communique` | En vivo solo con modo `live` y clave. El código y las cifras los añade el servidor |
 
@@ -76,13 +76,29 @@ El texto de la ciudadanía viaja en el mensaje de usuario. Cuando hay evidencia 
 
 El esquema `cauce_segmentation` exige `{prompt, boxes: [{x, y, width, height}], physical_measurement: false}`. Las coordenadas se normalizan al intervalo `[0, 1]` respecto a la imagen. Las máscaras del proveedor se descartan. La caché usa la operación, el hash de la imagen regrabada y el prompt. Una salida en vivo validada, incluida su reutilización desde caché, lleva `mode: live` y `accountVerified: true`. Participación solicita SAM cuando la persona abre la capa de segmentación o pide repetirla. La clasificación por sí sola no inicia esa segunda solicitud.
 
-## Herramientas
+## Transcripción de voz
 
-Una herramienta es de solo lectura y tiene nombre cerrado. La primera es `list_categories`, registrada por `cauce_reports`. Devuelve los identificadores del catálogo. Una herramienta desconocida no se ejecuta.
+`POST /cauce/api/audio/transcribe` admite audio de MediaRecorder en WebM, Ogg y MP4/M4A, además de WAV. Valida el tipo declarado y el detectado, limita la entrada decodificada a 2 MB y la duración a 30 segundos. FFmpeg produce WAV PCM de 16 bits, mono y 24 kHz. El cliente envía partes multipart `request` (JSON) y `audio` (WAV) a Meta. La respuesta `cauce_transcript` tiene `transcript` y `language`. En vivo se usa `und` porque el resultado HTTP documentado no devuelve un idioma detectado. Se indica español al proveedor como preferencia. [Muse Voice Transcribe](https://dev.meta.ai/docs/speech-to-text#transcribe-a-file)
+
+## Extracción y publicación de PDF
+
+`ddev exec php vendor/bin/typo3 cauce:documents:extract <identifier>` es una operación CLI autorizada que lee el PDF de FAL, verifica su texto por página con Poppler y envía el PDF inline mediante un bloque `file` a `muse-spark-1.3`. Acepta hasta 12 MB y 50 páginas con texto extraíble. Las páginas se numeran según su posición física desde 1. Cada cita debe aparecer en su página tras normalizar espacios. Los PDFs solo escaneados y el archivo ficticio de la semilla permanecen fuera de este flujo. [PDF inline en Meta](https://dev.meta.ai/docs/file-handling)
+
+La CLI entrega un `operationUid` y una propuesta para revisión. El comando con `--accept=<operationUid>` usa exclusivamente el resultado guardado para el PDF actual, vuelve a comprobar las citas y publica mediante DataHandler. El resumen de extracción se compone de citas verificadas. El título y el resumen editorial conservan su fuente en TYPO3. La extracción publicada deja de estar marcada como simulada y se deja de mostrar si cambia el PDF en FAL.
+
+## Herramientas y guías de trámites
+
+`POST /cauce/api/procedures/guide` envía al modelo la consulta y hasta 100 fichas visibles reducidas a identificador, título y palabras clave. El cliente usa `tool_choice: auto` y acepta una sola llamada a `select_procedure` con un identificador del conjunto ofrecido. El registro de herramientas solo ejecuta la consulta de lectura. El servidor arma la guía con los bloques de la ficha vigente, incluidas sus tasas o requisitos editoriales si los hay. El modelo no redacta esos datos ni selecciona URLs. La operación interna `list_categories` conserva su consulta de categorías. [Tool calling](https://dev.meta.ai/docs/tool-calling)
+
+## Postales
+
+`POST /cauce/api/attractions/postcard` usa el atractivo visible de TYPO3 y uno de tres estilos disponibles. Se solicita una imagen JPEG en `data[0].b64_json` a `muse-image-1.0` con búsqueda y shell desactivados. El servidor verifica tipo y tamaño y regraba el resultado. El JPEG queda en almacenamiento privado durante 24 horas y el endpoint devuelve sus bytes en base64. La bitácora conserva un identificador de caché, el texto alternativo y el estado. [Generación de Muse Image](https://dev.meta.ai/docs/image-generation)
+
+Los contratos HTTP y ejemplos están en [reports.md](reports.md). Las cuatro integraciones se probaron con transporte simulado. El acceso y las respuestas de la cuenta deberán comprobarse en una prueba externa autorizada.
 
 ## Límites y trazabilidad
 
-Cada intento se guarda en `tx_cauceai_operation` con la operación, el modelo, el modo, el estado, el hash de la entrada, el JSON validado o el error, y el registro relacionado cuando existe. El mismo hash de imagen, en una operación ya validada, se reutiliza sin contar otra vez contra el límite.
+Las operaciones que llegan al servicio de IA se guardan en `tx_cauceai_operation` con la operación, el modelo, el modo, el estado, el hash de la entrada, el JSON validado o el error, y el registro relacionado cuando existe. El mismo hash de imagen, en una operación ya validada, se reutiliza sin contar otra vez contra el límite.
 
 El límite diario, un error de validación o un fallo del transporte devuelven el modo degradado: `fallback: true` y `proposal: null`. El alta manual del reporte sigue disponible.
 

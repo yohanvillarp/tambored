@@ -4,6 +4,11 @@
 # comprobando que no altere la construcción de DDEV.
 FROM webdevops/php-nginx:8.4
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg poppler-utils \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 COPY composer.json composer.lock /app/

@@ -52,16 +52,35 @@ final class SimulatedModelClient
             'image.generate' => [
                 'alt' => self::MARK,
                 'simulated' => true,
+                'asset' => '',
             ],
             'communique.draft' => [
                 'title' => 'Comunicado ' . (is_string($userData['publicCode'] ?? null) ? $userData['publicCode'] : 'sin código'),
                 'body' => self::MARK . ' Reporte ' . (is_string($userData['publicCode'] ?? null) ? $userData['publicCode'] : '') . '. ' . (is_string($userData['interventionSummary'] ?? null) ? $userData['interventionSummary'] : ''),
             ],
             'tools.call' => [
-                'tool' => 'list_categories',
-                'arguments' => [],
+                'tool' => isset($userData['procedures']) ? 'select_procedure' : 'list_categories',
+                'arguments' => isset($userData['procedures'])
+                    ? ['identifier' => $this->matchingProcedure($userData['query'] ?? '', $userData['procedures'])]
+                    : [],
             ],
             default => throw new \InvalidArgumentException('Operación simulada desconocida: ' . $operation),
         };
+    }
+
+    private function matchingProcedure(string $query, array $procedures): string
+    {
+        $terms = preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($query), flags: PREG_SPLIT_NO_EMPTY) ?: [];
+        $highest = 0;
+        $selected = '';
+        foreach ($procedures as $procedure) {
+            $keywords = array_map(static fn (string $keyword): string => mb_strtolower(trim($keyword)), $procedure['keywords']);
+            $score = count(array_intersect(array_unique($terms), $keywords));
+            if ($score > $highest) {
+                $highest = $score;
+                $selected = $procedure['identifier'];
+            }
+        }
+        return $selected;
     }
 }

@@ -30,6 +30,7 @@ final class DatabaseOperationLog implements OperationLog
                 $query->expr()->eq('input_hash', $query->createNamedParameter($hash)),
                 $query->expr()->eq('status', $query->createNamedParameter('validated')),
             )
+            ->orderBy('uid', 'DESC')
             ->setMaxResults(1)
             ->executeQuery()
             ->fetchAssociative();

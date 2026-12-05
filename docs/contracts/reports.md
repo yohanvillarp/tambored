@@ -132,7 +132,9 @@ Devuelve el JPEG regrabado. `role` es `before` o `after`.
 {"audioBase64": "<bytes>", "mime": "audio/webm"}
 ```
 
-La respuesta usa el sobre de [ai.md](ai.md). En modo simulado, `proposal.transcript` lleva la marca `SIMULATED`. El audio no sale del servidor.
+Acepta MIME `audio/webm`, `audio/ogg`, `audio/mp4`, `audio/x-m4a`, `audio/wav` y `audio/x-wav`, incluidos parámetros de códec de MediaRecorder. En vivo se envía WAV regrabado a Meta. Un archivo inválido devuelve 400 `invalid_audio`.
+
+La respuesta 200 usa el sobre de [ai.md](ai.md). Un éxito en vivo tiene `proposal: {"transcript":"Hay un bache en la vía","language":"und"}`. En modo simulado el texto lleva la marca `SIMULATED`. En degradación `fallback` es `true` y `proposal` es `null`.
 
 ## `POST /cauce/api/reports/segment`
 
@@ -150,6 +152,35 @@ Lista documentos con `title`, `summary`, `simulated`, `fileUrl` y `findings` (`c
 
 Trámites y atractivos administrados en TYPO3. La orientación de Servicios y el itinerario de Turismo leen estas listas. Los requisitos siguen siendo texto editado, no texto inventado por un modelo.
 
+## `POST /cauce/api/procedures/guide`
+
+Solicitud `{"query":"¿Cómo solicito una licencia?"}`. Consulta de 1 a 400 caracteres.
+
+La respuesta 200 usa el sobre de IA con esta forma para `proposal`:
+
+```json
+{
+  "identifier": "licencia",
+  "summary": "Título vigente de la ficha",
+  "blocks": [
+    {"type": "checklist", "title": "Documentos", "items": ["Texto de la ficha"]},
+    {"type": "steps", "title": "Pasos", "items": ["Texto de la ficha"]},
+    {"type": "portal_redirect", "title": "Canal", "body": "Texto de la ficha", "portal": "participa", "label": "Abrir Participación"}
+  ],
+  "disclaimer": "Aviso orientativo de la ficha"
+}
+```
+
+Los valores de `portal` son identificadores de los siete sitios. La interfaz los resuelve mediante sus enlaces nativos. Un texto inválido devuelve 400 `invalid_query`. Una consulta sin ficha devuelve 200 con `fallback: true`, `proposal: null` y `reason: no_matching_procedure`.
+
+## `POST /cauce/api/attractions/postcard`
+
+Solicitud `{"attraction":"sandoval","style":"watercolor"}`. Los estilos son `watercolor`, `illustration` y `retro`.
+
+Un éxito en vivo devuelve 200 con el sobre de IA y `proposal: {"attraction":"sandoval","style":"watercolor","alt":"Postal generada por IA inspirada en Lago Sandoval","generatedByAi":true,"simulated":false,"mime":"image/jpeg","imageBase64":"<JPEG en base64>"}`. Conserva la marca de generación visible al presentar la postal. En modo simulado, `simulated` es `true`, `generatedByAi` es `false`, y los campos `mime` e `imageBase64` son `null`. Una solicitud inválida devuelve 400 `invalid_postcard_request` y un atractivo desconocido devuelve 404 `unknown_attraction`.
+
+Las tres rutas HTTP de asistencia devuelven `Cache-Control: private, no-store`. Los fallos de proveedor o cuota conservan el sobre de IA con `fallback: true`.
+
 ## `GET /cauce/api/indicators`
 
 Ver [indicators.md](indicators.md).
@@ -158,6 +189,5 @@ Ver [indicators.md](indicators.md).
 
 Estas operaciones no están en el HTTP público. Las usa el backend y la CLI:
 
-- `cauce:reports:transition <publicCode> publish|reject|intervene|resolve [nota]`
-
-Cada una añade una fila de historial.
+- `cauce:reports:transition <publicCode> publish|reject|intervene|resolve [nota]` añade una fila de historial.
+- `cauce:documents:extract <identifier> [--accept=<operationUid>]` prepara o publica una extracción revisada. El flujo completo está en [ai.md](ai.md#extracción-y-publicación-de-pdf).

@@ -6,15 +6,18 @@
     <f:variable name="isFunctionalInterior" value="1" />
 </f:if>
 
-<main id="contenido-principal" class="{f:if(condition: isFunctionalInterior, then: 'interior-functional')}">
+<main id="contenido-principal" class="{f:if(condition: isFunctionalInterior, then: 'interior-functional', else: 'interior-editorial')}">
     <f:if condition="{isFunctionalInterior}">
         <f:then>
             <h1 class="sr-only">{page.pageRecord.title}</h1>
         </f:then>
         <f:else>
-            <header class="interior-header">
-                <div class="wrap">
+            <header class="page-head">
+                <div class="wrap page-head__inner">
                     <h1>{page.pageRecord.title}</h1>
+                    <f:if condition="{page.pageRecord.subtitle}">
+                        <p class="page-head__sub">{page.pageRecord.subtitle}</p>
+                    </f:if>
                 </div>
             </header>
         </f:else>
@@ -41,11 +44,7 @@
     </f:if>
 
     <f:if condition="!{isFunctionalInterior}">
-        <section class="cms-editorial wrap">
-            <div class="interior-main">
-                <f:render.contentArea contentArea="{content.main}" />
-            </div>
-        </section>
+        <f:render.contentArea contentArea="{content.main}" />
     </f:if>
 </main>
 </f:section>

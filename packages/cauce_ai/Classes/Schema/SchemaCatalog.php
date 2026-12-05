@@ -57,7 +57,7 @@ final class SchemaCatalog
                 'citations' => [
                     'type' => 'array',
                     'items' => $this->object([
-                        'page' => ['type' => 'number'],
+                        'page' => ['type' => 'integer', 'minimum' => 1],
                         'quote' => ['type' => 'string'],
                     ]),
                 ],
@@ -82,6 +82,7 @@ final class SchemaCatalog
             self::GENERATED => $this->object([
                 'alt' => ['type' => 'string'],
                 'simulated' => ['type' => 'boolean'],
+                'asset' => ['type' => 'string'],
             ]),
             self::TOOL => $this->object([
                 'tool' => ['type' => 'string'],

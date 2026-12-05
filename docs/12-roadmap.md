@@ -11,6 +11,7 @@ Los siete sitios y sus árboles ya existen en DDEV. Las portadas tienen bloques 
 - Los cambios de payload de catálogo o publicación se registran en [los contratos](contracts/README.md) antes de ajustar frontend y backend.
 - El modelo de agenda y publicaciones ya alimenta la portada de Tambopata a través del Site Set. Antigravity puede conectar el parcial al [contrato de Tambopata](contracts/tambopata-editorial.md).
 - Participación distingue una respuesta válida de SAM sin coincidencias de un fallo de segmentación.
+- El servidor de voz, PDF, trámites y postales está integrado con transporte simulado en las pruebas. Servicios y Turismo pueden consumir los contratos de [reports.md](contracts/reports.md). El contrato de Meta y la aprobación de PDF están en [ai.md](contracts/ai.md).
 
 ## Decisiones confirmadas
 
@@ -67,5 +68,5 @@ El renombre de `tambored_sitepackage` se hace cuando deje de arrastrar identific
 
 ## Coordinación activa
 
-- **Antigravity (frontend / editorial):** consolidada la identidad corporativa e institucional no comercial de Cauce en TYPO3 (`cauce_editorial_band` con enlaces IRRE en tarjetas, nueva página hija `Líneas de actuación` UID 300 bajo `pid=200`, página 201 rotulada `Nosotros` conservando slug `/la-plataforma`, banda `#institucion` en portada 200, bloques de misión/visión/valores, estructura funcional, líneas de actuación vinculadas a los 6 portales, compromiso territorial y marco académico; actualizados `docs/01-project-overview.md` y `docs/11-editorial-inventory.md`).
-- **Coordinación pendiente con Codex (backend / TYPO3):** actualizar `AGENTS.md` con el propósito institucional no comercial (corporaciones y portales gubernamentales sobre TYPO3 CMS, sin narrativa B2B/B2G), y evaluar si incorpora la página `/lineas-de-actuacion` y los bloques institucionales en `EnsureCauceSitesCommand` / `SeedCauceEditorialCommand` para instalaciones limpias.
+- **Antigravity (frontend / editorial):** consolidada la identidad corporativa e institucional no comercial de Cauce en TYPO3, flujo guiado de 3 secciones y buscador de lugares en Participación, y pobladas 4 categorías nativas (`sys_category`), 3 publicaciones (con FAL) y 3 actividades de agenda en Tambopata (`tx_tamboredsitepackage_activity`, `pid=9`) con filtrado dinámico por categoría en `TambopataHome`.
+- **Coordinación pendiente con Codex (backend / TYPO3):** actualizar `AGENTS.md` con el propósito institucional no comercial, evaluar incorporar `/lineas-de-actuacion` y los registros iniciales de `tx_tamboredsitepackage_activity` en comandos de inicialización para instalaciones limpias, y activar la siguiente capacidad real de IA (Opción B: `audio.transcribe` o `document.extract`).

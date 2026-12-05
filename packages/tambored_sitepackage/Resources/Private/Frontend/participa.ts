@@ -348,11 +348,17 @@ export function initReportStudio(): void {
                 body: JSON.stringify({ audioBase64, mime: blob.type }),
               });
               const data = await response.json();
-              const transcript = String(data.proposal?.transcript || '');
-              if (response.ok && transcript && !noteInput.value) noteInput.value = transcript;
+              const transcript = String(data.proposal?.transcript || '').trim();
+              if (!response.ok || data.fallback || !transcript) {
+                voiceStatus.textContent = 'No se pudo transcribir el audio en este momento. Puedes escribir la nota manualmente.';
+                return;
+              }
+              noteInput.value = noteInput.value.trim()
+                ? `${noteInput.value.trim()} ${transcript}`
+                : transcript;
               voiceStatus.textContent = data.mode === 'simulated'
-                ? 'Transcripción simulada. Revísala antes de enviar el reporte.'
-                : 'Transcripción lista. Revísala antes de enviar el reporte.';
+                ? 'Transcripción referencial lista. Revísala antes de enviar el reporte.'
+                : 'Nota de voz transcrita. Revísala antes de enviar el reporte.';
             } catch {
               voiceStatus.textContent = 'No se pudo transcribir. Escribe la nota manualmente.';
             }
@@ -518,8 +524,8 @@ export function initReportStudio(): void {
       if (boxes.length === 0) {
         if (segHint) {
           segHint.textContent = isLive
-            ? `SAM 3.1 en vivo · Sin coincidencias para «${promptText}». Prueba otro concepto sugerido.`
-            : `Segmentación simulada · Sin zonas referenciales para «${promptText}».`;
+            ? `Detección visual · Sin coincidencias para «${promptText}». Prueba otro concepto sugerido.`
+            : `Vista de prueba · Sin zonas referenciales para «${promptText}».`;
         }
         return;
       }
@@ -563,8 +569,8 @@ export function initReportStudio(): void {
 
       if (segHint) {
         segHint.textContent = isLive
-          ? `SAM 3.1 en vivo · ${boxes.length} ${boxes.length === 1 ? 'zona detectada' : 'zonas detectadas'} · Sin medidas físicas`
-          : `Segmentación simulada · ${boxes.length} ${boxes.length === 1 ? 'zona referencial' : 'zonas referenciales'} · Sin medidas físicas`;
+          ? `Detección visual · ${boxes.length} ${boxes.length === 1 ? 'zona detectada' : 'zonas detectadas'} · Sin medidas físicas`
+          : `Vista de prueba · ${boxes.length} ${boxes.length === 1 ? 'zona referencial' : 'zonas referenciales'} · Sin medidas físicas`;
       }
     } catch {
       if (segHint) {
@@ -588,7 +594,7 @@ export function initReportStudio(): void {
         { label: 'Categoría y área', value: 'Propone el tipo de incidencia y el área responsable' },
         { label: 'Borrador editable', value: 'Sugiere un título y resumen inicial para tu reporte' },
         { label: 'Aviso de privacidad', value: 'Te alerta si detecta rostros o placas visibles' },
-        { label: 'Zona visual (SAM 3.1)', value: 'Resalta el área afectada solo como referencia' },
+        { label: 'Zona resaltada', value: 'Señala el área afectada solo como referencia visual' },
       ],
       confirmLabel: 'Entendido',
     });
