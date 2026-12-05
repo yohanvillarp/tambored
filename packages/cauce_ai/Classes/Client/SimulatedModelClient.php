@@ -29,7 +29,7 @@ final class SimulatedModelClient
                 'severity_proposal' => 'media',
                 'confidence' => 0.5,
                 'privacy_warning' => false,
-                'visual_evidence_notes' => [self::MARK],
+                'evidence_issue' => 'none',
             ],
             'document.extract' => [
                 'document_title' => 'Documento simulado',

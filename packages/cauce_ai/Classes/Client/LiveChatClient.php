@@ -21,27 +21,12 @@ final class LiveChatClient
      */
     public function post(array $payload): array
     {
-        $body = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        $headers = [
-            'Authorization' => 'Bearer ' . $this->apiKey,
-            'Content-Type' => 'application/json',
-            'Accept' => 'application/json',
-        ];
-        $attempt = 0;
-        while (true) {
-            $attempt++;
-            $response = $this->poster->post($this->baseUrl . '/chat/completions', $headers, $body, 30);
-            if ($response['status'] >= 200 && $response['status'] < 300) {
-                $decoded = json_decode($response['body'], true);
-                if (!is_array($decoded)) {
-                    throw new \RuntimeException('La respuesta del proveedor no es JSON');
-                }
-                return $decoded;
-            }
-            if ($attempt === 1 && in_array($response['status'], [429, 503], true)) {
-                continue;
-            }
-            throw new \RuntimeException('El proveedor respondió HTTP ' . $response['status']);
+        $body = (new MetaHttpClient($this->poster, $this->apiKey, $this->baseUrl))
+            ->post('/chat/completions', $payload, 'application/json');
+        $decoded = json_decode($body, true);
+        if (!is_array($decoded)) {
+            throw new \RuntimeException('La respuesta del proveedor no es JSON');
         }
+        return $decoded;
     }
 }

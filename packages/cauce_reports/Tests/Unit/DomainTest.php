@@ -4,15 +4,28 @@ declare(strict_types=1);
 
 namespace Cauce\Reports\Tests\Unit;
 
+use Cauce\Ai\Runtime\OperationResult;
 use Cauce\Reports\Domain\CommuniqueFacts;
 use Cauce\Reports\Domain\CommuniqueText;
 use Cauce\Reports\Domain\Geo;
 use Cauce\Reports\Domain\IndicatorSummary;
+use Cauce\Reports\Domain\ReportEvidence;
 use Cauce\Reports\Domain\ReportStatus;
 use PHPUnit\Framework\TestCase;
 
 final class DomainTest extends TestCase
 {
+    public function testOnlyVerifiedAndConfidentIrrelevanceBlocksEvidence(): void
+    {
+        $unrelated = ['is_valid_urban_incident' => false, 'confidence' => 0.90];
+        self::assertTrue(ReportEvidence::isClearlyUnrelated(OperationResult::proposal('live', 1, $unrelated, accountVerified: true)));
+        self::assertFalse(ReportEvidence::isClearlyUnrelated(OperationResult::proposal('live', 1, ['confidence' => 0.89] + $unrelated, accountVerified: true)));
+        self::assertFalse(ReportEvidence::isClearlyUnrelated(OperationResult::proposal('live', 1, ['is_valid_urban_incident' => true] + $unrelated, accountVerified: true)));
+        self::assertFalse(ReportEvidence::isClearlyUnrelated(OperationResult::proposal('live', 1, $unrelated)));
+        self::assertFalse(ReportEvidence::isClearlyUnrelated(OperationResult::proposal('simulated', 1, $unrelated)));
+        self::assertFalse(ReportEvidence::isClearlyUnrelated(OperationResult::fallback('live', 1, 'daily_limit')));
+    }
+
     public function testTransitionsStayAdjacent(): void
     {
         self::assertTrue(ReportStatus::canTransition(ReportStatus::PENDING, ReportStatus::PUBLISHED));

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cauce\Reports\Middleware;
 
 use Cauce\Ai\Runtime\OperationService;
+use Cauce\Reports\Domain\ReportEvidence;
 use Cauce\Reports\Image\ImageInspector;
 use Cauce\Reports\Image\ImageRejected;
 use Cauce\Reports\Service\CommuniqueService;
@@ -77,13 +78,9 @@ final class ReportApiMiddleware implements MiddlewareInterface
             throw new WorkflowException('invalid_scope');
         }
         $image = $this->images->reencode((string)($payload['imageBase64'] ?? ''));
-        $result = $this->operations->run('image.classify', [
-            'scope' => $scope,
-            'note' => (string)($payload['note'] ?? ''),
-            'imageSha256' => $image['sha256'],
-            'imageBase64' => base64_encode($image['bytes']),
-        ]);
-        return new JsonResponse($result->toArray());
+        $note = is_string($payload['note'] ?? null) ? $payload['note'] : '';
+        $result = $this->workflow->analyzeImage($scope, $note, $image);
+        return new JsonResponse($result->toArray() + ['evidenceRejected' => ReportEvidence::isClearlyUnrelated($result)]);
     }
 
     private function transcribe(ServerRequestInterface $request): JsonResponse
@@ -107,6 +104,7 @@ final class ReportApiMiddleware implements MiddlewareInterface
         $result = $this->operations->run('image.segment', [
             'prompt' => (string)($payload['prompt'] ?? 'incidencia'),
             'imageSha256' => $image['sha256'],
+            'imageBase64' => base64_encode($image['bytes']),
         ]);
         return new JsonResponse($result->toArray());
     }

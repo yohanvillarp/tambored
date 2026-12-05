@@ -21,6 +21,7 @@
                     <td>{report.status}</td>
                     <td>{report.title}</td>
                     <td>
+                        <f:if condition="{canModerate}">
                         <form method="post">
                             <input type="hidden" name="token" value="{token}" />
                             <input type="hidden" name="publicCode" value="{report.publicCode}" />
@@ -30,6 +31,7 @@
                             <button type="submit" name="action" value="intervene">Intervenir</button>
                             <button type="submit" name="action" value="resolve">Resolver</button>
                         </form>
+                        </f:if>
                     </td>
                 </tr>
                 <f:if condition="{report.canDraft}">

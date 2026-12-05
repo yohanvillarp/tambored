@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Cauce\Reports\Service;
 
+use Cauce\Ai\Runtime\OperationResult;
+use Cauce\Ai\Runtime\OperationService;
 use Cauce\Reports\Domain\Geo;
 use Cauce\Reports\Domain\IndicatorSummary;
+use Cauce\Reports\Domain\ReportEvidence;
 use Cauce\Reports\Domain\ReportStatus;
 use Cauce\Reports\Image\ImageInspector;
 use Cauce\Reports\Image\ImageRejected;
@@ -24,7 +27,19 @@ final class ReportWorkflow
         private readonly ConnectionPool $connectionPool,
         private readonly RecordWriter $writer,
         private readonly ImageInspector $images,
+        private readonly OperationService $operations,
     ) {}
+
+    /** @param array{sha256: string, bytes: string} $image */
+    public function analyzeImage(string $scope, string $note, array $image): OperationResult
+    {
+        return $this->operations->run('image.classify', [
+            'scope' => $scope,
+            'note' => trim($note),
+            'imageSha256' => $image['sha256'],
+            'imageBase64' => base64_encode($image['bytes']),
+        ]);
+    }
 
     /**
      * @param array<string, mixed> $input
@@ -36,10 +51,10 @@ final class ReportWorkflow
         $territory = $this->requireActiveTerritory((string)($input['territory'] ?? ''));
         $category = $this->requireCategory((string)($input['category'] ?? ''), $scope);
         $department = $this->requireDepartment((string)($input['department'] ?? ''));
-        $title = trim((string)($input['title'] ?? ''));
-        $description = trim((string)($input['description'] ?? ''));
-        if ($title === '' || $description === '') {
-            throw new WorkflowException('invalid_json');
+        $title = is_string($input['title'] ?? null) ? trim($input['title']) : '';
+        $description = is_string($input['description'] ?? null) ? trim($input['description']) : '';
+        if (!preg_match('/\p{L}/u', $title) || !preg_match('/\p{L}/u', $description)) {
+            throw new WorkflowException('invalid_report_text');
         }
         if (($input['locationConsent'] ?? false) !== true) {
             throw new WorkflowException('location_required');
@@ -56,6 +71,11 @@ final class ReportWorkflow
             $image = $this->images->reencode($input['imageBase64']);
         } catch (ImageRejected) {
             throw new WorkflowException('invalid_image');
+        }
+        $note = is_string($input['note'] ?? null) ? $input['note'] : '';
+        $analysis = $this->analyzeImage($scope, $note, $image);
+        if (ReportEvidence::isClearlyUnrelated($analysis)) {
+            throw new WorkflowException('unrelated_evidence');
         }
         $duplicates = $this->possibleDuplicates($scope, (int)$category['uid'], $latitude, $longitude);
         $duplicateUid = 0;
@@ -212,9 +232,15 @@ final class ReportWorkflow
     /**
      * @return list<array<string, mixed>>
      */
-    public function moderationQueue(): array
+    public function moderationQueue(bool $onlyCommuniqueCandidates = false): array
     {
         $query = $this->connectionPool->getQueryBuilderForTable(self::REPORT);
+        if ($onlyCommuniqueCandidates) {
+            $query->where($query->expr()->in('status', $query->createNamedParameter(
+                [ReportStatus::INTERVENTION, ReportStatus::RESOLVED],
+                Connection::PARAM_STR_ARRAY,
+            )));
+        }
         $rows = $query
             ->select('public_code', 'title', 'scope', 'status', 'description')
             ->from(self::REPORT)

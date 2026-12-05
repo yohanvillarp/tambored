@@ -27,10 +27,7 @@ final class OperationServiceTest extends TestCase
         self::assertFalse($result->fallback);
         self::assertSame('simulated', $result->mode);
         self::assertFalse($result->accountVerified);
-        self::assertContains(
-            'SIMULATED: respuesta generada localmente, sin llamada a Meta Model API.',
-            $result->proposal['visual_evidence_notes'] ?? [],
-        );
+        self::assertSame('none', $result->proposal['evidence_issue'] ?? null);
     }
 
     public function testDailyLimitFallsBackWithoutAProposal(): void
@@ -102,7 +99,7 @@ final class OperationServiceTest extends TestCase
             'severity_proposal' => 'media',
             'confidence' => 0.5,
             'privacy_warning' => false,
-            'visual_evidence_notes' => ['La imagen muestra la calzada.'],
+            'evidence_issue' => 'none',
         ];
         $body = json_encode([
             'choices' => [['message' => ['content' => json_encode($proposal, JSON_THROW_ON_ERROR)]]],
@@ -140,6 +137,8 @@ final class OperationServiceTest extends TestCase
             self::assertStringContainsString('muse-spark-1.3', $seen);
             self::assertStringNotContainsString('contributor', $seen);
             self::assertStringContainsString('data:image/jpeg;base64,aW1hZ2Vu', $seen);
+            self::assertStringContainsString('evidence_issue', $seen);
+            self::assertStringNotContainsString('visual_evidence_notes', $seen);
             self::assertStringNotContainsString('aW1hZ2Vu', (string)$log->rows[0]['input_hash']);
             self::assertSame('', $log->rows[0]['error_message']);
         } finally {
@@ -213,6 +212,155 @@ final class OperationServiceTest extends TestCase
         }
     }
 
+    public function testLiveSegmentationRetriesNormalizesAndCaches(): void
+    {
+        $calls = 0;
+        $poster = $this->createMock(HttpPoster::class);
+        $poster->expects(self::exactly(2))->method('post')->willReturnCallback(
+            static function (string $url, array $headers, string $body, int $timeout) use (&$calls): array {
+                self::assertSame('https://api.meta.ai/v1/responses', $url);
+                self::assertSame('Bearer fixture-key', $headers['Authorization']);
+                self::assertSame('text/event-stream', $headers['Accept']);
+                self::assertSame(30, $timeout);
+                $request = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+                self::assertSame('sam-3.1', $request['model']);
+                self::assertTrue($request['stream']);
+                self::assertSame('bache', $request['input'][0]['content'][0]['text']);
+                self::assertSame('data:image/jpeg;base64,aW1hZ2Vu', $request['input'][0]['content'][1]['image_url']);
+                if (++$calls === 1) {
+                    return ['status' => 429, 'body' => ''];
+                }
+                return ['status' => 200, 'body' => self::samStream([
+                    ['type' => 'response.output_text.delta', 'delta' => '<0f>0<|box;x1=10;y1=20;x2=39;'],
+                    ['type' => 'response.output_text.delta', 'delta' => 'y2=59;w=100;h=80|><|mask;x=0;y=0;data=40,30,!fixture|>'],
+                    ['type' => 'response.completed'],
+                ])];
+            },
+        );
+        putenv('CAUCE_AI_MODE=simulated');
+        putenv('CAUCE_META_API_KEY=fixture-key');
+        putenv('CAUCE_AI_DAILY_LIMIT=2');
+        try {
+            $log = new MemoryOperationLog();
+            $service = $this->service($log, poster: $poster);
+            $input = ['prompt' => 'bache', 'imageBase64' => 'aW1hZ2Vu'];
+            self::assertFalse($service->run('image.segment', $input)->accountVerified);
+            putenv('CAUCE_AI_MODE=live');
+            $result = $service->run('image.segment', $input);
+            self::assertSame('live', $result->mode);
+            self::assertTrue($result->accountVerified);
+            self::assertFalse($result->fallback);
+            self::assertSame([
+                'prompt' => 'bache',
+                'boxes' => [['x' => 0.1, 'y' => 0.25, 'width' => 0.3, 'height' => 0.5]],
+                'physical_measurement' => false,
+            ], $result->proposal);
+            self::assertTrue($service->run('image.segment', $input)->cached);
+            self::assertSame('daily_limit', $service->run('image.segment', ['imageBase64' => 'b3RyYQ=='] + $input)->reason);
+            self::assertStringNotContainsString('aW1hZ2Vu', json_encode($log->rows, JSON_THROW_ON_ERROR));
+            self::assertStringNotContainsString('fixture-key', json_encode($log->rows, JSON_THROW_ON_ERROR));
+        } finally {
+            putenv('CAUCE_AI_MODE');
+            putenv('CAUCE_META_API_KEY');
+            putenv('CAUCE_AI_DAILY_LIMIT');
+        }
+    }
+
+    public function testFailedSegmentationFallsBackAndCompletedEmptyStreamIsValid(): void
+    {
+        $poster = $this->createMock(HttpPoster::class);
+        $poster->expects(self::exactly(5))->method('post')->willReturn(
+            ['status' => 503, 'body' => ''],
+            ['status' => 503, 'body' => ''],
+            ['status' => 200, 'body' => self::samStream([['type' => 'response.incomplete']])],
+            ['status' => 200, 'body' => self::samStream([
+                ['type' => 'response.output_text.delta', 'delta' => '<0f>0<|box;x1=10;y1=20;x2=100;y2=59;w=100;h=80|><|mask;x=0;y=0;data=40,91,!fixture|>'],
+                ['type' => 'response.completed'],
+            ])],
+            ['status' => 200, 'body' => self::samStream([['type' => 'response.completed']])],
+        );
+        putenv('CAUCE_AI_MODE=live');
+        putenv('CAUCE_META_API_KEY=fixture-key');
+        try {
+            $service = $this->service(new MemoryOperationLog(), poster: $poster);
+            $input = ['prompt' => 'bache', 'imageBase64' => 'aW1hZ2Vu'];
+            foreach ([
+                'El proveedor respondió HTTP 503',
+                'El proveedor no completó la segmentación',
+                'El proveedor devolvió coordenadas fuera de la imagen',
+            ] as $reason) {
+                $result = $service->run('image.segment', $input);
+                self::assertTrue($result->fallback);
+                self::assertFalse($result->accountVerified);
+                self::assertNull($result->proposal);
+                self::assertSame($reason, $result->reason);
+            }
+            $empty = $service->run('image.segment', $input);
+            self::assertTrue($empty->accountVerified);
+            self::assertSame([], $empty->proposal['boxes']);
+            putenv('CAUCE_META_API_KEY');
+            self::assertSame('missing_key', $service->run('image.segment', $input)->reason);
+        } finally {
+            putenv('CAUCE_AI_MODE');
+            putenv('CAUCE_META_API_KEY');
+        }
+    }
+
+    public function testLiveSegmentationReadsFinalTextWithoutDeltas(): void
+    {
+        $box = '<0f>0<|box;x1=10;y1=20;x2=39;y2=59;w=100;h=80|><|mask;x=0;y=0;data=40,30,!fixture|>';
+        $poster = $this->createMock(HttpPoster::class);
+        $poster->expects(self::exactly(2))->method('post')->willReturn(
+            ['status' => 200, 'body' => self::samStream([
+                ['type' => 'response.output_text.done', 'text' => $box],
+                ['type' => 'response.completed'],
+            ])],
+            ['status' => 200, 'body' => self::samStream([
+                ['type' => 'response.completed', 'response' => ['output' => [
+                    ['type' => 'message', 'content' => [['type' => 'output_text', 'text' => $box]]],
+                ]]],
+            ])],
+        );
+        putenv('CAUCE_AI_MODE=live');
+        putenv('CAUCE_META_API_KEY=fixture-key');
+        try {
+            $service = $this->service(new MemoryOperationLog(), poster: $poster);
+            foreach (['cGhvdG8x', 'cGhvdG8y'] as $image) {
+                $result = $service->run('image.segment', ['prompt' => 'pothole', 'imageBase64' => $image]);
+                self::assertFalse($result->fallback);
+                self::assertCount(1, $result->proposal['boxes']);
+            }
+        } finally {
+            putenv('CAUCE_AI_MODE');
+            putenv('CAUCE_META_API_KEY');
+        }
+    }
+
+    public function testSegmentationSchemaRejectsOutOfRangeCoordinatesAndPhysicalMeasures(): void
+    {
+        $validator = new SchemaValidator();
+        $schema = (new SchemaCatalog())->get(SchemaCatalog::SEGMENT);
+        $valid = (new SimulatedModelClient())->complete('image.segment', ['prompt' => 'bache']);
+        foreach ([
+            ['physical_measurement' => true] + $valid,
+            ['boxes' => [['x' => -0.1, 'y' => 0, 'width' => 0.5, 'height' => 0.5]]] + $valid,
+            ['boxes' => [['x' => 0, 'y' => 0, 'width' => 1.1, 'height' => 0.5]]] + $valid,
+        ] as $invalid) {
+            try {
+                $validator->validate($schema, $invalid);
+                self::fail('Invalid segmentation passed schema validation');
+            } catch (\Cauce\Ai\Schema\SchemaException $exception) {
+                self::assertStringStartsWith('$.', $exception->getMessage());
+            }
+        }
+    }
+
+    private static function samStream(array $events): string
+    {
+        return implode('', array_map(static fn (array $event): string => 'data: '
+            . json_encode($event, JSON_THROW_ON_ERROR) . "\n\n", $events));
+    }
+
     public function testEnvFileDoesNotOverrideAValueAlreadySet(): void
     {
         $dir = sys_get_temp_dir() . '/cauce-env-' . bin2hex(random_bytes(4));
@@ -232,7 +380,7 @@ final class OperationServiceTest extends TestCase
         }
     }
 
-    private function service(OperationLog $log, ?ToolRegistry $tools = null): OperationService
+    private function service(OperationLog $log, ?ToolRegistry $tools = null, ?HttpPoster $poster = null): OperationService
     {
         return new OperationService(
             new AiMode(),
@@ -250,7 +398,7 @@ final class OperationServiceTest extends TestCase
                 }
             }]),
             $log,
-            new class implements HttpPoster {
+            $poster ?? new class implements HttpPoster {
                 public function post(string $url, array $headers, string $body, int $timeoutSeconds): array
                 {
                     return ['status' => 500, 'body' => ''];

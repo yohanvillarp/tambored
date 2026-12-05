@@ -101,3 +101,39 @@ tt_content.cauce_principles.templateName = CaucePrinciples
 
 tt_content.cauce_editorial_band < lib.cauceContentElement
 tt_content.cauce_editorial_band.templateName = CauceEditorialBand
+
+[site("identifier") == "tambopata" && page["is_siteroot"] == 1]
+    page.10.dataProcessing {
+        30 = database-query
+        30 {
+            table = tx_tamboredsitepackage_activity
+            pidInList.data = site:rootPageId
+            where = {#kind} = 'publication'
+            orderBy = activity_date DESC, uid DESC
+            max = 5
+            as = tambopataPublications
+            dataProcessing {
+                10 = files
+                10 {
+                    references.fieldName = image
+                    as = images
+                }
+                20 = database-query
+                20 {
+                    table = sys_category
+                    pidInList.data = site:rootPageId
+                    uidInList.field = category
+                    if.isTrue.field = category
+                    as = categories
+                }
+            }
+        }
+
+        40 < .30
+        40 {
+            where = {#kind} = 'event'
+            orderBy = activity_date ASC, uid ASC
+            as = tambopataAgenda
+        }
+    }
+[END]

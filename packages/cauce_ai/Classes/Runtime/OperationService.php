@@ -6,6 +6,8 @@ namespace Cauce\Ai\Runtime;
 
 use Cauce\Ai\Client\ChatCompletion;
 use Cauce\Ai\Client\HttpPoster;
+use Cauce\Ai\Client\MetaHttpClient;
+use Cauce\Ai\Client\SamSegmentation;
 use Cauce\Ai\Client\SimulatedModelClient;
 use Cauce\Ai\Log\OperationLog;
 use Cauce\Ai\Schema\SchemaCatalog;
@@ -35,7 +37,19 @@ final class OperationService
         } catch (SchemaException $exception) {
             return $this->storeFallback($modeName, $operation, '', $userData, $exception->getMessage(), $subjectTable, $subjectUid);
         }
-        $hash = hash('sha256', $operation . '|' . json_encode($this->hashable($userData), JSON_THROW_ON_ERROR));
+        if ($operation === 'image.segment' && !isset($userData['imageSha256']) && is_string($userData['imageBase64'] ?? null)) {
+            $userData['imageSha256'] = hash('sha256', $userData['imageBase64']);
+        }
+        // Earlier caches used a different segmentation parser and photo relevance prompt.
+        $cacheOperation = match ($operation) {
+            'image.segment' => $operation . '|v2|' . $modeName,
+            'image.classify' => $operation . '|v3|' . $modeName,
+            default => $operation,
+        };
+        $hash = hash('sha256', $cacheOperation . '|' . json_encode($this->hashable($userData), JSON_THROW_ON_ERROR));
+        if ($operation === 'image.segment' && $this->mode->isLive() && !$this->mode->hasKey()) {
+            return $this->storeFallback('simulated', $operation, $schemaName, $userData, 'missing_key', $subjectTable, $subjectUid, $hash);
+        }
         $cached = $this->log->findValidated($operation, $hash);
         if (is_array($cached) && is_string($cached['response_json'] ?? null)) {
             $payload = json_decode($cached['response_json'], true);
@@ -92,22 +106,28 @@ final class OperationService
     }
 
     /**
-     * Las operaciones de chat usan la clave. La voz y SAM siguen simuladas:
-     * su contrato HTTP distinto no se ha verificado con esta cuenta.
-     *
      * @param array<string, mixed> $userData
      * @return array{payload: array<string, mixed>, live: bool}
      */
     private function dispatch(string $operation, array $userData): array
     {
         $chat = in_array($operation, ['image.classify', 'document.extract', 'communique.draft'], true);
-        if (!$this->mode->isLive() || !$chat) {
+        $segmentation = $operation === 'image.segment';
+        if (!$this->mode->isLive() || (!$chat && !$segmentation)) {
             return ['payload' => $this->simulated->complete($operation, $userData), 'live' => false];
         }
         if (!$this->mode->hasKey()) {
             throw new \RuntimeException('missing_key');
         }
-        $payload = (new ChatCompletion($this->http, $this->schemas, $this->mode->key()))->complete($operation, $userData);
+        if ($segmentation) {
+            $client = new SamSegmentation(new MetaHttpClient($this->http, $this->mode->key()));
+            $payload = $client->segment(
+                is_string($userData['prompt'] ?? null) ? $userData['prompt'] : 'incidencia',
+                is_string($userData['imageBase64'] ?? null) ? $userData['imageBase64'] : '',
+            );
+        } else {
+            $payload = (new ChatCompletion($this->http, $this->schemas, $this->mode->key()))->complete($operation, $userData);
+        }
         return ['payload' => $payload, 'live' => true];
     }
 
@@ -156,7 +176,7 @@ final class OperationService
     {
         return match ($operation) {
             'audio.transcribe' => 'muse-voice-transcribe-1.0',
-            'image.segment' => 'sam-3.1',
+            'image.segment' => SamSegmentation::MODEL,
             'image.generate' => 'muse-image-1.0',
             default => 'muse-spark-1.3',
         };

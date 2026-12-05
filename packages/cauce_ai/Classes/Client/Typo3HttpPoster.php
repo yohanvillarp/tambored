@@ -21,6 +21,7 @@ final class Typo3HttpPoster implements HttpPoster
                 'body' => $body,
                 'timeout' => $timeoutSeconds,
                 'http_errors' => false,
+                'allow_redirects' => false,
             ]);
         } catch (\Throwable) {
             throw new \RuntimeException('No se pudo contactar al proveedor');

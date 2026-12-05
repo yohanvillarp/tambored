@@ -49,7 +49,7 @@ final class SchemaCatalog
                 'severity_proposal' => ['type' => 'string', 'enum' => ['baja', 'media', 'alta']],
                 'confidence' => ['type' => 'number'],
                 'privacy_warning' => ['type' => 'boolean'],
-                'visual_evidence_notes' => ['type' => 'array', 'items' => ['type' => 'string']],
+                'evidence_issue' => ['type' => 'string', 'enum' => ['none', 'illustration', 'unrelated', 'unclear']],
             ]),
             self::DOCUMENT => $this->object([
                 'document_title' => ['type' => 'string'],
@@ -71,13 +71,13 @@ final class SchemaCatalog
                 'boxes' => [
                     'type' => 'array',
                     'items' => $this->object([
-                        'x' => ['type' => 'number'],
-                        'y' => ['type' => 'number'],
-                        'width' => ['type' => 'number'],
-                        'height' => ['type' => 'number'],
+                        'x' => ['type' => 'number', 'minimum' => 0, 'maximum' => 1],
+                        'y' => ['type' => 'number', 'minimum' => 0, 'maximum' => 1],
+                        'width' => ['type' => 'number', 'minimum' => 0, 'maximum' => 1],
+                        'height' => ['type' => 'number', 'minimum' => 0, 'maximum' => 1],
                     ]),
                 ],
-                'physical_measurement' => ['type' => 'boolean'],
+                'physical_measurement' => ['type' => 'boolean', 'enum' => [false]],
             ]),
             self::GENERATED => $this->object([
                 'alt' => ['type' => 'string'],

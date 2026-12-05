@@ -37,8 +37,8 @@ final class SelfCheckCommand extends Command
             $output->writeln('La clasificación simulada no devolvió la propuesta esperada.');
             return Command::FAILURE;
         }
-        if (!in_array('SIMULATED: respuesta generada localmente, sin llamada a Meta Model API.', $analysis->proposal['visual_evidence_notes'] ?? [], true)) {
-            $output->writeln('Falta la marca SIMULATED.');
+        if ($analysis->accountVerified || ($analysis->proposal['evidence_issue'] ?? null) !== 'none') {
+            $output->writeln('La salida no coincide con la clasificación simulada.');
             return Command::FAILURE;
         }
         $created = $this->workflow->submit([

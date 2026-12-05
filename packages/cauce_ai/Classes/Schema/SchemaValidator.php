@@ -66,6 +66,11 @@ final class SchemaValidator
         if (isset($schema['enum']) && !in_array($value, $schema['enum'], true)) {
             throw new SchemaException($path . ' está fuera del enumerado');
         }
+        if ($type === 'number' && (!is_finite((float)$value)
+            || (isset($schema['minimum']) && $value < $schema['minimum'])
+            || (isset($schema['maximum']) && $value > $schema['maximum']))) {
+            throw new SchemaException($path . ' está fuera del rango');
+        }
     }
 
     private function matchesType(string $type, mixed $value): bool

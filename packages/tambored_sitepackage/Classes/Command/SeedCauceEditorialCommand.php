@@ -137,12 +137,11 @@ final class SeedCauceEditorialCommand extends Command
             return ['adoptado', $this->sortingAnchor($connection, $uid, $pid)];
         }
 
-        if ($connection->select(['uid'], 'pages', [
-            'uid' => $pid,
-            'deleted' => 0,
-            't3ver_wsid' => 0,
-            'tx_tambored_sitepackage_sitekey' => strstr($key, '/', true),
-        ])->fetchOne() === false) {
+        $portal = strstr($key, '/', true);
+        if ($connection->fetchOne(
+            'SELECT uid FROM pages WHERE uid = ? AND tx_tambored_sitepackage_sitekey = ? AND deleted = 0 AND t3ver_wsid = 0',
+            [$pid, $portal],
+        ) === false) {
             throw new \RuntimeException(sprintf('Falta la página editorial %d. Ejecuta tambored:sites:ensure.', $pid));
         }
 
@@ -174,16 +173,18 @@ final class SeedCauceEditorialCommand extends Command
             return null;
         }
 
-        return $connection->select(['uid'], 'tt_content', [
-            'uid' => $uid, 'pid' => $pid, 'colPos' => 0, 'deleted' => 0, 't3ver_wsid' => 0, 'sys_language_uid' => 0,
-        ])->fetchOne() === false ? null : $uid;
+        return $connection->fetchOne(
+            'SELECT uid FROM tt_content WHERE uid = ? AND pid = ? AND colPos = 0 AND deleted = 0'
+            . ' AND t3ver_wsid = 0 AND t3ver_state = 0 AND sys_language_uid = 0',
+            [$uid, $pid],
+        ) === false ? null : $uid;
     }
 
     private function ensureFalImage(string $filename): int
     {
         $storage = $this->storageRepository->getDefaultStorage();
-        if ($storage === null) {
-            throw new \RuntimeException('Configura un almacenamiento FAL predeterminado para las imágenes editoriales.');
+        if ($storage === null || !$storage->isPublic()) {
+            throw new \RuntimeException('Configura un almacenamiento FAL predeterminado y público para las imágenes editoriales.');
         }
 
         $folderIdentifier = '/cauce/editorial/';
