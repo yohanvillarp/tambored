@@ -26,7 +26,7 @@ Una foto real, el 3 de diciembre de 2026, recibió HTTP 200 y `content` vacío: 
 | `audio.transcribe` | `muse-voice-transcribe-1.0` | `cauce_transcript` | En vivo para WAV PCM convertido en el servidor |
 | `image.segment` | `sam-3.1` | `cauce_segmentation` | Implementada en vivo con modo `live` y clave. Transporte verificado con simulación HTTP |
 | `tools.call` | Function calling | `cauce_tool_result` | Ejecuta solo herramientas registradas |
-| `communique.draft` | Texto a partir de una ficha cerrada | `cauce_communique` | En vivo solo con modo `live` y clave. El código y las cifras los añade el servidor |
+| `communique.draft` | Texto a partir de una ficha cerrada | `cauce_communique` | En vivo solo con modo `live` y clave. El borrador se atribuye a Cauce. El código y las cifras los añade el servidor |
 
 El modelo documentado para clasificación, documentos y herramientas es `muse-spark-1.3` en modo estándar. Contributor mode queda excluido: la investigación de Antigravity indica que puede usar las entradas para entrenar. No se activa.
 

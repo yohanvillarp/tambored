@@ -19,7 +19,7 @@ settings:
     label: 'Antetítulo de portada'
     category: cauce
     type: string
-    default: 'PLATAFORMA CÍVICA DE MADRE DE DIOS'
+    default: 'Madre de Dios · Desarrollo y gestión territorial'
 
   cauce.portalHeadline:
     label: 'Titular principal de portada'
@@ -31,7 +31,7 @@ settings:
     label: 'Bajada principal de portada'
     category: cauce
     type: string
-    default: 'Prototipo académico de gobierno digital para Puerto Maldonado y Tambopata: reportes verificables, datos abiertos y asistencia inteligente con confirmación humana.'
+    default: 'Cauce es una empresa de desarrollo y gestión territorial orientada a Madre de Dios. Su ecosistema de portales conecta información local, participación ciudadana, transparencia y servicios desde Tambopata y Puerto Maldonado.'
 
   cauce.portalAccent:
     label: 'Color de acento del portal'
@@ -50,9 +50,3 @@ settings:
     category: cauce
     type: string
     default: '#0E3D2C'
-
-  cauce.showPrototypeBanner:
-    label: 'Mostrar franja de prototipo académico'
-    category: cauce
-    type: bool
-    default: true

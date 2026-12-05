@@ -8,10 +8,10 @@ Hay siete sitios con base de producción y variante `Development/Local`. El coma
 
 ## Decisiones confirmadas
 
-- Cauce es una organización ficticia de desarrollo territorial e innovación cívica orientada al bienestar ciudadano y al desarrollo sostenible de Madre de Dios. Integra una dimensión corporativa e institucional con un ecosistema de seis portales gubernamentales demostrativos sobre TYPO3 CMS. No es una empresa comercializadora de software ni una autoridad gubernamental real, y no sustituye servicios de Gob.pe.
+- Cauce se presenta como una empresa ficticia de desarrollo y gestión territorial orientada a Madre de Dios. Su portal corporativo reúne seis portales especializados sobre TYPO3. El contexto universitario corresponde al desarrollo y la evaluación del trabajo. El pie de página y el aviso legal aclaran el carácter ficticio de Cauce, su independencia gubernamental y el alcance de los datos simulados.
 - El nombre alude al cauce de un río: la circulación de información entre ciudadanos e instituciones.
-- El caso de demostración es Puerto Maldonado y la provincia de Tambopata, en Madre de Dios, Perú. Manu y Tahuamanu quedan como incorporaciones futuras, no como portales implementados.
-- Las problemáticas regionales pueden nombrarse. Los reportes, presupuestos, resoluciones y operaciones de la demostración son ficticios o se identifican como simulados.
+- La primera implementación territorial corresponde a Puerto Maldonado y la provincia de Tambopata, en Madre de Dios, Perú. Manu y Tahuamanu son posibles incorporaciones futuras.
+- Las problemáticas regionales pueden nombrarse. Los reportes, presupuestos, resoluciones y operaciones simulados se identifican en su contexto.
 - El repositorio Git sigue siendo `tambored` (`https://github.com/yohanvillarp/tambored.git`). El identificador DDEV sigue siendo `tambored`. No se renombra el directorio `/home/nikelyh/projects/tambored`.
 - Hay una sola instalación TYPO3 14.3.12 para todos los portales.
 - El producto comprende los siete portales y las capacidades de IA investigadas. El primer conjunto integrado no es el límite.
@@ -26,7 +26,7 @@ La configuración de sitios posterior a la auditoría dejó los siete portales r
 
 ## Propuesta
 
-Cauce se presenta en el portal principal (`cauce`) como una organización de desarrollo territorial e innovación cívica con identidad corporativa propia (misión, visión, valores, estructura funcional y líneas de actuación) conectada con sus seis portales gubernamentales demostrativos. Tambopata es la primera implementación territorial. Los otros portales comparten la misma instalación TYPO3 y, cuando tratan incidencias ciudadanas, el mismo modelo de datos.
+El portal principal (`cauce`) comunica la misión, la visión, los valores, la estructura funcional y las líneas de actuación de la empresa. Conecta Tambopata, Participación, Transparencia, Servicios, Turismo y Ambiente. Tambopata es la primera implementación territorial. Los otros portales comparten la misma instalación TYPO3 y, cuando tratan incidencias ciudadanas, el mismo modelo de datos.
 
 El documento histórico [ARCHITECTURE.md](ARCHITECTURE.md) se conserva. Describe el prototipo anterior y principios que siguen valiendo. No describe los dominios ni el alcance actuales.
 
@@ -38,7 +38,7 @@ El documento histórico [ARCHITECTURE.md](ARCHITECTURE.md) se conserva. Describe
 ## Riesgos
 
 - El contenido visible vive en la base local. Desplegar el código no reconstruye los árboles de páginas; para eso está `tambored:sites:ensure`.
-- Tratar una capacidad de IA como hecha antes de probarla con esta cuenta produciría una demo que no se puede repetir.
+- La disponibilidad de una capacidad de IA en la cuenta requiere una prueba reproducible.
 
 ## Preguntas abiertas
 

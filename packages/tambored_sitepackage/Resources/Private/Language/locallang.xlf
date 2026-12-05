@@ -30,14 +30,14 @@
             <trans-unit id="nav.ecosystemLead" resname="nav.ecosystemLead">
                 <source>Accede directamente a cada portal especializado según lo que necesites consultar o gestionar.</source>
             </trans-unit>
-            <trans-unit id="nav.academicLink" resname="nav.academicLink">
-                <source>Ver alcance académico</source>
+            <trans-unit id="nav.legalNotice" resname="nav.legalNotice">
+                <source>Aviso legal</source>
             </trans-unit>
             <trans-unit id="nav.territoryNote" resname="nav.territoryNote">
                 <source>Tambopata es la primera implementación territorial · Manu y Tahuamanu se contemplan como expansiones futuras.</source>
             </trans-unit>
-            <trans-unit id="nav.independenceNote" resname="nav.independenceNote">
-                <source>Iniciativa independiente y académica; no representa a una entidad gubernamental oficial.</source>
+            <trans-unit id="nav.territoryLabel" resname="nav.territoryLabel">
+                <source>Desarrollo y gestión territorial en Madre de Dios</source>
             </trans-unit>
 
             <trans-unit id="footer.portalsHeading" resname="footer.portalsHeading">
@@ -49,14 +49,14 @@
             <trans-unit id="footer.editorialAccess" resname="footer.editorialAccess">
                 <source>Acceso editorial</source>
             </trans-unit>
-            <trans-unit id="footer.academicScope" resname="footer.academicScope">
-                <source>Alcance académico</source>
+            <trans-unit id="footer.legalNotice" resname="footer.legalNotice">
+                <source>Aviso legal</source>
             </trans-unit>
             <trans-unit id="footer.aboutPrimary" resname="footer.aboutPrimary">
-                <source>Cauce es una iniciativa independiente y académica orientada al territorio de Madre de Dios, iniciando en Tambopata y Puerto Maldonado.</source>
+                <source>Desarrollo y gestión territorial para Madre de Dios.</source>
             </trans-unit>
             <trans-unit id="footer.aboutDisclaimer" resname="footer.aboutDisclaimer">
-                <source>No representa a una municipalidad ni a una entidad gubernamental oficial; los registros de muestra pueden corresponder a datos simulados.</source>
+                <source>Cauce es una empresa ficticia e independiente de las entidades gubernamentales. Los datos simulados se identifican donde aparecen.</source>
             </trans-unit>
             <trans-unit id="footer.barLeft" resname="footer.barLeft">
                 <source>Madre de Dios · Tambopata como primera implementación</source>

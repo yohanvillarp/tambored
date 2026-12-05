@@ -1,6 +1,6 @@
 # Reglas de trabajo — Cauce
 
-Cauce es una plataforma independiente de gobierno digital para Madre de Dios. Su primera implementación territorial es Tambopata. Conserva avisos claros sobre su carácter independiente y sobre los datos simulados. El repositorio, el proyecto DDEV y el paquete principal conservan los identificadores `tambored` y `tambored_sitepackage`.
+Cauce se presenta públicamente como una empresa ficticia de desarrollo y gestión territorial orientada a Madre de Dios, con identidad corporativa propia y un ecosistema de seis portales especializados. Su primera implementación territorial es Tambopata. El contexto universitario pertenece al desarrollo y la evaluación del trabajo. La identidad pública se comunica mediante el propósito, los servicios y los contenidos de Cauce. El pie de página y el aviso legal aclaran discretamente el carácter ficticio de la empresa y su independencia gubernamental. Identifica los datos simulados donde se muestran. El repositorio, el proyecto DDEV y el paquete principal conservan los identificadores `tambored` y `tambored_sitepackage`.
 
 Estas reglas aplican a Codex y Antigravity. El detalle vive en `docs/`. La documentación oficial de las versiones instaladas prevalece sobre cualquier skill comunitaria.
 

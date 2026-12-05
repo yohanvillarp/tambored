@@ -1,10 +1,9 @@
 cauce:
   portalKey: 'cauce'
   portalLabel: ''
-  portalEyebrow: 'Madre de Dios · Iniciativa cívica territorial'
+  portalEyebrow: 'Madre de Dios · Desarrollo y gestión territorial'
   portalHeadline: 'Madre de Dios, conectada desde su gente.'
-  portalLead: 'Una plataforma independiente que reúne participación ciudadana, información local, transparencia, servicios y territorio. Inicia en Tambopata y Puerto Maldonado.'
+  portalLead: 'Cauce es una empresa de desarrollo y gestión territorial orientada a Madre de Dios. Su ecosistema de portales conecta información local, participación ciudadana, transparencia y servicios desde Tambopata y Puerto Maldonado.'
   portalAccent: '#0A664F'
   portalAccentSoft: '#E1F2EC'
   portalAccentInk: '#064435'
-  showPrototypeBanner: false

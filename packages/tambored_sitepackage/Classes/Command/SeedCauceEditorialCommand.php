@@ -290,10 +290,10 @@ final class SeedCauceEditorialCommand extends Command
             200 => [
                 'cauce/home/hero' => [
                     'CType' => 'cauce_hero',
-                    'kicker' => 'Madre de Dios · Iniciativa cívica territorial',
+                    'kicker' => 'Madre de Dios · Desarrollo y gestión territorial',
                     'header' => 'Madre de Dios, conectada',
                     'headline_accent' => 'desde su gente.',
-                    'bodytext' => 'Una plataforma independiente que reúne participación ciudadana, información local, transparencia, servicios y territorio. Inicia en Tambopata y Puerto Maldonado.',
+                    'bodytext' => 'Cauce es una empresa de desarrollo y gestión territorial orientada a Madre de Dios. Su ecosistema de portales conecta información local, participación ciudadana, transparencia y servicios desde Tambopata y Puerto Maldonado.',
                     'primary_label' => 'Explorar los portales',
                     'primary_link' => 't3://page?uid=200#ecosistema',
                     'secondary_label' => 'Conocer los territorios',
@@ -433,7 +433,7 @@ final class SeedCauceEditorialCommand extends Command
                     'anchor' => 'principios',
                     'surface' => 'night',
                     'kicker' => 'Principios de diseño',
-                    'header' => 'Información conectada, datos reales e inteligencia artificial con criterio.',
+                    'header' => 'Información conectada, datos verificables e inteligencia artificial con criterio.',
                     'bodytext' => 'Cauce busca superar la fragmentación habitual entre portales locales: enlaza participación, gestión y rendición de cuentas manteniendo claridad y control humano.',
                     'items' => [
                         [
@@ -465,9 +465,9 @@ final class SeedCauceEditorialCommand extends Command
                 'cauce/la-plataforma/intro' => [
                     'CType' => 'cauce_editorial_band',
                     'surface' => 'paper',
-                    'kicker' => 'Arquitectura cívica',
-                    'header' => 'Una sola base editorial y operativa para siete portales conectados.',
-                    'bodytext' => 'Cauce organiza la información pública y la participación ciudadana sobre un CMS unificado. Los contenidos editoriales se administran en TYPO3, mientras que los reportes, intervenciones, comunicados e indicadores fluyen desde registros verificables.',
+                    'kicker' => 'Sobre Cauce',
+                    'header' => 'Desarrollo y gestión territorial para Madre de Dios.',
+                    'bodytext' => 'Cauce es una empresa de desarrollo y gestión territorial orientada a Madre de Dios. Su ecosistema de portales conecta información local, participación ciudadana, transparencia y servicios desde Tambopata y Puerto Maldonado.',
                     'primary_label' => 'Ir a Participación',
                     'primary_link' => 't3://page?uid=210',
                     'secondary_label' => 'Ver indicadores',
@@ -505,9 +505,9 @@ final class SeedCauceEditorialCommand extends Command
                 'cauce/alcance-academico/intro' => [
                     'CType' => 'cauce_editorial_band',
                     'surface' => 'paper',
-                    'kicker' => 'Transparencia del proyecto',
-                    'header' => 'Prototipo académico independiente de gobierno digital.',
-                    'bodytext' => 'Cauce es una iniciativa universitaria independiente diseñada para investigar cómo las arquitecturas web abiertas y la inteligencia artificial responsable pueden mejorar la comunicación cívica en Madre de Dios. No representa a ninguna entidad estatal ni sustituye trámites o canales oficiales.',
+                    'kicker' => 'Información legal',
+                    'header' => 'Aviso legal',
+                    'bodytext' => 'Cauce es una empresa ficticia e independiente de las entidades gubernamentales. Sus portales no sustituyen canales oficiales. Los datos simulados se identifican donde aparecen.',
                     'primary_label' => 'Volver al inicio de Cauce',
                     'primary_link' => 't3://page?uid=200',
                 ],

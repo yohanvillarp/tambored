@@ -85,7 +85,7 @@ Hay una página 8, también titulada TamboRed, con `deleted = 1`. No está publi
 1. Fijar `TYPO3_CONTEXT=Development/Local` en web y CLI, y volver a comprobar ambos antes de confiar en las variantes.
 2. Poner la URL de producción en `base` y la URL de DDEV en un `baseVariant` condicionado a `applicationContext == "Development/Local"`. Si el contexto local siguiera en `Production`, el sitio generaría enlaces de `nikelyh.com` dentro de DDEV.
 3. Un host por portal. Se abandona la ruta `/portal-ambiental/` como forma de separar sitios.
-4. Reutilizar el árbol 9 para Tambopata institucional y el árbol 13 para ambiente, porque ya tienen textos en español y el aviso académico. Crear raíces nuevas para Cauce, participación, transparencia, servicios y turismo.
+4. Reutilizar el árbol 9 para Tambopata institucional y el árbol 13 para ambiente, porque ya tienen contenidos en español. Crear raíces nuevas para Cauce, participación, transparencia, servicios y turismo.
 5. Marcar la página 9 como raíz de sitio cuando se edite ese árbol. Hoy el flag no coincide con `rootPageId`.
 6. Quitar Camino del enrutado público sin borrar todavía sus páginas ni desinstalar el paquete. Hace falta una base que no compita con los hosts de Cauce, o retirar el archivo de sitio. Las fotos de `public/fileadmin/camino/` son material del tema, no fotografías de Madre de Dios.
 7. Compartir el set del site package entre los portales de Cauce. Camino conserva `typo3/theme-camino` solo mientras su sitio siga existiendo.

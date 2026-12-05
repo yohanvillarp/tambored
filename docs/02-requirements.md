@@ -4,7 +4,7 @@ Los requisitos describen el producto. El primer conjunto integrado es la primera
 
 ## Decisiones confirmadas
 
-- Un ciudadano debe poder entender que el sitio es un prototipo académico independiente.
+- El pie y el aviso legal identifican a Cauce como empresa ficticia e independiente de las entidades gubernamentales. Los conjuntos de datos simulados se identifican donde se consultan.
 - La inteligencia artificial apoya el proceso y no sustituye la confirmación humana.
 - La clasificación del reporte por IA es una función central. La clasificación manual existe solo cuando el proveedor falla.
 - SAM 3.1, el procesamiento documental, la transcripción de voz y las interfaces generativas forman parte de la visión. Se implementan cuando sus dependencias y una prueba verificable lo permiten. Antigravity sigue investigándolas.
@@ -12,14 +12,14 @@ Los requisitos describen el producto. El primer conjunto integrado es la primera
 - No se inventan requisitos legales de trámites.
 - Las cifras públicas se calculan desde registros del sistema.
 - El texto, las imágenes y los enlaces editoriales se administran en TYPO3. Fluid no es su almacén. El inventario está en [11-editorial-inventory.md](11-editorial-inventory.md).
-- No se envían datos personales reales a un proveedor externo. El prototipo usa datos ficticios.
+- No se envían datos personales reales a un proveedor externo. Las pruebas con el proveedor usan datos ficticios.
 - Las credenciales del proveedor de IA permanecen en el servidor.
 
 ## Propuesta — producto completo
 
 ### Portal Cauce
 
-Presenta la plataforma, los territorios y los servicios. Tambopata es la implementación actual. Manu y Tahuamanu se anuncian como futuras.
+Presenta la identidad corporativa, los territorios, las líneas de actuación y los portales especializados. Tambopata es la implementación actual. Manu y Tahuamanu se anuncian como futuras.
 
 ### Portal institucional de Tambopata
 
@@ -66,7 +66,7 @@ Si el proveedor de IA no responde, los pasos 2 y 9 siguen siendo posibles: la pe
 
 Es la primera entrega porque cada paso deja un registro que el siguiente puede usar. Los otros portales y las demás capacidades siguen en el producto.
 
-1. Aviso visible de prototipo académico.
+1. Aclaración legal discreta y señalización de los datos simulados.
 2. Configuración de sitios reproducible y semilla idempotente. Ya está en local.
 3. Un modelo de reporte compartido por participación y ambiente.
 4. Cliente de IA con esquema, límites y respuesta degradada.

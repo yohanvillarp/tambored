@@ -254,12 +254,12 @@ final class EnsureCauceSitesCommand extends Command
         $replacements = [
             51 => [
                 'header' => '¿Qué es Cauce?',
-                'bodytext' => '<p>Cauce es un prototipo académico de participación ciudadana. Tambopata es su primera implementación. No representa a una entidad gubernamental ni sustituye canales oficiales de información pública.</p>',
+                'bodytext' => '<p>Tambopata es la primera implementación de Cauce. Su portal reúne información local, comunicados y avances de gestión territorial para Tambopata y Puerto Maldonado.</p>',
                 'legacyHeader' => '¿Qué es TamboRed?',
             ],
             53 => [
-                'header' => 'Un portal de demostración',
-                'bodytext' => '<p>Ambiente es un espacio de demostración académica dentro de Cauce para organizar programas y publicaciones de temática ambiental. No representa a una entidad gubernamental ni sustituye canales oficiales de información pública.</p>',
+                'header' => 'Programas y publicaciones ambientales',
+                'bodytext' => '<p>Ambiente reúne programas, publicaciones y reportes sobre el cuidado ambiental en Madre de Dios.</p>',
                 'legacyHeader' => 'Un portal temático de demostración',
             ],
         ];
@@ -282,7 +282,7 @@ final class EnsureCauceSitesCommand extends Command
                     ],
                 ],
             ]);
-            $io->writeln(sprintf('Actualizado el texto de demostración %d.', $uid));
+            $io->writeln(sprintf('Actualizado el texto introductorio %d.', $uid));
         }
     }
 
@@ -342,7 +342,7 @@ final class EnsureCauceSitesCommand extends Command
         return [
             self::page(201, 200, 'cauce', 'La plataforma', '/la-plataforma', false),
             self::page(202, 200, 'cauce', 'Territorios', '/territorios', false),
-            self::page(203, 200, 'cauce', 'Alcance académico', '/alcance-academico', false),
+            self::page(203, 200, 'cauce', 'Aviso legal', '/alcance-academico', false),
             self::page(10, 9, 'tambopata', 'Gestión Ambiental', '/gestion-ambiental', false),
             self::page(11, 9, 'tambopata', 'Desarrollo Social', '/desarrollo-social', false),
             self::page(12, 9, 'tambopata', 'Seguridad Ciudadana', '/seguridad-ciudadana', false),

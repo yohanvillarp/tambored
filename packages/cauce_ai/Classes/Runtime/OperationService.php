@@ -40,10 +40,11 @@ final class OperationService
         } catch (SchemaException $exception) {
             return $this->storeFallback($modeName, $operation, '', $userData, $exception->getMessage(), $subjectTable, $subjectUid);
         }
-        // Earlier caches used a different segmentation parser and photo relevance prompt.
+        // Separate cached results from earlier parsers and prompts.
         $cacheOperation = match ($operation) {
             'image.segment' => $operation . '|v2|' . $modeName,
-            'image.classify' => $operation . '|v3|' . $modeName,
+            'image.classify' => $operation . '|v4|' . $modeName,
+            'communique.draft' => $operation . '|positioning-v1|' . $modeName,
             'audio.transcribe', 'document.extract', 'tools.call' => $operation . '|live-v1|' . $modeName,
             default => $operation,
         };

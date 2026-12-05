@@ -4243,11 +4243,12 @@ body:not([data-portal="cauce"]) .flagship-hero {
   outline-offset: -4px;
 }
 
-/* Cabecera interior compacta y jerarquía limpia sin espacio muerto */
+/* Cabecera interior documental (cuarto oscuro coherente con portada y menú) */
 .page-head {
-  background: var(--canvas);
-  border-bottom: 1px solid var(--rule);
-  padding: clamp(20px, 2.4vw, 30px) 0 clamp(18px, 2vw, 24px);
+  background: var(--surface-night);
+  color: var(--ink-on-dark);
+  border-bottom: 1px solid var(--rule-on-dark);
+  padding: clamp(28px, 3.6vw, 44px) 0 clamp(24px, 3vw, 36px);
 }
 
 .page-head__inner {
@@ -4255,25 +4256,27 @@ body:not([data-portal="cauce"]) .flagship-hero {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px 32px;
+  gap: 12px 40px;
 }
 
 .page-head h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(24px, 2.6vw, 34px);
-  font-weight: 500;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-  color: var(--ink);
+  font-size: clamp(30px, 3.6vw, 46px);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  color: #ffffff;
 }
 
 .page-head__sub {
   margin: 0;
-  font-size: 14.5px;
-  line-height: 1.5;
-  color: var(--ink-muted);
-  max-width: 58ch;
+  padding-left: 16px;
+  border-left: 2px solid var(--sunlight);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-on-dark-soft);
+  max-width: 56ch;
 }
 
 .interior-editorial > .section-band:first-of-type {
@@ -6341,6 +6344,28 @@ body.is-nav-open .site-bar .mobile-trigger {
 
 .nav-overlay__academic:hover {
   color: #ffffff;
+}
+
+.axes-cinema-frame--after-prose {
+  margin-top: clamp(28px, 3.6vw, 44px);
+  margin-bottom: 0;
+}
+
+.axes-cinema-frame--compact {
+  margin-bottom: clamp(32px, 4vw, 48px);
+}
+
+.section-band--night .ed-manifesto__pillars,
+.section-band--night .ed-values-strip {
+  border-color: var(--rule-on-dark);
+}
+
+.section-band--night .ed-pillar--major h3 {
+  color: var(--sunlight-soft);
+}
+
+.section-band--night .ed-value-col p {
+  color: var(--ink-on-dark-soft);
 }
 
 /* Adaptación móvil limpia y directa (sin forzar la composición de escritorio) */
