@@ -1,0 +1,22 @@
+# SAM 3.1 alojado en Meta Model API
+
+Documentación oficial consultada el 4 de diciembre de 2026.
+
+## Solicitudes y prompts
+
+- `sam-3.1` usa `POST https://api.meta.ai/v1/responses` con Bearer, un mensaje de usuario y bloques tipados `input_text` e `input_image` o `input_video`. Un data URL sirve para una imagen inline. Cauce envía JPEG regrabado y usa SSE. La guía general también describe respuestas completas sin streaming. [Guía de SAM](https://dev.meta.ai/docs/sam/overview) · [Responses API](https://dev.meta.ai/docs/protocols/responses)
+- Para conceptos, envía una frase nominal corta por solicitud. Los atributos visuales concretos afinan la búsqueda. Meta advierte que las órdenes, preguntas, listas de conceptos, negaciones y relaciones espaciales dan resultados pobres o inconsistentes. Los ejemplos de Meta usan inglés. Trátalo como un buen control experimental. La documentación consultada no lo impone como requisito. [Prompts de concepto](https://dev.meta.ai/docs/sam/segmenting#write-the-concept-prompt)
+- La API alojada admite prompts de objeto con cajas, puntos y máscaras mediante una gramática especial en `input_text`. Los prompts de objeto y los de concepto son rutas alternativas. Para puntos negativos y agrupación por ID usa el constructor oficial cuando encaje. Las coordenadas corresponden al tamaño de la imagen tal como se muestra después de aplicar su orientación. [Prompts de objeto](https://dev.meta.ai/docs/sam/segmenting#prompt-with-boxes-points-and-masks) · [Bibliotecas oficiales](https://dev.meta.ai/docs/sam/client-libraries)
+
+## Salida y coordenadas
+
+- El canal `output_text` lleva tokens de geometría. Acumula los eventos `response.output_text.delta`. El protocolo también define `response.output_text.done` con el texto completo y `response.completed` con la respuesta final. Al usar texto final y fragmentos, evita duplicarlos. Distingue una salida completada vacía de `response.incomplete`, `response.failed` o una conexión cerrada antes de completar. [Salida de SAM](https://dev.meta.ai/docs/sam/reading-segmentation) · [Esquemas de eventos](https://dev.meta.ai/docs/api-reference/responses/schemas)
+- Una imagen usa el marcador `<0f>`. Cada objeto lleva un ID, un token de caja y un token de máscara. La caja indica las esquinas en píxeles y repite las dimensiones de la imagen. Valida dimensiones positivas, esquinas ordenadas y coordenadas dentro de la imagen antes de normalizar. Los extremos son inclusivos en la gramática de SAM. Por ejemplo, en los ejemplos de Meta el rango horizontal de 353 a 453 corresponde a 101 píxeles. [Gramática de imagen](https://dev.meta.ai/docs/sam/reading-segmentation#image-output-grammar) · [Conversión de coordenadas](https://dev.meta.ai/docs/sam/segmenting#convert-coordinates-to-media-pixels)
+- Las máscaras pueden usar marcas `~` o `!` y llevan un payload base85. Para decodificarlas o seguir objetos por ID entre fotogramas, prefiere evaluar `@meta-sam/parser` o `meta_sam_parser`. En Cauce las cajas las lee el cliente PHP y se descartan las máscaras. Los píxeles y las coordenadas normalizadas no proporcionan escala, área real ni profundidad. [Máscaras](https://dev.meta.ai/docs/sam/reading-segmentation#mask) · [Bibliotecas oficiales](https://dev.meta.ai/docs/sam/client-libraries)
+- Para video, los fotogramas pueden tener saltos y los IDs de objeto pueden ser dispersos. Verifica los límites vigentes y la estrategia de Files API si se amplía Cauce a video. [Límites del proveedor](https://dev.meta.ai/docs/sam/segmenting#limits)
+
+## Prueba y privacidad
+
+En simulación HTTP verifica una caja conocida, respuesta completada vacía, texto final, interrupción y caja fuera de rango. Para una prueba autorizada en vivo usa una imagen pública o sintética con un objeto inequívoco, un solo concepto y una entrada que no reutilice accidentalmente la caché. Informa por separado el acceso al modelo, la detección y el renderizado.
+
+Meta factura SAM por imagen o fotograma procesado. El límite de Cauce cuenta operaciones y los reintentos son solicitudes individuales. Usa el modelo estándar. La opción `store: false` controla el almacenamiento de la respuesta y por sí sola no demuestra que la cuenta tenga Zero Data Retention. [Precios y límites](https://dev.meta.ai/docs/pricing-rate-limits) · [Contributor mode](https://dev.meta.ai/help/policies-and-privacy/contributor-tier) · [Retención](https://dev.meta.ai/help/policies-and-privacy/zero-data-retention)

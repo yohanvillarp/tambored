@@ -26,6 +26,8 @@ El orden de trabajo sale de las dependencias técnicas, la calidad, la mantenibi
 
 El primer conjunto integrado —reporte, moderación, mapa, intervención, indicador y comunicado— es la primera entrega coherente. El producto sigue incluyendo los siete portales y las capacidades investigadas: SAM 3.1, procesamiento documental, transcripción de voz e interfaces generativas. Cada una entra cuando sus dependencias están resueltas y la implementación es verificable.
 
+Prueba el comportamiento que añade Cauce y confía en las APIs nativas de TYPO3 cuando su uso está documentado. Reutiliza las pruebas, las herramientas y las comprobaciones válidas. Añade regresiones proporcionales al riesgo de seguridad, permisos e integridad. Concentra el trabajo en las funcionalidades del producto y evita auditorías repetidas y entornos auxiliares para casos menores.
+
 ## Contenido editorial
 
 TYPO3 es la fuente principal del contenido editorial. El detalle y el inventario están en `docs/03-architecture.md` y `docs/11-editorial-inventory.md`.

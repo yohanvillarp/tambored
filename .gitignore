@@ -6,6 +6,7 @@ nbproject
 /vendor
 /public/*
 !/public/.htaccess
+!/public/favicon.ico
 
 /vendor/
 /var/

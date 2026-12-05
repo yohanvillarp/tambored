@@ -11,7 +11,7 @@ Paquete: `cauce_ai`. Ningún portal llama a `api.meta.ai` por su cuenta.
 
 `simulated` no abre red. La respuesta lleva `mode: simulated` y `accountVerified: false`. Una prueba simulada no cuenta como verificación de la cuenta.
 
-La clave vive en `.env`, en la raíz del repositorio. Ese archivo está cubierto por `.gitignore` (`.env` y `.env.*`, con la excepción `!.env.example`). El ejemplo versionado es `.env.example` y no lleva secreto. PHP lee `.env` al construir el modo y no pisa una variable que el proceso ya tenga. La clave no se escribe en la bitácora, no viaja al navegador y no va en `.ddev/config.yaml`. Con `CAUCE_AI_MODE=live` y la clave presente, `image.classify`, `document.extract` y `communique.draft` usan `https://api.meta.ai/v1/chat/completions`. La voz, SAM, la generación de imágenes y las herramientas siguen simuladas.
+La clave vive en `.env`, en la raíz del repositorio. Ese archivo está cubierto por `.gitignore` (`.env` y `.env.*`, con la excepción `!.env.example`). El ejemplo versionado es `.env.example` y no lleva secreto. PHP lee `.env` al construir el modo y no pisa una variable que el proceso ya tenga. La clave permanece en el servidor. Con `CAUCE_AI_MODE=live` y la clave presente, `image.classify`, `document.extract` y `communique.draft` usan `https://api.meta.ai/v1/chat/completions`. `image.segment` usa `https://api.meta.ai/v1/responses`. La voz, la generación de imágenes y las herramientas siguen simuladas.
 
 ## Proveedor documentado, no verificado aquí
 
@@ -24,7 +24,7 @@ Una foto real, el 3 de diciembre de 2026, recibió HTTP 200 y `content` vacío: 
 | `image.classify` | Visión y JSON Schema en chat completions | `cauce_incident_classification` | En vivo solo con modo `live` y clave. Si no, simulada |
 | `document.extract` | Comprensión de archivos | `cauce_document_extraction` | Simulada y validada |
 | `audio.transcribe` | `muse-voice-transcribe-1.0` | `cauce_transcript` | Simulada y validada |
-| `image.segment` | `sam-3.1` | `cauce_segmentation` | Simulada. Las cajas no son medidas físicas |
+| `image.segment` | `sam-3.1` | `cauce_segmentation` | Implementada en vivo con modo `live` y clave. Transporte verificado con simulación HTTP |
 | `image.generate` | `muse-image-1.0` | `cauce_generated_image` | Simulada. No produce un archivo real |
 | `tools.call` | Function calling | `cauce_tool_result` | Ejecuta solo herramientas registradas |
 | `communique.draft` | Texto a partir de una ficha cerrada | `cauce_communique` | En vivo solo con modo `live` y clave. El código y las cifras los añade el servidor |
@@ -51,7 +51,7 @@ El esquema exigido, alineado con el catálogo de categorías, es:
     "severity_proposal",
     "confidence",
     "privacy_warning",
-    "visual_evidence_notes"
+    "evidence_issue"
   ],
   "properties": {
     "is_valid_urban_incident": {"type": "boolean"},
@@ -63,12 +63,18 @@ El esquema exigido, alineado con el catálogo de categorías, es:
     "severity_proposal": {"type": "string", "enum": ["baja", "media", "alta"]},
     "confidence": {"type": "number"},
     "privacy_warning": {"type": "boolean"},
-    "visual_evidence_notes": {"type": "array", "items": {"type": "string"}}
+    "evidence_issue": {"type": "string", "enum": ["none", "illustration", "unrelated", "unclear"]}
   }
 }
 ```
 
-El texto de la ciudadanía viaja en el mensaje de usuario, nunca en el de sistema. Una respuesta que no cumple el esquema se rechaza y la operación queda en estado `rejected`. El reporte no se confirma con ella.
+El texto de la ciudadanía viaja en el mensaje de usuario. Cuando hay evidencia pertinente, el modelo propone un título corto y una descripción de una frase. Con una imagen descartada, esos campos deben quedar vacíos y se devuelve un código `evidence_issue`. Participación traduce ese código a un mensaje breve. Una respuesta que incumple el esquema produce `fallback: true`.
+
+## Segmentación de imágenes
+
+`POST /cauce/api/reports/segment` recibe `{imageBase64, prompt}`. Participación usa un concepto visual según la categoría seleccionada, como `pothole` para «Bache». El comentario breve queda en el flujo del reporte. Las categorías generales requieren seleccionar una categoría con un objeto visible antes de segmentar desde la interfaz. El servidor regraba la imagen como JPEG y lee los eventos SSE hasta `response.completed`, incluido el texto final cuando está presente. Una respuesta completada sin coincidencias devuelve `boxes: []`. Una respuesta incompleta o una caja inválida produce `fallback: true`. [Solicitud de SAM](https://dev.meta.ai/docs/sam/segmenting) · [Formato de salida](https://dev.meta.ai/docs/sam/reading-segmentation)
+
+El esquema `cauce_segmentation` exige `{prompt, boxes: [{x, y, width, height}], physical_measurement: false}`. Las coordenadas se normalizan al intervalo `[0, 1]` respecto a la imagen. Las máscaras del proveedor se descartan. La caché usa la operación, el hash de la imagen regrabada y el prompt. Una salida en vivo validada, incluida su reutilización desde caché, lleva `mode: live` y `accountVerified: true`. Participación solicita SAM cuando la persona abre la capa de segmentación o pide repetirla. La clasificación por sí sola no inicia esa segunda solicitud.
 
 ## Herramientas
 
@@ -80,8 +86,8 @@ Cada intento se guarda en `tx_cauceai_operation` con la operación, el modelo, e
 
 El límite diario, un error de validación o un fallo del transporte devuelven el modo degradado: `fallback: true` y `proposal: null`. El alta manual del reporte sigue disponible.
 
-El cliente en vivo usa un tiempo de espera de 30 segundos y un solo reintento ante HTTP 429 o 503. No reintenta un 4xx.
+El cliente en vivo usa un tiempo de espera de 30 segundos por solicitud. Solo reintenta una vez ante HTTP 429 o 503.
 
 ## Seguridad
 
-La clave no se lee desde Git ni se envía al navegador. Las imágenes se regraban antes de guardarse. El modo simulado escribe en las notas la marca `SIMULATED`.
+La clave permanece en el servidor. Las imágenes se regraban antes de guardarse. La interfaz identifica el modo simulado a partir de `mode` y `accountVerified`.

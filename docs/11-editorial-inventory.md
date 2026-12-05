@@ -25,7 +25,7 @@ Actualización del 4 de diciembre de 2026 tras la migración editorial a cinco C
 | Cauce `/` y `/la-plataforma`, `/territorios`, `/alcance-academico` | Hero, ecosistema, territorios, principios y bandas | `ContentElements/Cauce*.fluid.html` | 100% `tt_content` + `tx_tamboredsitepackage_item` + FAL (`fileadmin/cauce/editorial/madre-de-dios-hero.jpg`). Parcial estático `CauceHome.fluid.html` eliminado. |
 | Tambopata `/` | Comunicados publicados | `TambopataHome.fluid.html`, `tambopata.ts` | Fuente única `GET /cauce/api/communiques` (`tx_caucereports_communique`) con filtro por estado y estados de carga/vacío/error. Notas de muestra eliminadas. |
 | Tambopata `/` | Últimos casos y áreas de gestión | `TambopataHome.fluid.html`, `tambopata.ts` | `GET /cauce/api/reports/public` y `mainMenu` desde TYPO3. |
-| Tambopata `/` | Agenda y publicaciones institucionales | `TambopataHome.fluid.html` | Estado vacío honesto (jornadas fijas de muestra eliminadas) a la espera de modelo estructurado de noticias/eventos coordinado con backend. |
+| Tambopata `/` | Agenda y publicaciones institucionales | `TambopataHome.fluid.html` | El Site Set entrega registros de TYPO3. Antigravity integrará las listas en el parcial según el [contrato editorial](contracts/tambopata-editorial.md). |
 | Participación `/` y `/mapa` | Estudio, Kori, duplicados, seguimiento `CAU-...`, mapa y comparador | `ParticipaStudio.fluid.html`, `ReportTracker.fluid.html`, `participa.ts`, `tracker.ts`, `mascot.ts`, `alerts.ts` | `cauce_ai` y `cauce_reports` (`/cauce/api/reports/*`, `/cauce/api/audio/transcribe`). `STORY_STAGES` eliminado de `ui.ts`. |
 | Transparencia `/`, `/indicadores`, `/documentos` | Indicadores, seguimiento `CAU-...`, trazabilidad con evidencias antes/después y sala documental | `TransparenciaPanel.fluid.html`, `ReportTracker.fluid.html`, `TransparenciaDocs.fluid.html`, `transparencia.ts`, `tracker.ts` | Fuente única `GET /cauce/api/indicators`, `GET /cauce/api/reports/*` y `GET /cauce/api/documents` (`SAMPLE_DOCS` y tarjetas fijas eliminados). |
 | Servicios `/` y `/catalogo` | Orientación guiada y catálogo de trámites | `ServiciosHome.fluid.html`, `servicios.ts` | Fuente única `GET /cauce/api/procedures` (`tx_caucereports_procedure`). `serviceGuides` y tarjetas fijas eliminados. |
@@ -45,3 +45,22 @@ Actualización del 4 de diciembre de 2026 tras la migración editorial a cinco C
 - Eliminados `serviceGuides`, `ATTRACTIONS`, `SAMPLE_DOCS`, `STORY_STAGES` y todas las tarjetas estáticas duplicadas en `ServiciosHome`, `TurismoHome` y `TransparenciaDocs`.
 - Eliminadas las notas y jornadas fijas de muestra en `TambopataHome.fluid.html`.
 - Eliminados los enlaces hardcodeados `*.ddev.site` en `Header`, `Footer`, `Home` y `TambopataHome`.
+
+## Semilla y permisos editoriales
+
+Antes de inicializar una instalación, aplica las adiciones de esquema en **Maintenance → Analyze Database Structure**. Ejecuta `tambored:sites:ensure` y después `tambored:editorial:seed`. La semilla registra cada clave en `tx_tamboredsitepackage_seed` solo cuando la unidad de escritura termina. DataHandler remapea los identificadores temporales sin guiones bajos y guarda las relaciones y sus contadores. Un fallo revierte ese bloque. Un archivo que ya se copió a FAL se reutiliza al reintentar.
+
+En una instalación con contenido anterior, `--adopt=ruta.json` registra decisiones revisadas, por ejemplo `{"cauce/home/hero":74,"cauce/home/principios":null}`. El UID debe ser el registro original de LIVE. `null` registra una omisión deliberada, incluso si el registro anterior ya no existe. Conserva la tabla de seguimiento en los respaldos. La semilla respeta los cambios, la visibilidad y las eliminaciones posteriores a la adopción. Los bloques antiguos con relaciones faltantes se revisan en la ficha del contenido antes de adoptarlos.
+
+`tambored:editorial:roles <portal>` muestra el alcance. Con `--apply` crea los grupos de Edición, Revisión y Publicación, los montajes y el workspace del portal. Revisión accede a su etapa y Publicación es propietaria del workspace. El permiso de contenido (mostrar y editar contenido, máscara 17) se asigna al grupo Edición en el árbol acordado. Revisión y Publicación lo heredan. La activación requiere elegir las membresías de cada portal y comprobar el acceso con una cuenta no administrativa. El administrador general se conserva por separado. Los grupos de portales carecen de acceso al módulo de moderación compartido y al almacenamiento privado de evidencias.
+
+En DDEV se respaldó la base antes de aplicar el esquema, adoptar los 17 bloques originales y activar las membresías editoriales. Tambopata y Ambiente conservaron sus workspaces y las etapas existentes mediante `--adopt-workspace`. Los otros cinco portales tienen workspaces propios.
+
+| Cuenta local | Perfil | Ámbito |
+|---|---|---|
+| `editor_tambored` (UID 3) | Edición | Tambopata, Cauce, Servicios y Turismo |
+| `editor_ambiental` (UID 4) | Edición y moderación de reportes | Edición en Ambiente, Participación y Transparencia. La cola de reportes es transversal |
+| `revisor_cauce` (UID 5) | Revisión | Los siete portales |
+| `publicador_cauce` (UID 6) | Publicación y comunicados | Los siete portales |
+
+Las cuentas UID 5 y 6 se habilitan desde el backend después de asignar contraseñas individuales. La cuenta administrativa UID 2 sigue intacta. El módulo Reportes valida por separado la moderación y la redacción y publicación de comunicados. Las cuentas editoriales trabajan en borradores y Publicación envía a LIVE desde cada workspace. La regresión local se ejecuta con `ddev exec php packages/tambored_sitepackage/Tests/Integration/EditorialLifecycle.php`.

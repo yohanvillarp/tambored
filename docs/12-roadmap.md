@@ -6,9 +6,11 @@ Los siete sitios y sus árboles ya existen en DDEV. Las portadas tienen bloques 
 
 ## Coordinación activa
 
-- Codex mantiene la semilla editorial, las relaciones IRRE y FAL, sus pruebas de persistencia y el modelo de permisos. Consulta esta lista y el diff antes de intervenir en configuración compartida.
+- Codex aplicó el esquema, activó las membresías de los editores y separó la moderación de reportes de la publicación de comunicados. Las cuentas nuevas de Revisión y Publicación esperan la configuración de contraseñas. El detalle está en [el inventario editorial](11-editorial-inventory.md#semilla-y-permisos-editoriales).
 - Antigravity mantiene la integración visual de los CTypes y del contenido residual. Las plantillas, TypeScript, CSS, Kori, Motion y los artefactos de Vite forman parte de ese trabajo.
 - Los cambios de payload de catálogo o publicación se registran en [los contratos](contracts/README.md) antes de ajustar frontend y backend.
+- El modelo de agenda y publicaciones ya alimenta la portada de Tambopata a través del Site Set. Antigravity puede conectar el parcial al [contrato de Tambopata](contracts/tambopata-editorial.md).
+- Participación distingue una respuesta válida de SAM sin coincidencias de un fallo de segmentación.
 
 ## Decisiones confirmadas
 
@@ -19,9 +21,9 @@ Los siete sitios y sus árboles ya existen en DDEV. Las portadas tienen bloques 
 ## Hechos que ordenan el trabajo
 
 1. Los siete sitios locales resuelven por HTTPS con `Development/Local`.
-2. Los árboles iniciales salen de `tambored:sites:ensure`. El contenido editorial rico sigue viviendo en la base, no en Git.
-3. Hay un Compose de borrador y un workflow que solo valida Composer. No hay pruebas de extensión ni imagen construida.
-4. La IA del proveedor está documentada y no está probada con esta cuenta. El cliente común precede a la clasificación, a SAM, al PDF y a la voz.
+2. `tambored:sites:ensure` crea los árboles iniciales y `tambored:editorial:seed` instala los bloques de partida. TYPO3 conserva las ediciones posteriores.
+3. Hay pruebas de dominio, IA y semilla editorial. GitHub Actions valida Composer y la imagen de producción sigue pendiente de construcción.
+4. El cliente común admite clasificación, extracción y borradores de comunicados mediante el proveedor configurado. Las pruebas de esta fase usan clientes simulados.
 
 ## Hecho en esta fase
 

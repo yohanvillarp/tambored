@@ -28,6 +28,7 @@ Respuesta 200:
   "accountVerified": false,
   "fallback": false,
   "operationUid": 1,
+  "evidenceRejected": false,
   "proposal": {}
 }
 ```
@@ -52,11 +53,14 @@ Crea un reporte en `pending_moderation`.
   "longitude": -69.189,
   "locationConsent": true,
   "imageBase64": "<bytes en base64>",
+  "note": "",
   "duplicateOf": ""
 }
 ```
 
 `locationConsent` tiene que ser `true`. `duplicateOf` es un `publicCode` opcional. La imagen es obligatoria en este contrato.
+
+El servidor comprueba la foto antes de crear el reporte o guardar su evidencia. `note` es opcional. Enviar la misma nota y el mismo ámbito que en `analyze` permite reutilizar el análisis de la imagen regrabada. El servidor pide otra foto solo si un análisis en vivo validado determina que la imagen es ajena a una incidencia, con confianza de al menos 0.90. Las fotos ambiguas y los envíos sin análisis en vivo disponible siguen a moderación. `evidenceRejected` en `analyze` anticipa esa misma decisión.
 
 Respuesta 201:
 
@@ -72,7 +76,7 @@ Respuesta 201:
 
 Los posibles duplicados son reportes del mismo ámbito y categoría, no rechazados, a 80 m o menos. No se fusionan solos.
 
-Errores 400: `invalid_json`, `invalid_scope`, `inactive_territory`, `unknown_category`, `category_scope`, `unknown_department`, `location_required`, `outside_area`, `invalid_image`.
+Errores 400: `invalid_json`, `invalid_report_text`, `invalid_scope`, `inactive_territory`, `unknown_category`, `category_scope`, `unknown_department`, `location_required`, `outside_area`, `invalid_image`, `unrelated_evidence`. `invalid_report_text` pide título y descripción con texto. `unrelated_evidence` pide una fotografía donde se vea la incidencia.
 
 ## `GET /cauce/api/reports/public`
 

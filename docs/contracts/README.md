@@ -7,6 +7,7 @@ No describen la interfaz visual.
 | Contrato | Contenido |
 |---|---|
 | [domain.md](domain.md) | Registros compartidos por los siete portales |
+| [tambopata-editorial.md](tambopata-editorial.md) | Registros y variables Fluid de publicaciones y agenda |
 | [reports.md](reports.md) | Flujo de reportes y HTTP JSON |
 | [ai.md](ai.md) | Operaciones de Meta Model API y modo simulado |
 | [indicators.md](indicators.md) | Cifras calculadas desde registros |
