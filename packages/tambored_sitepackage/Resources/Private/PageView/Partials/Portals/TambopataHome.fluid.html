@@ -74,6 +74,70 @@
     </div>
 </section>
 
+<!-- Publicaciones institucionales administradas en TYPO3 (tambopataPublications) -->
+<section id="publicaciones-tambopata" class="section-band section-band--compact-top" data-motion-reveal>
+    <div class="wrap">
+        <div class="section-intro">
+            <div>
+                <span class="kicker">Publicaciones locales</span>
+                <h2>Notas y avances editoriales de Tambopata.</h2>
+            </div>
+            <p>
+                Publicaciones administradas directamente en TYPO3 con fecha, categoría, autoría y detalle completo.
+            </p>
+        </div>
+
+        <f:if condition="{tambopataPublications}">
+            <f:then>
+                <div class="tambo-pub-grid">
+                    <f:for each="{tambopataPublications}" as="pub">
+                        <article id="publicacion-{pub.data.uid}" class="tambo-pub-card" data-motion-item>
+                            <f:if condition="{pub.images.0}">
+                                <figure class="tambo-pub-card__media">
+                                    <f:image image="{pub.images.0}" alt="{pub.images.0.alternative}" title="{pub.images.0.title}" loading="lazy" />
+                                </figure>
+                            </f:if>
+                            <div class="tambo-pub-card__body">
+                                <div class="tambo-pub-card__meta mono">
+                                    <f:if condition="{pub.categories.0.data.title}">
+                                        <span class="tambo-pub-card__cat">{pub.categories.0.data.title}</span>
+                                    </f:if>
+                                    <f:if condition="{pub.data.activity_date}">
+                                        <time datetime="{pub.data.activity_date -> f:format.date(format: 'c')}">
+                                            {pub.data.activity_date -> f:format.date(format: 'd/m/Y')}
+                                        </time>
+                                    </f:if>
+                                </div>
+                                <h3>{pub.data.title}</h3>
+                                <f:if condition="{pub.data.summary}">
+                                    <p class="tambo-pub-card__summary">{pub.data.summary}</p>
+                                </f:if>
+                                <f:if condition="{pub.data.author}">
+                                    <span class="tambo-pub-card__author">Por {pub.data.author}</span>
+                                </f:if>
+                                <f:if condition="{pub.data.bodytext}">
+                                    <details class="tambo-pub-card__detail">
+                                        <summary class="mono">Leer detalle completo</summary>
+                                        <div class="tambo-pub-card__richtext">
+                                            <f:format.html>{pub.data.bodytext}</f:format.html>
+                                        </div>
+                                    </details>
+                                </f:if>
+                            </div>
+                        </article>
+                    </f:for>
+                </div>
+            </f:then>
+            <f:else>
+                <div class="cauce-state-box cauce-state-box--empty" role="status">
+                    <strong>Sin publicaciones editoriales visibles</strong>
+                    <p>Las publicaciones institucionales creadas en el módulo Lista de Tambopata aparecerán automáticamente aquí.</p>
+                </div>
+            </f:else>
+        </f:if>
+    </div>
+</section>
+
 <!-- Áreas de gestión generadas dinámicamente desde el árbol real de TYPO3 -->
 <section class="section-band section-band--stone" data-motion-reveal>
     <div class="wrap">
@@ -134,23 +198,62 @@
             <div class="tambo-col-head">
                 <f:render partial="Icon" arguments="{name: 'calendar', size: 24, class: 'tambo-accent-icon'}" />
                 <div>
-                    <span class="kicker" style="margin-bottom:6px;">Agenda y publicaciones</span>
+                    <span class="kicker" style="margin-bottom:6px;">Agenda local</span>
                     <h2>Actividades territoriales</h2>
                 </div>
             </div>
-            <div class="cauce-state-box cauce-state-box--empty" role="status">
-                <strong>Sin jornadas programadas en el calendario público</strong>
-                <p>Las noticias y eventos institucionales se mostrarán aquí cuando se publiquen registros estructurados con fecha, categoría y detalles verificados.</p>
-                <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
-                    <f:link.page pageUid="210" section="estudio-reporte" class="cta cta--solid">
-                        <span>Reportar una incidencia</span>
-                        <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16}" />
-                    </f:link.page>
-                    <f:link.page pageUid="220" class="cta cta--outline">
-                        Consultar indicadores
-                    </f:link.page>
-                </div>
-            </div>
+            <f:if condition="{tambopataAgenda}">
+                <f:then>
+                    <ol class="tambo-agenda">
+                        <f:for each="{tambopataAgenda}" as="ev">
+                            <li id="actividad-{ev.data.uid}" class="tambo-agenda__item" data-motion-item>
+                                <span class="mono tambo-agenda__date">
+                                    <f:if condition="{ev.data.activity_date}">
+                                        <time datetime="{ev.data.activity_date -> f:format.date(format: 'c')}">
+                                            {ev.data.activity_date -> f:format.date(format: 'd/m/Y · H:i')}
+                                        </time>
+                                    </f:if>
+                                    <f:if condition="{ev.categories.0.data.title}">
+                                        <span class="tambo-agenda__cat"> · {ev.categories.0.data.title}</span>
+                                    </f:if>
+                                </span>
+                                <div>
+                                    <h4>{ev.data.title}</h4>
+                                    <f:if condition="{ev.data.summary}">
+                                        <p>{ev.data.summary}</p>
+                                    </f:if>
+                                    <f:if condition="{ev.data.author}">
+                                        <span class="tambo-pub-card__author">Convoca: {ev.data.author}</span>
+                                    </f:if>
+                                    <f:if condition="{ev.data.bodytext}">
+                                        <details class="tambo-pub-card__detail">
+                                            <summary class="mono">Ver detalles de la actividad</summary>
+                                            <div class="tambo-pub-card__richtext">
+                                                <f:format.html>{ev.data.bodytext}</f:format.html>
+                                            </div>
+                                        </details>
+                                    </f:if>
+                                </div>
+                            </li>
+                        </f:for>
+                    </ol>
+                </f:then>
+                <f:else>
+                    <div class="cauce-state-box cauce-state-box--empty" role="status">
+                        <strong>Sin jornadas programadas en el calendario público</strong>
+                        <p>Las actividades institucionales publicadas desde TYPO3 aparecerán aquí ordenadas por fecha de inicio.</p>
+                        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
+                            <f:link.page pageUid="210" section="estudio-reporte" class="cta cta--solid">
+                                <span>Reportar una incidencia</span>
+                                <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16}" />
+                            </f:link.page>
+                            <f:link.page pageUid="220" class="cta cta--outline">
+                                Consultar indicadores
+                            </f:link.page>
+                        </div>
+                    </div>
+                </f:else>
+            </f:if>
         </div>
     </div>
 </section>

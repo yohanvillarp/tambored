@@ -33,6 +33,30 @@ const CATEGORY_SCOPE_MAP: Record<string, string> = {
   otro: 'ambos',
 };
 
+const SEGMENTATION_CONCEPTS: Partial<Record<string, string>> = {
+  bache: 'pothole',
+  residuos: 'pile of garbage',
+  inundacion: 'standing water',
+  alumbrado: 'streetlight',
+  senalizacion: 'traffic sign',
+};
+
+const SAM_CONCEPT_ALTERNATIVES: Record<string, string[]> = {
+  bache: ['pothole', 'hole in road', 'puddle', 'damaged asphalt'],
+  residuos: ['pile of garbage', 'trash bags', 'garbage', 'litter'],
+  inundacion: ['standing water', 'flooded road', 'puddle', 'muddy water'],
+  alumbrado: ['streetlight', 'light pole', 'lamp post'],
+  senalizacion: ['traffic sign', 'road sign', 'broken sign'],
+  espacio_publico: ['damaged sidewalk', 'park bench', 'broken pavement'],
+  otro: ['damaged road', 'debris', 'obstacle'],
+};
+
+const EVIDENCE_ISSUE_MESSAGES: Partial<Record<string, string>> = {
+  illustration: 'La imagen parece una ilustración.',
+  unrelated: 'La foto no parece mostrar una incidencia urbana o ambiental.',
+  unclear: 'La incidencia no se distingue con claridad en la foto.',
+};
+
 const STATUS_COLORS: Record<string, string> = {
   published: '#0f3d4c',
   in_intervention: '#c84b24',
@@ -113,6 +137,11 @@ export function initReportStudio(): void {
   const segSvg = studio.querySelector<SVGElement>('[data-seg-svg]');
   const segToolbar = studio.querySelector<HTMLElement>('[data-seg-toolbar]');
   const btnSegToggle = studio.querySelector<HTMLButtonElement>('[data-btn-seg-toggle]');
+  const btnSegRerun = studio.querySelector<HTMLButtonElement>('[data-btn-seg-rerun]');
+  const segHint = studio.querySelector<HTMLElement>('[data-seg-hint]');
+  const segPromptPanel = studio.querySelector<HTMLElement>('[data-seg-prompt-panel]');
+  const segPromptInput = studio.querySelector<HTMLInputElement>('[data-seg-prompt-input]');
+  const segPromptChips = studio.querySelector<HTMLElement>('[data-seg-prompt-chips]');
   const scanBeam = studio.querySelector<HTMLElement>('[data-scan-beam]');
   const koriRoot = studio.querySelector<HTMLElement>('[data-kori-root]');
   const kori = koriRoot ? new KoriMascotController(koriRoot) : null;
@@ -126,11 +155,10 @@ export function initReportStudio(): void {
   const aiPanel = studio.querySelector<HTMLElement>('[data-ai-panel]');
   const aiModeBadge = studio.querySelector<HTMLElement>('[data-ai-mode-badge]');
   const aiSummary = studio.querySelector<HTMLElement>('[data-ai-summary]');
-  const aiNotes = studio.querySelector<HTMLElement>('[data-ai-notes]');
   const privacyWarning = studio.querySelector<HTMLElement>('[data-privacy-warning]');
 
   const form = studio.querySelector<HTMLFormElement>('[data-report-form]');
-  if (!form || !fileInput || !dropzone || !previewWrap || !previewImg || !overlayHud || !noteInput || !btnAnalyze || !btnDemoImage || !aiPanel || !aiModeBadge || !aiSummary || !aiNotes || !privacyWarning) {
+  if (!form || !fileInput || !dropzone || !previewWrap || !previewImg || !overlayHud || !noteInput || !btnAnalyze || !btnDemoImage || !aiPanel || !aiModeBadge || !aiSummary || !privacyWarning) {
     return;
   }
 
@@ -164,17 +192,54 @@ export function initReportStudio(): void {
     });
   });
 
-  categorySelect.addEventListener('change', () => syncCategoryChips(categorySelect.value));
+  const syncSamPromptSuggestions = (categoryKey: string, overwriteInput: boolean) => {
+    const concepts = SAM_CONCEPT_ALTERNATIVES[categoryKey] || SAM_CONCEPT_ALTERNATIVES.otro;
+    const primary = SEGMENTATION_CONCEPTS[categoryKey] || concepts[0];
+    if (segPromptInput && (overwriteInput || !segPromptInput.value.trim())) {
+      segPromptInput.value = primary;
+    }
+    if (!segPromptChips) return;
+    segPromptChips.innerHTML = '';
+    concepts.forEach((concept) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'seg-chip mono';
+      chip.textContent = concept;
+      chip.addEventListener('click', () => {
+        if (segPromptInput) segPromptInput.value = concept;
+        void requestSegmentation();
+      });
+      segPromptChips.appendChild(chip);
+    });
+  };
 
-  // Toggle de capa de segmentación visual (preparada para SAM 3.1)
+  syncSamPromptSuggestions(categorySelect.value, true);
+
+  categorySelect.addEventListener('change', () => {
+    syncCategoryChips(categorySelect.value);
+    syncSamPromptSuggestions(categorySelect.value, true);
+  });
+
+  // Toggle de capa de segmentación visual (SAM 3.1 vía /cauce/api/reports/segment, sin medidas físicas)
   if (btnSegToggle && segSvg) {
     btnSegToggle.addEventListener('click', () => {
       const active = btnSegToggle.getAttribute('aria-pressed') === 'true';
       const next = !active;
       btnSegToggle.setAttribute('aria-pressed', String(next));
       segSvg.toggleAttribute('hidden', !next);
+      if (btnSegRerun) btnSegRerun.hidden = !next;
+      if (segPromptPanel) segPromptPanel.hidden = !next;
       const label = btnSegToggle.querySelector('span');
       if (label) label.textContent = next ? 'Ocultar capa de segmentación' : 'Mostrar capa de segmentación';
+      if (next && segSvg.querySelectorAll('[data-seg-box]').length === 0) {
+        void requestSegmentation();
+      }
+    });
+  }
+
+  if (btnSegRerun) {
+    btnSegRerun.addEventListener('click', () => {
+      void requestSegmentation();
     });
   }
 
@@ -320,28 +385,95 @@ export function initReportStudio(): void {
 
   const requestSegmentation = async () => {
     if (!currentImageBase64 || !segSvg) return;
-    const response = await fetch('/cauce/api/reports/segment', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({
-        imageBase64: currentImageBase64,
-        prompt: noteInput.value.trim() || 'incidencia',
-      }),
-    });
-    const data = await response.json();
-    const boxes = data.proposal?.boxes;
-    if (!response.ok || !Array.isArray(boxes)) return;
-    segSvg.querySelectorAll('[data-seg-box]').forEach((node) => node.remove());
-    boxes.forEach((box: { x: number; y: number; width: number; height: number }) => {
-      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-      rect.setAttribute('data-seg-box', '');
-      rect.setAttribute('class', 'preview-seg-box');
-      rect.setAttribute('x', String(box.x * 640));
-      rect.setAttribute('y', String(box.y * 420));
-      rect.setAttribute('width', String(box.width * 640));
-      rect.setAttribute('height', String(box.height * 420));
-      segSvg.appendChild(rect);
-    });
+    const customPrompt = (segPromptInput?.value || '').trim();
+    const promptText = customPrompt || SEGMENTATION_CONCEPTS[categorySelect.value] || '';
+    if (!promptText) {
+      segSvg.replaceChildren();
+      if (segHint) segHint.textContent = 'Escribe o elige un concepto visual corto para segmentar.';
+      return;
+    }
+    if (btnSegRerun) btnSegRerun.disabled = true;
+    if (segHint) segHint.textContent = `Analizando «${promptText}» en la fotografía…`;
+
+    try {
+      const response = await fetch('/cauce/api/reports/segment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          imageBase64: currentImageBase64,
+          prompt: promptText,
+        }),
+      });
+      const data = await response.json();
+      const boxes = data.proposal?.boxes;
+      segSvg.innerHTML = '';
+
+      if (!response.ok || data.fallback || !Array.isArray(boxes)) {
+        if (segHint) {
+          segHint.textContent = 'Segmentación no disponible ahora · No afecta el envío del reporte.';
+        }
+        return;
+      }
+
+      const isLive = data.mode === 'live' && data.accountVerified === true;
+      if (boxes.length === 0) {
+        if (segHint) {
+          segHint.textContent = isLive
+            ? `SAM 3.1 en vivo · Sin coincidencias para «${promptText}». Prueba otro concepto sugerido.`
+            : `Segmentación simulada · Sin zonas referenciales para «${promptText}».`;
+        }
+        return;
+      }
+
+      const ns = 'http://www.w3.org/2000/svg';
+      boxes.forEach((box: { x: number; y: number; width: number; height: number }, idx: number) => {
+        const bx = Math.max(0, Math.min(1, Number(box.x) || 0)) * 640;
+        const by = Math.max(0, Math.min(1, Number(box.y) || 0)) * 420;
+        const bw = Math.max(0.02, Math.min(1, Number(box.width) || 0.2)) * 640;
+        const bh = Math.max(0.02, Math.min(1, Number(box.height) || 0.2)) * 420;
+
+        const rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('data-seg-box', '');
+        rect.setAttribute('class', 'preview-seg-box');
+        rect.setAttribute('x', String(bx));
+        rect.setAttribute('y', String(by));
+        rect.setAttribute('width', String(bw));
+        rect.setAttribute('height', String(bh));
+        rect.setAttribute('rx', '4');
+        segSvg.appendChild(rect);
+
+        const tagBg = document.createElementNS(ns, 'rect');
+        tagBg.setAttribute('x', String(bx));
+        tagBg.setAttribute('y', String(Math.max(4, by - 22)));
+        tagBg.setAttribute('width', '48');
+        tagBg.setAttribute('height', '20');
+        tagBg.setAttribute('rx', '3');
+        tagBg.setAttribute('fill', '#C84B24');
+        segSvg.appendChild(tagBg);
+
+        const tagTxt = document.createElementNS(ns, 'text');
+        tagTxt.setAttribute('x', String(bx + 8));
+        tagTxt.setAttribute('y', String(Math.max(18, by - 8)));
+        tagTxt.setAttribute('fill', '#ffffff');
+        tagTxt.setAttribute('font-size', '11');
+        tagTxt.setAttribute('font-family', 'IBM Plex Mono, monospace');
+        tagTxt.setAttribute('font-weight', '600');
+        tagTxt.textContent = `#0${idx + 1}`;
+        segSvg.appendChild(tagTxt);
+      });
+
+      if (segHint) {
+        segHint.textContent = isLive
+          ? `SAM 3.1 en vivo · ${boxes.length} ${boxes.length === 1 ? 'zona detectada' : 'zonas detectadas'} · Sin medidas físicas`
+          : `Segmentación simulada · ${boxes.length} ${boxes.length === 1 ? 'zona referencial' : 'zonas referenciales'} · Sin medidas físicas`;
+      }
+    } catch {
+      if (segHint) {
+        segHint.textContent = 'No se pudo consultar la segmentación · Puedes continuar manualmente.';
+      }
+    } finally {
+      if (btnSegRerun) btnSegRerun.disabled = false;
+    }
   };
 
   btnAnalyze.addEventListener('click', async () => {
@@ -377,7 +509,6 @@ export function initReportStudio(): void {
       if (scanBeam) scanBeam.hidden = true;
 
       aiPanel.hidden = false;
-      aiNotes.innerHTML = '';
       privacyWarning.hidden = true;
 
       if (!response.ok || data.fallback || !data.proposal) {
@@ -403,34 +534,21 @@ export function initReportStudio(): void {
       const pct = Math.round((Number(p.confidence) || 0) * 100);
       aiSummary.textContent = `Sugerencia: ${catLabel} · Prioridad ${p.severity_proposal} · Nivel de certeza ${pct}%. Revisa y edita cualquier dato antes de confirmar.`;
 
-      if (Array.isArray(p.visual_evidence_notes)) {
-        p.visual_evidence_notes.forEach((note: unknown) => {
-          const li = document.createElement('li');
-          li.textContent = String(note);
-          aiNotes.appendChild(li);
-        });
-      }
-
       if (p.is_valid_urban_incident === false) {
-        kori?.setState('privacy_alert', 'Esta foto no parece una incidencia urbana o ambiental.');
+        const evidenceRejected = data.evidenceRejected === true;
+        const reason = EVIDENCE_ISSUE_MESSAGES[p.evidence_issue] ?? 'La incidencia no se distingue con claridad en la foto.';
+        aiSummary.textContent = reason;
+        kori?.setState('privacy_alert', reason);
         window.setTimeout(() => kori?.setState('hidden'), 950);
 
         showCauceAlert({
           variant: 'warn',
           showKori: true,
           eyebrow: 'Verificación de fotografía · Kori',
-          title: 'La foto no parece mostrar una incidencia urbana o ambiental',
-          message:
-            'Kori revisó la imagen y no identificó con claridad un problema en vía pública, infraestructura o entorno ambiental. Puedes subir otra fotografía más clara o continuar completando el reporte manualmente si estás seguro.',
-          detailsTitle: Array.isArray(p.visual_evidence_notes) && p.visual_evidence_notes.length > 0
-            ? 'Observaciones detectadas'
-            : undefined,
-          details: Array.isArray(p.visual_evidence_notes)
-            ? p.visual_evidence_notes.slice(0, 3).map((n: unknown, i: number) => ({
-                label: `Nota ${i + 1}`,
-                value: String(n),
-              }))
-            : undefined,
+          title: evidenceRejected ? 'Cambia la fotografía' : 'Revisa la fotografía',
+          message: `${reason} ${evidenceRejected
+            ? 'Sube una fotografía donde se vea la incidencia.'
+            : 'Si la foto muestra la incidencia, puedes enviar el reporte a revisión.'}`,
           confirmLabel: 'Cambiar fotografía',
           onConfirm: () => {
             currentImageBase64 = '';
@@ -444,11 +562,13 @@ export function initReportStudio(): void {
             btnAnalyze.disabled = true;
             fileInput.click();
           },
-          secondaryButton: {
+          secondaryButton: evidenceRejected ? undefined : {
             label: 'Continuar manualmente',
             onClick: () => {},
           },
         });
+        animateFeedbackReveal(aiPanel);
+        return;
       } else if (p.privacy_warning) {
         privacyWarning.hidden = false;
         kori?.setState('privacy_alert');
@@ -471,8 +591,6 @@ export function initReportStudio(): void {
       if (p.suggested_department) deptSelect.value = p.suggested_department;
       if (p.suggested_title) titleInput.value = p.suggested_title;
       if (p.suggested_description) descInput.value = p.suggested_description;
-      await requestSegmentation();
-
       animateFeedbackReveal(aiPanel);
     } catch {
       window.clearTimeout(scanStartTimer);
@@ -569,6 +687,7 @@ export function initReportStudio(): void {
           department: deptSelect.value,
           title: titleInput.value.trim(),
           description: descInput.value.trim(),
+          note: noteInput.value.trim(),
           latitude: Number(latInput.value),
           longitude: Number(lngInput.value),
           locationConsent: true,
@@ -579,10 +698,15 @@ export function initReportStudio(): void {
 
       const data = await response.json();
       if (!response.ok) {
+        const message = data.error === 'unrelated_evidence'
+          ? 'Sube una fotografía donde se vea la incidencia y vuelve a enviar el reporte.'
+          : data.error === 'invalid_report_text'
+            ? 'Escribe un título y una descripción que expliquen lo que ocurrió.'
+            : 'Revisa los datos e intenta nuevamente.';
         showCauceAlert({
           variant: 'warn',
           title: 'No se pudo registrar el reporte',
-          message: `El servidor devolvió un error (${data.error || response.status}). Revisa los datos e intenta nuevamente.`,
+          message,
         });
         return;
       }
@@ -720,7 +844,22 @@ export function initPublicMapSection(): void {
   const filterScope = section.querySelector<HTMLSelectElement>('[data-filter-scope]');
   const filterCategory = section.querySelector<HTMLSelectElement>('[data-filter-category]');
   const filterStatus = section.querySelector<HTMLSelectElement>('[data-filter-status]');
+  const filterQuery = section.querySelector<HTMLInputElement>('[data-filter-query]');
+  const filterReset = section.querySelector<HTMLButtonElement>('[data-filter-reset]');
+  const initialScope = section.getAttribute('data-initial-scope') || 'all';
   if (!listEl) return;
+
+  const openReportTracking = (code: string) => {
+    const tracker = document.querySelector<HTMLElement>('[data-cauce-tracker]');
+    if (tracker) {
+      window.dispatchEvent(new CustomEvent('cauce:track-code', { detail: { code } }));
+      return;
+    }
+    const { protocol, hostname, port } = window.location;
+    const suffix = port ? `:${port}` : '';
+    const root = hostname.includes('nikelyh.com') ? 'cauce.nikelyh.com' : 'cauce.ddev.site';
+    window.location.href = `${protocol}//participa.${root}${suffix}/?codigo=${encodeURIComponent(code)}#seguimiento`;
+  };
 
   let publicMap: any = null;
   let markersLayer: any = null;
@@ -743,11 +882,25 @@ export function initPublicMapSection(): void {
     const scopeVal = filterScope?.value || 'all';
     const catVal = filterCategory?.value || 'all';
     const statusVal = filterStatus?.value || 'all';
+    const queryVal = (filterQuery?.value || '').trim().toLowerCase();
+
+    if (filterReset) {
+      const hasCustom =
+        scopeVal !== initialScope ||
+        catVal !== 'all' ||
+        statusVal !== 'all' ||
+        queryVal !== '';
+      filterReset.hidden = !hasCustom;
+    }
 
     const filtered = allReports.filter((r) => {
       if (scopeVal !== 'all' && r.scope !== scopeVal) return false;
       if (catVal !== 'all' && r.category !== catVal) return false;
       if (statusVal !== 'all' && r.status !== statusVal) return false;
+      if (queryVal) {
+        const hay = `${r.publicCode || ''} ${r.title || ''} ${r.description || ''}`.toLowerCase();
+        if (!hay.includes(queryVal)) return false;
+      }
       return true;
     });
 
@@ -756,11 +909,16 @@ export function initPublicMapSection(): void {
     if (markersLayer) markersLayer.clearLayers();
 
     if (filtered.length === 0) {
-      const empty = document.createElement('p');
-      empty.style.color = 'var(--ink-muted)';
-      empty.style.fontSize = '14px';
-      empty.textContent = 'No hay reportes públicos que coincidan con los filtros seleccionados.';
-      listEl.appendChild(empty);
+      const box = document.createElement('div');
+      box.className = 'cauce-state-box cauce-state-box--empty';
+      box.setAttribute('role', 'status');
+      const strong = document.createElement('strong');
+      strong.textContent = 'Sin reportes con estos filtros';
+      const p = document.createElement('p');
+      p.textContent = 'No hay reportes públicos que coincidan con los criterios seleccionados.';
+      box.appendChild(strong);
+      box.appendChild(p);
+      listEl.appendChild(box);
       return;
     }
 
@@ -815,10 +973,9 @@ export function initPublicMapSection(): void {
         card.appendChild(thumb);
       }
 
-      listEl.appendChild(card);
-
+      let markerRef: any = null;
       if (markersLayer && typeof window.L !== 'undefined') {
-        const marker = window.L.circleMarker([report.latitude, report.longitude], {
+        markerRef = window.L.circleMarker([report.latitude, report.longitude], {
           radius: 9,
           color: '#ffffff',
           weight: 2,
@@ -826,22 +983,68 @@ export function initPublicMapSection(): void {
           fillOpacity: 0.92,
         });
         const popupEl = document.createElement('div');
+        popupEl.className = 'cauce-map-popup';
         const pCode = document.createElement('strong');
         pCode.textContent = `${report.publicCode} — ${report.title}`;
         const pMeta = document.createElement('div');
         pMeta.style.fontSize = '12px';
+        pMeta.style.marginTop = '4px';
         pMeta.textContent = `${CATEGORY_LABELS[report.category] || report.category} · ${STATUS_LABELS[report.status] || report.status}`;
+        const pTrack = document.createElement('button');
+        pTrack.type = 'button';
+        pTrack.className = 'cauce-map-popup__btn';
+        pTrack.textContent = 'Ver seguimiento completo →';
+        pTrack.addEventListener('click', () => openReportTracking(String(report.publicCode || '')));
+
         popupEl.appendChild(pCode);
         popupEl.appendChild(pMeta);
-        marker.bindPopup(popupEl);
-        marker.addTo(markersLayer);
+        popupEl.appendChild(pTrack);
+        markerRef.bindPopup(popupEl);
+        markerRef.addTo(markersLayer);
       }
+
+      const actions = document.createElement('div');
+      actions.className = 'report-entry__actions';
+
+      if (publicMap && markerRef) {
+        const btnLocate = document.createElement('button');
+        btnLocate.type = 'button';
+        btnLocate.className = 'report-entry__action';
+        btnLocate.textContent = 'Ubicar en mapa';
+        btnLocate.addEventListener('click', () => {
+          publicMap.setView([report.latitude, report.longitude], 16, { animate: true });
+          markerRef.openPopup();
+        });
+        actions.appendChild(btnLocate);
+      }
+
+      const btnTrack = document.createElement('button');
+      btnTrack.type = 'button';
+      btnTrack.className = 'report-entry__action report-entry__action--primary';
+      btnTrack.textContent = 'Ver seguimiento';
+      btnTrack.addEventListener('click', () => openReportTracking(String(report.publicCode || '')));
+      actions.appendChild(btnTrack);
+
+      card.appendChild(actions);
+      listEl.appendChild(card);
     });
   };
 
   [filterScope, filterCategory, filterStatus].forEach((el) => {
     if (el) el.addEventListener('change', render);
   });
+  if (filterQuery) {
+    filterQuery.addEventListener('input', render);
+  }
+  if (filterReset) {
+    filterReset.addEventListener('click', () => {
+      if (filterScope) filterScope.value = initialScope;
+      if (filterCategory) filterCategory.value = 'all';
+      if (filterStatus) filterStatus.value = 'all';
+      if (filterQuery) filterQuery.value = '';
+      render();
+    });
+  }
 
   fetch('/cauce/api/reports/public', { headers: { Accept: 'application/json' } })
     .then((r) => (r.ok ? r.json() : { reports: [] }))

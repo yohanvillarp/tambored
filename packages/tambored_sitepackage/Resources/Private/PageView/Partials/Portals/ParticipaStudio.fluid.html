@@ -40,10 +40,7 @@
                     <img data-preview-img alt="Vista previa de la fotografía seleccionada para el reporte" />
                     <div class="preview-scan-beam" data-scan-beam hidden aria-hidden="true"></div>
                     <f:render partial="KoriMascot" />
-                    <svg class="preview-seg-svg" viewBox="0 0 640 420" preserveAspectRatio="none" data-seg-svg hidden aria-hidden="true">
-                        <rect x="195" y="238" width="250" height="114" rx="4" class="preview-seg-box" />
-                        <ellipse cx="320" cy="295" rx="116" ry="44" class="preview-seg-mask" />
-                    </svg>
+                    <svg class="preview-seg-svg" viewBox="0 0 640 420" preserveAspectRatio="none" data-seg-svg hidden aria-hidden="true"></svg>
                     <div class="preview-hud" data-overlay-hud hidden>
                         <span class="preview-hud__tag" data-overlay-category>Propuesta de categoría</span>
                         <span class="preview-hud__tag" data-overlay-meta>Severidad · Confianza</span>
@@ -51,11 +48,33 @@
                 </div>
 
                 <div class="seg-toolbar" data-seg-toolbar hidden>
-                    <button type="button" class="seg-toggle" aria-pressed="false" data-btn-seg-toggle>
-                        <f:render partial="Icon" arguments="{name: 'ai-layers', size: 16}" />
-                        <span>Mostrar capa de segmentación</span>
-                    </button>
-                    <span class="mono seg-toolbar__hint">Vista referencial · No calcula medidas físicas</span>
+                    <div class="seg-toolbar__row">
+                        <button type="button" class="seg-toggle" aria-pressed="false" data-btn-seg-toggle>
+                            <f:render partial="Icon" arguments="{name: 'ai-layers', size: 16}" />
+                            <span>Mostrar capa de segmentación</span>
+                        </button>
+                        <button type="button" class="seg-toggle" data-btn-seg-rerun hidden>
+                            <span>Reanalizar zona</span>
+                        </button>
+                    </div>
+
+                    <div class="seg-prompt-panel" data-seg-prompt-panel hidden>
+                        <label class="mono seg-prompt-panel__label" for="cauce-seg-prompt">Concepto visual para SAM 3.1 (frase corta)</label>
+                        <div class="seg-prompt-panel__controls">
+                            <input
+                                type="text"
+                                id="cauce-seg-prompt"
+                                class="mono"
+                                value="pothole"
+                                maxlength="80"
+                                placeholder="Ej. pothole, pile of garbage, puddle"
+                                data-seg-prompt-input
+                            />
+                            <div class="seg-prompt-chips" data-seg-prompt-chips aria-label="Conceptos visuales sugeridos"></div>
+                        </div>
+                    </div>
+
+                    <span class="mono seg-toolbar__hint" data-seg-hint>Vista referencial · No calcula medidas físicas</span>
                 </div>
 
                 <div class="field" style="margin-top:18px;">
@@ -87,7 +106,6 @@
                         <span class="mode-tag" data-ai-mode-badge>Simulación de prueba</span>
                     </div>
                     <p data-ai-summary style="margin:0;font-size:14.5px;color:var(--ink-secondary);"></p>
-                    <ul data-ai-notes style="margin:10px 0 0;padding-left:18px;font-size:13.5px;color:var(--ink-muted);"></ul>
                     <div class="notice notice--warn" data-privacy-warning hidden>
                         Aviso de privacidad: revisa si en la fotografía aparecen rostros o placas visibles antes de enviarla.
                     </div>

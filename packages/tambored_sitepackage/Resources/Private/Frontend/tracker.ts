@@ -267,6 +267,14 @@ export function initReportTracker(): void {
       void lookup(input.value);
     });
 
+    window.addEventListener('cauce:track-code', (event: Event) => {
+      const code = String((event as CustomEvent<{ code?: string }>).detail?.code || '').trim();
+      if (!code) return;
+      input.value = code;
+      tracker.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      void lookup(code);
+    });
+
     if (urlCode) {
       input.value = urlCode;
       void lookup(urlCode);

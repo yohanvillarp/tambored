@@ -37,6 +37,11 @@
                 <option value="in_intervention">En intervención</option>
                 <option value="resolved">Resuelto</option>
             </select>
+
+            <label class="sr-only" for="filter-query">Buscar por código o palabra clave</label>
+            <input id="filter-query" type="search" placeholder="Filtrar por código o palabra…" data-filter-query />
+
+            <button type="button" class="cta cta--outline filter-reset" data-filter-reset hidden>Limpiar filtros</button>
         </div>
 
         <div class="map-split">

@@ -113,11 +113,11 @@ export class KoriMascotController {
 
       if (!reduced) {
         if (this.body) {
-          this.track(animate(this.body, { y: [0, -2.5, 0] }, { duration: 1.8, repeat: Infinity, ease: 'easeInOut' }));
+          this.track(animate(this.body, { y: [0, -2, 0] }, { duration: 2.0, repeat: Infinity, ease: 'easeInOut' }));
         }
         if (this.head) {
           this.track(
-            animate(this.head, { rotate: [-7, 6, -4, 0] }, { duration: 2.2, repeat: Infinity, ease: 'easeInOut' })
+            animate(this.head, { rotate: [-2.2, 2.2, -1.2, 0] }, { duration: 2.6, repeat: Infinity, ease: 'easeInOut' })
           );
         }
         if (this.pupil) {
@@ -125,11 +125,14 @@ export class KoriMascotController {
             animate(this.pupil, { x: [-2.2, 2.4, -1.2, 0], y: [-1, 1.2, -0.5, 0] }, { duration: 1.9, repeat: Infinity, ease: 'easeInOut' })
           );
         }
+        if (this.wing) {
+          this.track(animate(this.wing, { rotate: [0, -4, 0] }, { duration: 2.2, repeat: Infinity, ease: 'easeInOut' }));
+        }
         if (this.tail) {
-          this.track(animate(this.tail, { rotate: [-4, 5, -4] }, { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }));
+          this.track(animate(this.tail, { rotate: [-2.5, 3, -2.5] }, { duration: 2.6, repeat: Infinity, ease: 'easeInOut' }));
         }
         if (this.crest) {
-          this.track(animate(this.crest, { rotate: [0, -7, 2, 0] }, { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }));
+          this.track(animate(this.crest, { rotate: [0, -4, 1.5, 0] }, { duration: 1.9, repeat: Infinity, ease: 'easeInOut' }));
         }
         if (this.halo) {
           this.track(animate(this.halo, { opacity: [0.3, 0.78, 0.3], scale: [0.97, 1.03, 0.97] }, { duration: 1.8, repeat: Infinity, ease: 'easeInOut' }));
@@ -145,10 +148,10 @@ export class KoriMascotController {
 
       if (!reduced) {
         if (this.head) {
-          this.track(animate(this.head, { rotate: [0, 10, 7] }, { duration: 1.6, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }));
+          this.track(animate(this.head, { rotate: [0, 3.5, 2] }, { duration: 1.8, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }));
         }
         if (this.body) {
-          this.track(animate(this.body, { y: [0, -2, 0] }, { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }));
+          this.track(animate(this.body, { y: [0, -1.8, 0] }, { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }));
         }
         this.startOrganicBlink(3400);
       }
@@ -164,16 +167,16 @@ export class KoriMascotController {
 
       if (!reduced) {
         if (this.body) {
-          this.track(animate(this.body, { y: [0, -5, 0] }, { duration: 0.55, ease: EASE_EDITORIAL }));
+          this.track(animate(this.body, { y: [0, -4, 0] }, { duration: 0.55, ease: EASE_EDITORIAL }));
         }
         if (this.head) {
-          this.track(animate(this.head, { rotate: [0, -6, 4, 0] }, { duration: 0.55, ease: EASE_EDITORIAL }));
+          this.track(animate(this.head, { rotate: [0, -2.5, 1.5, 0] }, { duration: 0.55, ease: EASE_EDITORIAL }));
         }
         if (this.wing) {
-          this.track(animate(this.wing, { rotate: [0, -14, 0] }, { duration: 0.5, ease: EASE_EDITORIAL }));
+          this.track(animate(this.wing, { rotate: [0, -12, 0] }, { duration: 0.5, ease: EASE_EDITORIAL }));
         }
         if (this.crest) {
-          this.track(animate(this.crest, { rotate: [0, -10, 2, 0] }, { duration: 0.55, ease: EASE_EDITORIAL }));
+          this.track(animate(this.crest, { rotate: [0, -6, 1.5, 0] }, { duration: 0.55, ease: EASE_EDITORIAL }));
         }
         if (this.sparkle) {
           this.track(animate(this.sparkle, { opacity: [0, 1, 0.85], scale: [0.5, 1.2, 1], rotate: [0, 22, 0] }, { duration: 0.65, ease: EASE_EDITORIAL }));
@@ -191,7 +194,7 @@ export class KoriMascotController {
 
       if (!reduced) {
         if (this.head) {
-          this.track(animate(this.head, { rotate: [0, -10, 6, 0] }, { duration: 0.5, ease: EASE_EDITORIAL }));
+          this.track(animate(this.head, { rotate: [0, -3.5, 2.2, 0] }, { duration: 0.5, ease: EASE_EDITORIAL }));
         }
         if (this.halo) {
           this.track(animate(this.halo, { opacity: [0.4, 0.9, 0.4] }, { duration: 1.4, repeat: Infinity, ease: 'easeInOut' }));
