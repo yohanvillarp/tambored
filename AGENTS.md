@@ -28,6 +28,8 @@ El primer conjunto integrado —reporte, moderación, mapa, intervención, indic
 
 Prueba el comportamiento que añade Cauce y confía en las APIs nativas de TYPO3 cuando su uso está documentado. Reutiliza las pruebas, las herramientas y las comprobaciones válidas. Añade regresiones proporcionales al riesgo de seguridad, permisos e integridad. Concentra el trabajo en las funcionalidades del producto y evita auditorías repetidas y entornos auxiliares para casos menores.
 
+Toda integración de IA debe resolver una necesidad concreta de la ciudadanía, los visitantes, la organización o el territorio. Evalúa quién se beneficia, qué valor aporta frente a una solución convencional, su coherencia con el propósito institucional, su confiabilidad, su privacidad y su costo operativo. Juzga la innovación por su utilidad. La disponibilidad de una API o el interés de demostrar lo que genera no bastan para incorporar una funcionalidad.
+
 ## Contenido editorial
 
 TYPO3 es la fuente principal del contenido editorial. El detalle y el inventario están en `docs/03-architecture.md` y `docs/11-editorial-inventory.md`.
@@ -73,7 +75,9 @@ No todo vive en `tt_content`. Un reporte, su evidencia, su intervención, su com
 
 ## Skills compartidas
 
-Codex usa la copia canónica de `.agents/skills/`. Antigravity dispone de los enlaces de `.gemini/skills/`. Los enlaces de Cursor quedan como parte del historial de incorporación de las skills. La procedencia, las licencias y las exclusiones están en `.agents/skills/PROVENANCE.md`.
+Codex y Antigravity descubren las skills del proyecto en `.agents/skills/`. Se conservan los enlaces de compatibilidad de `.gemini/skills/` y los enlaces históricos de Cursor. La procedencia, las licencias y las exclusiones están en `.agents/skills/PROVENANCE.md`.
+
+Antigravity usa `frontend-design` para dirección artística y composición editorial, `animate` para movimiento, `maps` para cartografía accesible y `forms` para formularios y validación. Usa `typo3-playwright` para verificar en navegador los cambios que lo requieran. Aplica estas guías a la identidad documental de Madre de Dios y al stack existente. Conserva el contenido en TYPO3, los medios en FAL y los datos verificables como fuente común de mapas, tablas e indicadores. Reutiliza Motion, Leaflet y los componentes existentes y comprueba teclado, pantallas estrechas, movimiento reducido y rendimiento según el cambio.
 
 Una skill no autoriza a reinstalar TYPO3, borrar la base, ejecutar instaladores ni cambiar grupos de backend. Si discrepa con `vendor/` o con la documentación de TYPO3 14.3.12, manda la instalación.
 

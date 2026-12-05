@@ -35,14 +35,28 @@ Varias skills añaden `license: MIT / CC-BY-SA-4.0` en su frontmatter y citan a 
 
 `typo3-ddev` no se incorporó. Su guía asume varias instalaciones TYPO3, MariaDB 10.11 y PHP 8.3, publica la contraseña de demostración `Joh316`, propone `DROP DATABASE` y enlaza instaladores por tubería. Nada de eso es compatible con este proyecto.
 
-## Uso por Cursor y Antigravity
+## Diseño, interacción y accesibilidad
 
-La copia canónica está en `.agents/skills/`. Los clientes que no leen esa ruta reciben enlaces simbólicos:
+| Skill y ruta | Finalidad en Cauce | Fuente y revisión | Licencia y dependencias | Adaptación local |
+|---|---|---|---|---|
+| `.agents/skills/frontend-design/` | Dirección artística, tipografía, composición editorial y revisión visual adaptable a Fluid y CSS. | Anthropic · [anthropics/skills](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/frontend-design) · `c82f95bc9d46711013adb11f692bcd915f559ce0` | Apache-2.0 · `LICENSE.txt` original · Sin dependencias adicionales. | Copia íntegra. |
+| `.agents/skills/animate/` | Propósito, duración, interrupción, transiciones y movimiento reducido. Los ejemplos transferibles se aplican a CSS o a Motion para JavaScript. | Emil Kowalski · [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/f2a50de0df80919bea4a498af1c7d2b38bce5ebf/skills/animate) · `f2a50de0df80919bea4a498af1c7d2b38bce5ebf` | MIT · `LICENSE` del repositorio · Motion ya existe en el proyecto. | Se retiró la respuesta fija inicial, se priorizaron los controles existentes sobre elegir otra biblioteca y se enlazó la guía de coreografía en el commit fijado. |
+| `.agents/skills/forms/` | Etiquetas, validación, recuperación de errores y estados de envío para reportes y trámites. | Mike Gifford · [mgifford/accessibility-skills](https://github.com/mgifford/accessibility-skills/tree/3f7adea8127056fbff1e00ba6784acf39cf9cd81/skills/forms) · `3f7adea8127056fbff1e00ba6784acf39cf9cd81` | AGPL-3.0 · `LICENSE` del repositorio · Sin dependencias adicionales. | Copia íntegra con `SYNC.md` para mantener la atribución y el origen de las referencias. |
+| `.agents/skills/maps/` | Mapas Leaflet utilizables con teclado y alternativas sincronizadas para directorios, rutas e indicadores territoriales. | Mike Gifford · [mgifford/accessibility-skills](https://github.com/mgifford/accessibility-skills/tree/3f7adea8127056fbff1e00ba6784acf39cf9cd81/skills/maps) · `3f7adea8127056fbff1e00ba6784acf39cf9cd81` | AGPL-3.0 · `LICENSE` del repositorio · Leaflet ya existe en el proyecto. | Se enlazó la guía SVG en el commit fijado y se conservó `SYNC.md`. |
 
-- Cursor: `.cursor/skills/<nombre>` → `../../.agents/skills/<nombre>`
-- Antigravity y Gemini CLI: `.gemini/skills/<nombre>` → `../../.agents/skills/<nombre>`
+Se revisaron los archivos de las cuatro skills, incluidas las recetas, la documentación de sincronización y las licencias. La instalación contiene Markdown y licencias. Se copiaron los archivos del commit fijado sin ejecutar instaladores, scripts ni ejemplos de terceros. Las referencias hacia otras skills son documentación opcional y no instalan paquetes.
 
-Esas rutas son las que documenta el README del repositorio de origen. Cada `SKILL.md` incluido tiene `name` y `description` en el frontmatter. Comprobado en este árbol: los once enlaces resuelven al archivo canónico.
+Entre las candidatas descartadas, la skill oficial de [Motion AI Kit](https://github.com/motiondivision/ai-kit) necesita su MCP, la de [MapSnippets](https://github.com/mapsnippets/leaflet-skill) impone MapLibre y MapTiler, y la de [Microsoft](https://github.com/microsoft/a11y-llm-eval/tree/main/config/skills/building-accessible-ui) propone instalar herramientas de prueba cuando faltan. La alternativa de [Paul Razvan Berg](https://github.com/PaulRBerg/agent-skills/tree/main/skills/frontend-design) parte de escritorio y duplica la dirección artística. La [guía de Vercel](https://github.com/vercel-labs/agent-skills/tree/main/skills/web-design-guidelines) se solapa con la selección y contiene reglas específicas de React y Tailwind. Para verificación visual se conserva `typo3-playwright`.
+
+## Descubrimiento y compatibilidad
+
+Antigravity CLI 1.5.25 y Codex CLI 0.174.0 usan la copia canónica de `.agents/skills/<nombre>/SKILL.md`. La ruta compartida y el frontmatter `name` / `description` siguen la [documentación de Antigravity](https://antigravity.google/docs/skills/), la [de Codex](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills) y la [especificación Agent Skills](https://agentskills.io/specification).
+
+Desde la raíz del proyecto, abre `agy` y usa `/skills` para ver las skills. En una sesión abierta ejecuta `/skills reload` o inicia una conversación nueva. Se pueden invocar con `/frontend-design`, `/animate`, `/forms` y `/maps` seguidos de la tarea. En Codex usa `/skills` o menciona la skill con `$nombre`.
+
+Se comprobaron las cuatro skills en el panel `/skills` de Antigravity y mediante `skills/list` del servidor local de Codex. Codex también enumeró las once skills TYPO3 originales.
+
+Los enlaces existentes de `.cursor/skills/` y `.gemini/skills/` conservan la compatibilidad histórica de las skills TYPO3. Las nuevas skills usan solo la ruta compartida.
 
 Reglas de este proyecto, por encima de cualquier skill:
 

@@ -51,7 +51,6 @@ final class ReportApiMiddleware implements MiddlewareInterface
                 'POST /cauce/api/reports' => $this->submit($request),
                 'POST /cauce/api/audio/transcribe' => $this->transcribe($request),
                 'POST /cauce/api/procedures/guide' => $this->guide($request),
-                'POST /cauce/api/attractions/postcard' => $this->postcard($request),
                 'POST /cauce/api/reports/segment' => $this->segment($request),
                 'GET /cauce/api/reports/public' => new JsonResponse(['reports' => $this->workflow->publicReports()]),
                 'GET /cauce/api/communiques' => new JsonResponse(['communiques' => $this->communiques->published()]),
@@ -75,7 +74,7 @@ final class ReportApiMiddleware implements MiddlewareInterface
             }
             return new JsonResponse(['error' => 'not_found'], 404);
         } catch (WorkflowException | ImageRejected $exception) {
-            return new JsonResponse(['error' => $exception->getMessage()], in_array($exception->getMessage(), ['unknown_report', 'unknown_attraction'], true) ? 404 : 400);
+            return new JsonResponse(['error' => $exception->getMessage()], $exception->getMessage() === 'unknown_report' ? 404 : 400);
         }
     }
 
@@ -112,12 +111,6 @@ final class ReportApiMiddleware implements MiddlewareInterface
     private function guide(ServerRequestInterface $request): JsonResponse
     {
         return $this->aiResponse($this->assistance->guide($this->json($request)['query'] ?? null));
-    }
-
-    private function postcard(ServerRequestInterface $request): JsonResponse
-    {
-        $payload = $this->json($request);
-        return $this->aiResponse($this->assistance->postcard($payload['attraction'] ?? null, $payload['style'] ?? null));
     }
 
     private function aiResponse(array $payload): JsonResponse

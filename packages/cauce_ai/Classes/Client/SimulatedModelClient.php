@@ -49,11 +49,6 @@ final class SimulatedModelClient
                 ],
                 'physical_measurement' => false,
             ],
-            'image.generate' => [
-                'alt' => self::MARK,
-                'simulated' => true,
-                'asset' => '',
-            ],
             'communique.draft' => [
                 'title' => 'Comunicado ' . (is_string($userData['publicCode'] ?? null) ? $userData['publicCode'] : 'sin código'),
                 'body' => self::MARK . ' Reporte ' . (is_string($userData['publicCode'] ?? null) ? $userData['publicCode'] : '') . '. ' . (is_string($userData['interventionSummary'] ?? null) ? $userData['interventionSummary'] : ''),

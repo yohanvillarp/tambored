@@ -1,63 +1,79 @@
 <html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
-<f:variable name="surfaceClass" value="" />
-<f:if condition="{data.tx_tambored_surface} == 'stone'"><f:variable name="surfaceClass" value=" section-band--stone" /></f:if>
-<f:if condition="{data.tx_tambored_surface} == 'night'"><f:variable name="surfaceClass" value=" section-band--night" /></f:if>
+<section{f:if(condition: data.tx_tambored_anchor, then: ' id="{data.tx_tambored_anchor}"')} class="chapter-stage" data-cauce-chapter-stage>
+    <!-- Fotografías documentales de Madre de Dios (administradas en TYPO3 FAL) -->
+    <div class="chapter-stage__backdrops" aria-hidden="true">
+        <f:for each="{items}" as="item" iteration="bgIter">
+            <figure class="chapter-stage__backdrop{f:if(condition: bgIter.isFirst, then: ' is-active')}" data-chapter-backdrop="{item.data.portal_key}">
+                <f:if condition="{images.{bgIter.index}}">
+                    <f:image image="{images.{bgIter.index}}" alt="" loading="{f:if(condition: bgIter.isFirst, then: 'eager', else: 'lazy')}" />
+                </f:if>
+            </figure>
+        </f:for>
+        <div class="chapter-stage__scrim"></div>
+    </div>
 
-<section{f:if(condition: data.tx_tambored_anchor, then: ' id="{data.tx_tambored_anchor}"')} class="section-band section-band--compact-top{surfaceClass}" data-motion-reveal data-cauce-ecosystem-section>
-    <div class="wrap">
-        <div class="section-intro">
-            <div>
-                <f:if condition="{data.tx_tambored_kicker}">
-                    <span class="kicker{f:if(condition: '{data.tx_tambored_surface} == \'night\'', then: ' kicker--light')}">{data.tx_tambored_kicker}</span>
-                </f:if>
-                <f:if condition="{data.header}">
-                    <h2>{data.header}</h2>
-                </f:if>
-            </div>
+    <div class="wrap chapter-stage__inner">
+        <div class="chapter-stage__head">
+            <f:if condition="{data.header}">
+                <h2>{data.header}</h2>
+            </f:if>
             <f:if condition="{data.bodytext}">
                 <p>{data.bodytext}</p>
             </f:if>
         </div>
 
-        <div class="ecosystem-filters" role="tablist" aria-label="Filtrar portales por propósito" data-cauce-ecosystem-filters>
-            <button type="button" class="eco-tab" role="tab" aria-selected="true" data-eco-filter="all">Todos los portales</button>
-            <button type="button" class="eco-tab" role="tab" aria-selected="false" data-eco-filter="ciudadania">Ciudadanía y entorno</button>
-            <button type="button" class="eco-tab" role="tab" aria-selected="false" data-eco-filter="institucion">Gestión y datos</button>
-            <button type="button" class="eco-tab" role="tab" aria-selected="false" data-eco-filter="guia">Servicios y territorio</button>
-        </div>
-
         <f:if condition="{items}">
-            <ol class="portal-directory" data-cauce-portal-directory>
-                <f:for each="{items}" as="item">
-                    <li class="portal-row" data-motion-item{f:if(condition: item.data.group_key, then: ' data-eco-group="{item.data.group_key}"')}>
-                        <f:link.typolink
-                            parameter="{item.data.link}"
-                            class="portal-row__link"
-                            additionalAttributes="{
-                                style: '{f:if(condition: item.data.accent_color, then: \'--row-accent:{item.data.accent_color};\')}',
-                                data-cauce-portal: '{item.data.portal_key}'
-                            }"
-                        >
-                            <f:if condition="{item.data.icon}">
-                                <f:render partial="Icon" arguments="{name: item.data.icon, size: 32, class: 'portal-row__icon'}" />
+            <div class="chapter-stage__grid">
+                <nav class="chapter-stage__nav" aria-label="Explorar los seis portales territoriales de Cauce">
+                    <ul class="chapter-list">
+                        <f:for each="{items}" as="item" iteration="iter">
+                            <li>
+                                <button type="button"
+                                        class="chapter-trigger{f:if(condition: iter.isFirst, then: ' is-active')}"
+                                        data-chapter-trigger="{item.data.portal_key}"
+                                        aria-pressed="{f:if(condition: iter.isFirst, then: 'true', else: 'false')}"
+                                        aria-controls="chapter-panel-{item.data.portal_key}">
+                                    <span class="chapter-trigger__name">{item.data.title}</span>
+                                    <f:if condition="{item.data.subtitle}">
+                                        <span class="chapter-trigger__sub">{item.data.subtitle}</span>
+                                    </f:if>
+                                </button>
+                            </li>
+                        </f:for>
+                    </ul>
+                </nav>
+
+                <div class="chapter-stage__panels" aria-live="polite">
+                    <f:for each="{items}" as="item" iteration="panelIter">
+                        <article id="chapter-panel-{item.data.portal_key}"
+                                 class="chapter-panel{f:if(condition: panelIter.isFirst, then: ' is-active')}"
+                                 data-chapter-panel="{item.data.portal_key}"
+                                 {f:if(condition: '!{panelIter.isFirst}', then: 'hidden')}>
+                            <f:if condition="{images.{panelIter.index}}">
+                                <figure class="chapter-panel__mobile-photo">
+                                    <f:image image="{images.{panelIter.index}}" alt="{images.{panelIter.index}.alternative}" loading="lazy" />
+                                </figure>
                             </f:if>
-                            <span>
-                                <span class="portal-row__name">{item.data.title}</span>
-                                <f:if condition="{item.data.subtitle}">
-                                    <span class="portal-row__state">{item.data.subtitle}</span>
-                                </f:if>
-                            </span>
+                            <h3>{item.data.title}</h3>
                             <f:if condition="{item.data.body}">
-                                <p class="portal-row__desc">{item.data.body}</p>
+                                <p class="chapter-panel__body">{item.data.body}</p>
                             </f:if>
-                            <span class="portal-row__action">
-                                <span>{item.data.link_label -> f:or(alternative: 'Entrar')}</span>
-                                <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16, class: 'portal-row__arrow'}" />
-                            </span>
-                        </f:link.typolink>
-                    </li>
-                </f:for>
-            </ol>
+                            <f:if condition="{item.data.link}">
+                                <f:link.typolink
+                                    parameter="{item.data.link}"
+                                    class="cta cta--light chapter-panel__cta"
+                                    additionalAttributes="{data-cauce-portal: '{item.data.portal_key}'}"
+                                >
+                                    Abrir {item.data.title}
+                                </f:link.typolink>
+                            </f:if>
+                            <f:if condition="{images.{panelIter.index}.description}">
+                                <p class="chapter-panel__credit">{images.{panelIter.index}.description}</p>
+                            </f:if>
+                        </article>
+                    </f:for>
+                </div>
+            </div>
         </f:if>
     </div>
 </section>

@@ -1,4 +1,10 @@
-import { animateFeedbackReveal, animatePopoverOpen, animateStageSwap } from './motion';
+import {
+  animateFeedbackReveal,
+  animateNavOverlayClose,
+  animateNavOverlayOpen,
+  animateNavSceneSwap,
+  animateStageSwap,
+} from './motion';
 
 declare global {
   interface Window {
@@ -43,9 +49,8 @@ export function hydratePortalLinks(): void {
 
 export function initAdaptiveHeaderAndPopover(): void {
   const header = document.querySelector<HTMLElement>('[data-cauce-header]');
-  const megaToggle = document.querySelector<HTMLButtonElement>('[data-cauce-mega-toggle]');
-  const mobileToggle = document.querySelector<HTMLButtonElement>('[data-cauce-mobile-toggle]');
-  const panel = document.querySelector<HTMLElement>('[data-cauce-mega-panel]');
+  const toggles = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cauce-nav-toggle]'));
+  const overlay = document.querySelector<HTMLElement>('[data-cauce-nav-overlay]');
 
   if (document.querySelector('[data-is-home="true"]')) {
     document.body.classList.add('is-home');
@@ -58,20 +63,191 @@ export function initAdaptiveHeaderAndPopover(): void {
   window.addEventListener('scroll', syncScroll, { passive: true });
   syncScroll();
 
-  if (!panel) return;
+  if (!overlay || toggles.length === 0) return;
 
-  // Sincroniza accesibilidad y aplica Motion como mejora progresiva sobre la Popover API nativa
-  panel.addEventListener('toggle', (event) => {
-    const toggleEvent = event as ToggleEvent;
-    const isOpen = toggleEvent.newState === 'open';
-    if (header) header.classList.toggle('is-menu-open', isOpen);
-    [megaToggle, mobileToggle].forEach((btn) => {
-      if (btn) btn.setAttribute('aria-expanded', String(isOpen));
+  const portalList = overlay.querySelector<HTMLElement>('[data-nav-portal-list]');
+  const previewLinks = Array.from(overlay.querySelectorAll<HTMLAnchorElement>('[data-nav-preview]'));
+  const scenes = Array.from(overlay.querySelectorAll<HTMLElement>('[data-nav-scene]'));
+  const insets = Array.from(overlay.querySelectorAll<HTMLElement>('[data-nav-inset]'));
+  const metaBlock = overlay.querySelector<HTMLElement>('[data-nav-meta]');
+  const labelOut = overlay.querySelector<HTMLElement>('[data-nav-label-out]');
+  const descOut = overlay.querySelector<HTMLElement>('[data-nav-desc-out]');
+  const creditOut = overlay.querySelector<HTMLElement>('[data-nav-credit-out]');
+  const defaultPortal = overlay.getAttribute('data-active-portal') || 'cauce';
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+  let isOpen = false;
+  let activePreview = defaultPortal;
+  let activeIndex = 0;
+  let lastTrigger: HTMLButtonElement | null = null;
+
+  const setBackgroundInert = (state: boolean) => {
+    const main = document.querySelector<HTMLElement>('main');
+    const footer = document.querySelector<HTMLElement>('footer');
+    [main, footer].forEach((el) => {
+      if (!el) return;
+      (el as HTMLElement & { inert: boolean }).inert = state;
+    });
+  };
+
+  const syncToggleUI = (open: boolean) => {
+    header?.classList.toggle('is-menu-open', open);
+    document.body.classList.toggle('is-nav-open', open);
+    toggles.forEach((btn) => {
+      btn.setAttribute('aria-expanded', String(open));
+      const labelEl = btn.querySelector<HTMLElement>('[data-nav-toggle-label]');
+      if (labelEl) {
+        const nextLabel = open ? btn.getAttribute('data-label-close') : btn.getAttribute('data-label-open');
+        if (nextLabel) labelEl.textContent = nextLabel;
+      }
+    });
+  };
+
+  const setPreview = (portalKey: string, shouldAnimate: boolean) => {
+    if (!portalKey) return;
+    const isChanging = portalKey !== activePreview;
+
+    const matchedLink = previewLinks.find((a) => a.getAttribute('data-nav-preview') === portalKey);
+    const matchedScene = scenes.find((s) => s.getAttribute('data-nav-scene') === portalKey) || scenes[0];
+    const matchedInset = insets.find((s) => s.getAttribute('data-nav-inset') === portalKey) || insets[0] || null;
+    const previousScene = scenes.find((s) => s.classList.contains('is-active')) || null;
+    const previousInset = insets.find((s) => s.classList.contains('is-active')) || null;
+
+    const nextIndex = Number(matchedLink?.getAttribute('data-nav-index') ?? activeIndex);
+    const direction: 1 | -1 = nextIndex >= activeIndex ? 1 : -1;
+    activePreview = portalKey;
+    activeIndex = Number.isNaN(nextIndex) ? 0 : nextIndex;
+
+    previewLinks.forEach((a) => {
+      a.classList.toggle('is-previewing', a.getAttribute('data-nav-preview') === portalKey);
     });
 
-    if (isOpen) {
-      const items = panel.querySelectorAll('[data-mega-item]');
-      animatePopoverOpen(panel, items);
+    scenes.forEach((scene) => {
+      scene.classList.toggle('is-active', scene === matchedScene);
+    });
+
+    insets.forEach((inset) => {
+      inset.classList.toggle('is-active', inset === matchedInset);
+    });
+
+    if (labelOut && matchedLink) {
+      labelOut.textContent = matchedLink.getAttribute('data-nav-title') || '';
+    }
+
+    if (descOut && matchedLink) {
+      const desc = matchedLink.getAttribute('data-nav-desc') || '';
+      if (desc) descOut.textContent = desc;
+    }
+
+    if (creditOut && matchedScene) {
+      creditOut.textContent = matchedScene.getAttribute('data-nav-credit') || '';
+    }
+
+    if (matchedScene && shouldAnimate && isChanging) {
+      animateNavSceneSwap({
+        incomingScene: matchedScene,
+        outgoingScene: previousScene,
+        incomingInset: matchedInset,
+        outgoingInset: previousInset,
+        metaBlock,
+        direction,
+      });
+    }
+  };
+
+  const getFocusableInModal = (): HTMLElement[] => {
+    const visibleToggles = toggles.filter((btn) => btn.offsetParent !== null);
+    const inside = Array.from(
+      overlay.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    ).filter((el) => el.offsetParent !== null);
+    return [...visibleToggles, ...inside];
+  };
+
+  const openMenu = (trigger: HTMLButtonElement) => {
+    lastTrigger = trigger;
+    isOpen = true;
+    overlay.hidden = false;
+    setBackgroundInert(true);
+    syncToggleUI(true);
+    setPreview(defaultPortal, false);
+    animateNavOverlayOpen(overlay);
+
+    // Mueve el foco al enlace del portal actual o primero disponible sin forzar scroll
+    const initialFocus =
+      overlay.querySelector<HTMLElement>('.nav-portal-link.is-current') ||
+      overlay.querySelector<HTMLElement>('.nav-portal-link');
+    window.setTimeout(() => {
+      initialFocus?.focus({ preventScroll: true });
+    }, 60);
+  };
+
+  const closeMenu = (restoreFocus: boolean) => {
+    if (!isOpen) return;
+    isOpen = false;
+    syncToggleUI(false);
+    setBackgroundInert(false);
+
+    animateNavOverlayClose(overlay, () => {
+      if (!isOpen) {
+        overlay.hidden = true;
+      }
+    });
+
+    if (restoreFocus) {
+      lastTrigger?.focus({ preventScroll: true });
+    }
+  };
+
+  toggles.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (isOpen) {
+        closeMenu(true);
+      } else {
+        openMenu(btn);
+      }
+    });
+  });
+
+  previewLinks.forEach((link) => {
+    const key = link.getAttribute('data-nav-preview') || '';
+    link.addEventListener('mouseenter', () => {
+      if (finePointer.matches) {
+        portalList?.classList.add('has-hover');
+        setPreview(key, true);
+      }
+    });
+    link.addEventListener('focus', () => {
+      setPreview(key, true);
+    });
+  });
+
+  portalList?.addEventListener('mouseleave', () => {
+    portalList.classList.remove('has-hover');
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (!isOpen) return;
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeMenu(true);
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      const focusable = getFocusableInModal();
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+
+      if (event.shiftKey && (active === first || !focusable.includes(active as HTMLElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
   });
 }
@@ -130,9 +306,9 @@ export function initTerritoryMap(): void {
   if (mapNodes.length === 0 || typeof window.L === 'undefined') return;
 
   const provinces = [
-    { name: 'Tambopata — Puerto Maldonado', coords: [-12.5933, -69.1891], active: true, note: 'Territorio activo' },
-    { name: 'Manu — Salvación', coords: [-12.8364, -71.3636], active: false, note: 'Próxima etapa' },
-    { name: 'Tahuamanu — Iñapari', coords: [-10.945, -69.5767], active: false, note: 'Próxima etapa' },
+    { key: 'tambopata', name: 'Tambopata — Puerto Maldonado', coords: [-12.5933, -69.1891], zoom: 11, active: true, note: 'Territorio activo' },
+    { key: 'manu', name: 'Manu — Salvación', coords: [-12.8364, -71.3636], zoom: 10, active: false, note: 'Próxima etapa' },
+    { key: 'tahuamanu', name: 'Tahuamanu — Iñapari', coords: [-10.945, -69.5767], zoom: 10, active: false, note: 'Próxima etapa' },
   ];
 
   const maps = mapNodes.map((mapEl) => {
@@ -142,13 +318,15 @@ export function initTerritoryMap(): void {
       maxZoom: 18,
     }).addTo(map);
 
+    const markerByKey = new Map<string, any>();
+
     provinces.forEach((prov) => {
       const marker = window.L.circleMarker(prov.coords, {
-        radius: prov.active ? 11 : 7,
+        radius: prov.active ? 11 : 8,
         color: '#ffffff',
-        weight: 2,
-        fillColor: prov.active ? '#c84b24' : '#5d6e67',
-        fillOpacity: prov.active ? 0.95 : 0.75,
+        weight: 2.2,
+        fillColor: prov.active ? '#0a664f' : '#506b64',
+        fillOpacity: prov.active ? 0.95 : 0.78,
       }).addTo(map);
 
       const popup = document.createElement('div');
@@ -160,6 +338,27 @@ export function initTerritoryMap(): void {
       popup.appendChild(strong);
       popup.appendChild(sub);
       marker.bindPopup(popup);
+      markerByKey.set(prov.key, marker);
+    });
+
+    // Conectar la lista de provincias con vuelo suave (flyTo) sobre el mapa
+    const section = mapEl.closest('section');
+    const triggers = section ? Array.from(section.querySelectorAll<HTMLButtonElement>('[data-territory-focus]')) : [];
+    triggers.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const label = (btn.getAttribute('data-territory-focus') || '').toLowerCase();
+        const match = provinces.find((p) => label.includes(p.key));
+        if (!match) return;
+
+        triggers.forEach((b) => {
+          const isCurrent = b === btn;
+          b.setAttribute('aria-pressed', String(isCurrent));
+          b.closest('.territory-province')?.classList.toggle('is-active', isCurrent);
+        });
+
+        map.flyTo(match.coords, match.zoom, { duration: 0.85 });
+        markerByKey.get(match.key)?.openPopup();
+      });
     });
 
     return map;
@@ -245,28 +444,45 @@ export function initEvidenceComparators(): void {
 }
 
 export function initEcosystemFilters(): void {
-  const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-cauce-ecosystem-section]'));
-  const scopes: Array<ParentNode> = sections.length > 0 ? sections : [document];
+  const stages = Array.from(document.querySelectorAll<HTMLElement>('[data-cauce-chapter-stage]'));
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
 
-  scopes.forEach((scope) => {
-    const tablist = scope.querySelector('[data-cauce-ecosystem-filters]');
-    const directory = scope.querySelector('[data-cauce-portal-directory]');
-    if (!tablist || !directory) return;
+  stages.forEach((stage) => {
+    const triggers = Array.from(stage.querySelectorAll<HTMLButtonElement>('[data-chapter-trigger]'));
+    const panels = Array.from(stage.querySelectorAll<HTMLElement>('[data-chapter-panel]'));
+    const backdrops = Array.from(stage.querySelectorAll<HTMLElement>('[data-chapter-backdrop]'));
+    if (triggers.length === 0) return;
 
-    const tabs = tablist.querySelectorAll<HTMLButtonElement>('[data-eco-filter]');
-    const rows = directory.querySelectorAll<HTMLElement>('[data-eco-group]');
+    let activeKey = triggers[0].getAttribute('data-chapter-trigger') || '';
 
-    tabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        const filter = tab.getAttribute('data-eco-filter') || 'all';
-        tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+    const activate = (key: string, animatePanel: boolean) => {
+      if (!key || key === activeKey) return;
+      activeKey = key;
 
-        rows.forEach((row) => {
-          const group = row.getAttribute('data-eco-group') || '';
-          const visible = filter === 'all' || group === filter;
-          row.hidden = !visible;
-          if (visible) animateFeedbackReveal(row);
-        });
+      triggers.forEach((btn) => {
+        const current = btn.getAttribute('data-chapter-trigger') === key;
+        btn.classList.toggle('is-active', current);
+        btn.setAttribute('aria-pressed', String(current));
+      });
+
+      backdrops.forEach((bg) => {
+        bg.classList.toggle('is-active', bg.getAttribute('data-chapter-backdrop') === key);
+      });
+
+      panels.forEach((panel) => {
+        const current = panel.getAttribute('data-chapter-panel') === key;
+        panel.hidden = !current;
+        panel.classList.toggle('is-active', current);
+        if (current && animatePanel) animateStageSwap(panel);
+      });
+    };
+
+    triggers.forEach((btn) => {
+      const key = btn.getAttribute('data-chapter-trigger') || '';
+      btn.addEventListener('click', () => activate(key, true));
+      btn.addEventListener('focus', () => activate(key, false));
+      btn.addEventListener('mouseenter', () => {
+        if (finePointer.matches) activate(key, true);
       });
     });
   });
@@ -276,11 +492,10 @@ export function initServiceSearchHint(): void {
   const form = document.querySelector<HTMLFormElement>('[data-cauce-service-search]');
   const hint = document.querySelector<HTMLElement>('[data-service-search-hint]');
   if (!form || !hint) return;
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
+  form.addEventListener('submit', () => {
     const q = form.querySelector<HTMLInputElement>('input')?.value.trim();
     hint.textContent = q
-      ? `Búsqueda registrada para «${q}». El catálogo estructurado de trámites se conectará a esta barra de orientación.`
+      ? `Mostrando orientación disponible para «${q}».`
       : 'Escribe una palabra clave o el nombre del trámite que necesitas consultar.';
   });
 }

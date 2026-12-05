@@ -13,7 +13,6 @@ final class SchemaCatalog
     public const DOCUMENT = 'cauce_document_extraction';
     public const TRANSCRIPT = 'cauce_transcript';
     public const SEGMENT = 'cauce_segmentation';
-    public const GENERATED = 'cauce_generated_image';
     public const TOOL = 'cauce_tool_result';
     public const COMMUNIQUE = 'cauce_communique';
 
@@ -24,7 +23,6 @@ final class SchemaCatalog
             'document.extract' => self::DOCUMENT,
             'audio.transcribe' => self::TRANSCRIPT,
             'image.segment' => self::SEGMENT,
-            'image.generate' => self::GENERATED,
             'tools.call' => self::TOOL,
             'communique.draft' => self::COMMUNIQUE,
             default => throw new SchemaException('Operación desconocida: ' . $operation),
@@ -78,11 +76,6 @@ final class SchemaCatalog
                     ]),
                 ],
                 'physical_measurement' => ['type' => 'boolean', 'enum' => [false]],
-            ]),
-            self::GENERATED => $this->object([
-                'alt' => ['type' => 'string'],
-                'simulated' => ['type' => 'boolean'],
-                'asset' => ['type' => 'string'],
             ]),
             self::TOOL => $this->object([
                 'tool' => ['type' => 'string'],

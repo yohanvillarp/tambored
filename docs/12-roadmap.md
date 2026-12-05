@@ -11,7 +11,8 @@ Los siete sitios y sus árboles ya existen en DDEV. Las portadas tienen bloques 
 - Los cambios de payload de catálogo o publicación se registran en [los contratos](contracts/README.md) antes de ajustar frontend y backend.
 - El modelo de agenda y publicaciones ya alimenta la portada de Tambopata a través del Site Set. Antigravity puede conectar el parcial al [contrato de Tambopata](contracts/tambopata-editorial.md).
 - Participación distingue una respuesta válida de SAM sin coincidencias de un fallo de segmentación.
-- El servidor de voz, PDF, trámites y postales está integrado con transporte simulado en las pruebas. Servicios y Turismo pueden consumir los contratos de [reports.md](contracts/reports.md). El contrato de Meta y la aprobación de PDF están en [ai.md](contracts/ai.md).
+- Voz, PDF y orientación de trámites están integrados y tienen pruebas con transporte simulado. Los contratos están en [reports.md](contracts/reports.md) y [ai.md](contracts/ai.md).
+- Codex retiró las postales de Turismo en `TurismoHome.fluid.html`, `turismo.ts`, `main.css` y los artefactos de Vite. En DDEV, la portada conserva el catálogo, el mapa y el planificador, y la antigua ruta de generación devuelve 404.
 
 ## Decisiones confirmadas
 
@@ -45,7 +46,7 @@ Cada bloque espera al anterior cuando consume sus registros. Dentro de un bloque
 4. Comunicado institucional revisado por un editor, con borrador asistido.
 5. Documentos de transparencia con el archivo original y extracción citada.
 6. SAM 3.1 como superposición orientativa, sin medidas físicas.
-7. Voz, catálogo de trámites con interfaz generativa, y turismo con itinerarios y postales. Cada uno reutiliza el cliente de IA y el contenido ya administrado en TYPO3.
+7. Voz, orientación a partir de las fichas de trámites y planificación de itinerarios con el catálogo turístico de TYPO3.
 8. Permisos de editor para los árboles nuevos y, si el comunicado lo necesita, los workspaces ya existentes.
 9. Pruebas del recorrido y endurecimiento del despliegue descrito en [09-deployment.md](09-deployment.md). El arranque en Azure espera autorización, digest de imágenes y certificado.
 

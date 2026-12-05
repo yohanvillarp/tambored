@@ -10,7 +10,6 @@ use Cauce\Ai\Client\SimulatedModelClient;
 use Cauce\Ai\Log\OperationLog;
 use Cauce\Ai\Runtime\AiMode;
 use Cauce\Ai\Runtime\EnvFile;
-use Cauce\Ai\Runtime\GeneratedImages;
 use Cauce\Ai\Runtime\OperationService;
 use Cauce\Ai\Runtime\SchemaValidatorAdapter;
 use Cauce\Ai\Schema\SchemaCatalog;
@@ -378,12 +377,6 @@ final class OperationServiceTest extends TestCase
         ]], '/chat/completions', ['choices' => [['message' => ['tool_calls' => [[
             'type' => 'function', 'function' => ['name' => 'select_procedure', 'arguments' => '{"identifier":"licencia"}'],
         ]]]]]], 'result', ['licencia']];
-        ob_start();
-        imagepng(imagecreatetruecolor(2, 2));
-        $png = base64_encode((string)ob_get_clean());
-        yield 'image' => ['image.generate', ['prompt' => 'Postal del lago', 'alt' => 'Postal del lago'], '/images/generations',
-            ['data' => [['b64_json' => $png]]],
-            'simulated', false];
     }
 
     public function testLiveGuideRejectsAProviderToolOutsideTheGuide(): void
@@ -412,8 +405,6 @@ final class OperationServiceTest extends TestCase
     public function testAdditionalLiveOperationsReuseCacheAndDegrade(
         string $operation, array $input, string $path, array $providerResult, string $field, mixed $expected,
     ): void {
-        $directory = sys_get_temp_dir() . '/cauce-postcards-test-' . bin2hex(random_bytes(8));
-        $images = new GeneratedImages($directory);
         $poster = $this->createMock(HttpPoster::class);
         $calls = 0;
         $poster->expects(self::exactly(4))->method('post')->willReturnCallback(
@@ -429,12 +420,9 @@ final class OperationServiceTest extends TestCase
                     $payload = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
                     if ($operation === 'document.extract') {
                         self::assertStringStartsWith('data:application/pdf;base64,', $payload['messages'][1]['content'][1]['file']['file_data']);
-                    } elseif ($operation === 'tools.call') {
+                    } else {
                         self::assertSame('auto', $payload['tool_choice']);
                         self::assertSame('select_procedure', $payload['tools'][0]['function']['name']);
-                    } else {
-                        self::assertSame('muse-image-1.0', $payload['model']);
-                        self::assertSame('b64_json', $payload['response_format']);
                     }
                 }
                 return match (++$calls) {
@@ -454,15 +442,11 @@ final class OperationServiceTest extends TestCase
         try {
             $log = new MemoryOperationLog();
             $service = new OperationService(new AiMode(), new SimulatedModelClient(), new SchemaCatalog(),
-                new SchemaValidatorAdapter(new SchemaValidator()), new ToolRegistry([$tool]), $log, $poster, $images);
+                new SchemaValidatorAdapter(new SchemaValidator()), new ToolRegistry([$tool]), $log, $poster);
             $result = $service->run($operation, $input);
             self::assertFalse($result->fallback, $result->reason);
             self::assertTrue($result->accountVerified);
             self::assertSame($expected, $result->proposal[$field]);
-            if ($operation === 'image.generate') {
-                self::assertStringStartsWith("\xff\xd8", $images->read($result->proposal['asset']));
-                self::assertStringNotContainsString('b64_json', $log->rows[0]['response_json']);
-            }
             self::assertTrue($service->run($operation, $input)->cached);
             $failure = $service->run($operation, $input + ['newAttempt' => 1]);
             self::assertTrue($failure->fallback);
@@ -474,12 +458,6 @@ final class OperationServiceTest extends TestCase
             putenv('CAUCE_AI_MODE');
             putenv('CAUCE_META_API_KEY');
             putenv('CAUCE_AI_DAILY_LIMIT');
-            foreach (glob($directory . '/*.jpg') ?: [] as $image) {
-                unlink($image);
-            }
-            if (is_dir($directory)) {
-                rmdir($directory);
-            }
         }
     }
 

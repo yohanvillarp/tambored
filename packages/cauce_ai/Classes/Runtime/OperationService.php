@@ -8,7 +8,6 @@ use Cauce\Ai\Client\ChatCompletion;
 use Cauce\Ai\Client\HttpPoster;
 use Cauce\Ai\Client\LiveChatClient;
 use Cauce\Ai\Client\MetaHttpClient;
-use Cauce\Ai\Client\PostcardGeneration;
 use Cauce\Ai\Client\SamSegmentation;
 use Cauce\Ai\Client\SimulatedModelClient;
 use Cauce\Ai\Client\ToolSelection;
@@ -28,7 +27,6 @@ final class OperationService
         private readonly ToolRegistry $tools,
         private readonly OperationLog $log,
         private readonly HttpPoster $http,
-        private readonly GeneratedImages $generatedImages = new GeneratedImages(),
     ) {}
 
     /**
@@ -46,7 +44,7 @@ final class OperationService
         $cacheOperation = match ($operation) {
             'image.segment' => $operation . '|v2|' . $modeName,
             'image.classify' => $operation . '|v3|' . $modeName,
-            'audio.transcribe', 'document.extract', 'tools.call', 'image.generate' => $operation . '|live-v1|' . $modeName,
+            'audio.transcribe', 'document.extract', 'tools.call' => $operation . '|live-v1|' . $modeName,
             default => $operation,
         };
         $hash = hash('sha256', $cacheOperation . '|' . json_encode($this->hashable($userData), JSON_THROW_ON_ERROR));
@@ -60,8 +58,7 @@ final class OperationService
         if (is_array($cached) && is_string($cached['response_json'] ?? null)) {
             $payload = json_decode($cached['response_json'], true);
             $cachedLive = ($cached['run_mode'] ?? '') === 'live';
-            if (is_array($payload) && ($modeName === 'live') === $cachedLive
-                && ($operation !== 'image.generate' || !$cachedLive || $this->generatedImages->read((string)($payload['asset'] ?? '')) !== null)) {
+            if (is_array($payload) && ($modeName === 'live') === $cachedLive) {
                 return OperationResult::proposal(
                     $modeName,
                     (int)$cached['uid'],
@@ -135,11 +132,6 @@ final class OperationService
                 is_string($userData['imageBase64'] ?? null) ? $userData['imageBase64'] : '',
             ),
             'audio.transcribe' => (new VoiceTranscription($client))->transcribe(base64_decode($userData['wavBase64'] ?? '', true) ?: ''),
-            'image.generate' => [
-                'alt' => $userData['alt'] ?? 'Postal generada por IA',
-                'simulated' => false,
-                'asset' => $this->generatedImages->store((new PostcardGeneration($client))->generate($userData['prompt'])),
-            ],
             'tools.call' => (new ToolSelection(new LiveChatClient($this->http, $key)))->select(
                 $userData['query'] ?? 'Consulta las categorías de reportes.', $userData['procedures'] ?? null,
             ),
@@ -200,7 +192,6 @@ final class OperationService
         return match ($operation) {
             'audio.transcribe' => 'muse-voice-transcribe-1.0',
             'image.segment' => SamSegmentation::MODEL,
-            'image.generate' => 'muse-image-1.0',
             default => 'muse-spark-1.3',
         };
     }

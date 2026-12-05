@@ -4,7 +4,7 @@ cauce:
   portalEyebrow: 'Datos abiertos y rendición de cuentas'
   portalHeadline: 'Cifras abiertas que nacen de hechos verificables.'
   portalLead: 'Explora el estado real de los reportes recibidos, las intervenciones en curso y los documentos de referencia de Tambopata.'
-  portalAccent: '#1D352D'
-  portalAccentSoft: '#E6EEEB'
-  portalAccentInk: '#10211C'
+  portalAccent: '#1D4E68'
+  portalAccentSoft: '#E3EFF5'
+  portalAccentInk: '#103244'
   showPrototypeBanner: false

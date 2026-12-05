@@ -3,39 +3,59 @@
 <f:if condition="{data.tx_tambored_surface} == 'paper'"><f:variable name="surfaceClass" value="" /></f:if>
 <f:if condition="{data.tx_tambored_surface} == 'night'"><f:variable name="surfaceClass" value=" section-band--night" /></f:if>
 
-<section{f:if(condition: data.tx_tambored_anchor, then: ' id="{data.tx_tambored_anchor}"')} class="section-band{surfaceClass}" data-motion-reveal>
+<section{f:if(condition: data.tx_tambored_anchor, then: ' id="{data.tx_tambored_anchor}"')} class="section-band{surfaceClass}">
     <div class="wrap">
         <div class="section-intro">
             <div>
-                <f:if condition="{data.tx_tambored_kicker}">
-                    <span class="kicker{f:if(condition: '{data.tx_tambored_surface} == \'night\'', then: ' kicker--light')}">{data.tx_tambored_kicker}</span>
-                </f:if>
                 <f:if condition="{data.header}">
-                    <h2>{data.header}</h2>
+                    <h2 id="territory-map-heading-{data.uid}">{data.header}</h2>
                 </f:if>
             </div>
             <f:if condition="{data.bodytext}">
-                <p>{data.bodytext}</p>
+                <p id="territory-map-help-{data.uid}">{data.bodytext}</p>
             </f:if>
         </div>
 
+        <p class="map-skip-row">
+            <a class="map-skip-link" href="#territory-provinces-{data.uid}">Saltar el mapa interactivo y revisar las provincias</a>
+        </p>
+
         <div class="territory-split">
-            <div class="territory-map" data-cauce-territory-map role="application" aria-label="Mapa geográfico de Madre de Dios mostrando Tambopata como primera implementación y Manu y Tahuamanu como posibles expansiones"></div>
+            <div class="territory-map"
+                 data-cauce-territory-map
+                 role="region"
+                 aria-labelledby="territory-map-heading-{data.uid}"
+                 aria-describedby="territory-map-help-{data.uid}"></div>
 
             <f:if condition="{items}">
-                <div>
-                    <ul class="territory-provinces">
+                <div id="territory-provinces-{data.uid}" tabindex="-1">
+                    <ul class="territory-provinces" data-territory-list>
                         <f:for each="{items}" as="item" iteration="iter">
-                            <li class="territory-province" data-motion-item>
-                                <div class="territory-province__head">
-                                    <h3>{item.data.title}</h3>
-                                    <f:if condition="{item.data.subtitle}">
-                                        <span class="territory-province__state"{f:if(condition: '!{iter.isFirst}', then: ' style="color:var(--ink-muted);"')}>{item.data.subtitle}</span>
-                                    </f:if>
-                                </div>
-                                <f:if condition="{item.data.body}">
-                                    <p>{item.data.body}</p>
-                                </f:if>
+                            <li class="territory-province{f:if(condition: iter.isFirst, then: ' is-active')}">
+                                <button type="button"
+                                        class="territory-province__trigger"
+                                        data-territory-focus="{item.data.title}"
+                                        aria-pressed="{f:if(condition: iter.isFirst, then: 'true', else: 'false')}">
+                                    <div class="territory-province__layout">
+                                        <f:if condition="{images.{iter.index}}">
+                                            <span class="territory-province__thumb" aria-hidden="true">
+                                                <f:image image="{images.{iter.index}}" alt="" width="160c" height="112c" loading="lazy" />
+                                            </span>
+                                        </f:if>
+                                        <div class="territory-province__copy">
+                                            <div class="territory-province__head">
+                                                <h3>{item.data.title}</h3>
+                                                <f:if condition="{item.data.subtitle}">
+                                                    <span class="territory-province__state"{f:if(condition: '!{iter.isFirst}', then: ' style="color:var(--ink-muted);"')}>{item.data.subtitle}</span>
+                                                </f:if>
+                                            </div>
+                                            <f:if condition="{item.data.body}">
+                                                <p>{item.data.body}</p>
+                                            </f:if>
+                                            <span class="territory-province__hint">Ubicar provincia en el mapa</span>
+                                        </div>
+                                    </div>
+                                </button>
                             </li>
                         </f:for>
                     </ul>

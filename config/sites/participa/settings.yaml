@@ -4,7 +4,7 @@ cauce:
   portalEyebrow: 'Participación ciudadana · Puerto Maldonado'
   portalHeadline: 'Reporta lo que ocurre en tu calle y sigue cada avance.'
   portalLead: 'Comparte una fotografía, revisa la sugerencia automática antes de confirmar, ubica el punto en el mapa y consulta el estado público tras la revisión.'
-  portalAccent: '#C84B24'
-  portalAccentSoft: '#F9E8E1'
-  portalAccentInk: '#8C2F12'
+  portalAccent: '#0C5B78'
+  portalAccentSoft: '#E1F0F6'
+  portalAccentInk: '#073C50'
   showPrototypeBanner: false

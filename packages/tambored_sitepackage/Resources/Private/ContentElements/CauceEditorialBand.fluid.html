@@ -23,88 +23,10 @@
 <section{f:if(condition: data.tx_tambored_anchor, then: ' id="{data.tx_tambored_anchor}"')} class="section-band ed-band ed-band--{variant}{surfaceClass}" data-motion-reveal>
     <div class="wrap">
 
-        <!-- COMPOSICIÓN A: MANIFIESTO ASIMÉTRICO CON FOTOGRAFÍA (Portada institucional) -->
+        <!-- COMPOSICIÓN A: SCROLLYTELLING DOCUMENTAL STICKY (Portada institucional) -->
         <f:if condition="{variant} == 'manifesto'">
-            <div class="ed-manifesto__top">
-                <div class="ed-manifesto__intro" data-motion-statement>
-                    <f:if condition="{data.header}">
-                        <h2>{data.header}</h2>
-                    </f:if>
-                    <f:if condition="{data.bodytext}">
-                        <p class="ed-manifesto__lead">{data.bodytext}</p>
-                    </f:if>
-                    <f:if condition="{data.tx_tambored_primary_label} || {data.tx_tambored_secondary_label}">
-                        <div class="ed-actions">
-                            <f:if condition="{data.tx_tambored_primary_label} && {data.tx_tambored_primary_link}">
-                                <f:link.typolink parameter="{data.tx_tambored_primary_link}" class="cta cta--solid">
-                                    <span>{data.tx_tambored_primary_label}</span>
-                                    <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16}" />
-                                </f:link.typolink>
-                            </f:if>
-                            <f:if condition="{data.tx_tambored_secondary_label} && {data.tx_tambored_secondary_link}">
-                                <f:link.typolink parameter="{data.tx_tambored_secondary_link}" class="cta {f:if(condition: '{data.tx_tambored_surface} == \'night\'', then: 'cta--outline-dark', else: 'cta--outline')}">
-                                    {data.tx_tambored_secondary_label}
-                                </f:link.typolink>
-                            </f:if>
-                        </div>
-                    </f:if>
-                </div>
-
-                <f:if condition="{images.0}">
-                    <figure class="ed-manifesto__media" data-motion-media>
-                        <f:image image="{images.0}" alt="{images.0.alternative}" title="{images.0.title}" loading="lazy" />
-                        <f:if condition="{images.0.description}">
-                            <figcaption>{images.0.description}</figcaption>
-                        </f:if>
-                    </figure>
-                </f:if>
-            </div>
-
-            <f:if condition="{items}">
-                <div class="ed-manifesto__pillars">
-                    <f:for each="{items}" as="item" iteration="iter">
-                        <f:if condition="{iter.cycle} <= 2">
-                            <article class="ed-pillar ed-pillar--major" data-motion-statement>
-                                <h3>{item.data.title}</h3>
-                                <f:if condition="{item.data.body}">
-                                    <p class="ed-pillar__statement">{item.data.body}</p>
-                                </f:if>
-                                <f:if condition="{item.data.link}">
-                                    <f:link.typolink parameter="{item.data.link}" class="ed-text-link">
-                                        <span>{item.data.link_label -> f:or(alternative: 'Leer más')}</span>
-                                        <f:render partial="Icon" arguments="{name: 'arrow-right', size: 15}" />
-                                    </f:link.typolink>
-                                </f:if>
-                            </article>
-                        </f:if>
-                    </f:for>
-                </div>
-
-                <div class="ed-manifesto__notes" data-motion-ledger>
-                    <f:for each="{items}" as="item" iteration="iter">
-                        <f:if condition="{iter.cycle} > 2">
-                            <article class="ed-note-row" data-motion-row>
-                                <h4>{item.data.title}</h4>
-                                <f:if condition="{item.data.body}">
-                                    <p>{item.data.body}</p>
-                                </f:if>
-                                <f:if condition="{item.data.link}">
-                                    <f:link.typolink parameter="{item.data.link}" class="ed-text-link">
-                                        <span>{item.data.link_label -> f:or(alternative: 'Explorar')}</span>
-                                        <f:render partial="Icon" arguments="{name: 'arrow-right', size: 15}" />
-                                    </f:link.typolink>
-                                </f:if>
-                            </article>
-                        </f:if>
-                    </f:for>
-                </div>
-            </f:if>
-        </f:if>
-
-        <!-- COMPOSICIÓN F: DOSSIER EDITORIAL DE LÍNEAS DE ACTUACIÓN (Fotografía territorial + ejes diferenciados + canal digital adyacente) -->
-        <f:if condition="{variant} == 'axes'">
-            <div class="ed-axes__opening">
-                <div class="ed-axes__thesis" data-motion-statement>
+            <div class="scrolly-intro">
+                <div class="scrolly-intro__head">
                     <f:if condition="{data.header}">
                         <h2>{data.header}</h2>
                     </f:if>
@@ -112,16 +34,100 @@
                         <p class="ed-lead">{data.bodytext}</p>
                     </f:if>
                 </div>
-
-                <f:if condition="{images.0}">
-                    <figure class="ed-axes__media" data-motion-media>
-                        <f:image image="{images.0}" alt="{images.0.alternative}" title="{images.0.title}" loading="eager" />
-                        <f:if condition="{images.0.description}">
-                            <figcaption>{images.0.description}</figcaption>
+                <f:if condition="{data.tx_tambored_primary_label} || {data.tx_tambored_secondary_label}">
+                    <div class="ed-actions" style="margin-top:0;">
+                        <f:if condition="{data.tx_tambored_primary_label} && {data.tx_tambored_primary_link}">
+                            <f:link.typolink parameter="{data.tx_tambored_primary_link}" class="cta cta--solid">
+                                {data.tx_tambored_primary_label}
+                            </f:link.typolink>
                         </f:if>
-                    </figure>
+                        <f:if condition="{data.tx_tambored_secondary_label} && {data.tx_tambored_secondary_link}">
+                            <f:link.typolink parameter="{data.tx_tambored_secondary_link}" class="cta {f:if(condition: '{data.tx_tambored_surface} == \'night\'', then: 'cta--outline-dark', else: 'cta--outline')}">
+                                {data.tx_tambored_secondary_label}
+                            </f:link.typolink>
+                        </f:if>
+                    </div>
                 </f:if>
             </div>
+
+            <f:if condition="{items}">
+                <div class="scrolly-grid" data-cauce-scrolly>
+                    <div class="scrolly-visual">
+                        <div class="scrolly-stage">
+                            <div class="scrolly-progress-track" aria-hidden="true">
+                                <span class="scrolly-progress-bar" data-scrolly-progress></span>
+                            </div>
+
+                            <f:for each="{images}" as="sceneImg" iteration="imgIter">
+                                <figure class="scrolly-scene{f:if(condition: imgIter.isFirst, then: ' is-active')}"
+                                        data-scrolly-scene="{imgIter.index}"
+                                        data-scene-credit="{sceneImg.description}">
+                                    <f:image image="{sceneImg}" alt="{sceneImg.alternative}" title="{sceneImg.title}" loading="{f:if(condition: imgIter.isFirst, then: 'eager', else: 'lazy')}" />
+                                </figure>
+                            </f:for>
+
+                            <div class="scrolly-meta">
+                                <span class="mono scrolly-counter" data-scrolly-counter>1 / {items -> f:count()}</span>
+                                <span class="scrolly-caption" data-scrolly-caption>{images.0.description}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="scrolly-steps">
+                        <f:for each="{items}" as="item" iteration="iter">
+                            <article class="scrolly-step{f:if(condition: iter.isFirst, then: ' is-active')}" data-scrolly-step="{iter.index}">
+                                <f:if condition="{images.{iter.index}}">
+                                    <figure class="scrolly-step__mobile-photo">
+                                        <f:image image="{images.{iter.index}}" alt="{images.{iter.index}.alternative}" loading="lazy" />
+                                        <f:if condition="{images.{iter.index}.description}">
+                                            <figcaption>{images.{iter.index}.description}</figcaption>
+                                        </f:if>
+                                    </figure>
+                                </f:if>
+
+                                <button type="button"
+                                        class="scrolly-step__btn"
+                                        data-scrolly-trigger
+                                        aria-current="{f:if(condition: iter.isFirst, then: 'step', else: 'false')}">
+                                    <h3>{item.data.title}</h3>
+                                </button>
+
+                                <f:if condition="{item.data.body}">
+                                    <p class="scrolly-step__body">{item.data.body}</p>
+                                </f:if>
+
+                                <f:if condition="{item.data.link}">
+                                    <f:link.typolink parameter="{item.data.link}" class="ed-text-link">
+                                        <span>{item.data.link_label -> f:or(alternative: 'Explorar')}</span>
+                                        <f:render partial="Icon" arguments="{name: 'arrow-right', size: 15}" />
+                                    </f:link.typolink>
+                                </f:if>
+                            </article>
+                        </f:for>
+                    </div>
+                </div>
+            </f:if>
+        </f:if>
+
+        <!-- COMPOSICIÓN F: DOSSIER EDITORIAL DE LÍNEAS DE ACTUACIÓN (Clip-path expansivo + ejes diferenciados) -->
+        <f:if condition="{variant} == 'axes'">
+            <div class="ed-head-split">
+                <f:if condition="{data.header}">
+                    <h2>{data.header}</h2>
+                </f:if>
+                <f:if condition="{data.bodytext}">
+                    <p class="ed-lead">{data.bodytext}</p>
+                </f:if>
+            </div>
+
+            <f:if condition="{images.0}">
+                <figure class="axes-cinema-frame" data-scroll-clip>
+                    <f:image image="{images.0}" alt="{images.0.alternative}" title="{images.0.title}" loading="eager" />
+                    <f:if condition="{images.0.description}">
+                        <figcaption>{images.0.description}</figcaption>
+                    </f:if>
+                </figure>
+            </f:if>
 
             <f:if condition="{items}">
                 <div class="ed-axes__featured" data-motion-ledger>

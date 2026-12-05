@@ -115,7 +115,70 @@ function initTraceabilityExplorer(): void {
       const before = evList.find((e: any) => e.role === 'before' && e.url);
       const after = evList.find((e: any) => e.role === 'after' && e.url);
 
-      if (before || after) {
+      if (before && after) {
+        const compare = document.createElement('div');
+        compare.className = 'trace-compare';
+
+        const compareHead = document.createElement('div');
+        compareHead.className = 'trace-compare__head';
+        const compareTitle = document.createElement('strong');
+        compareTitle.textContent = 'Comparación visual antes y después';
+        const compareHint = document.createElement('span');
+        compareHint.textContent = 'Desliza para contrastar la evidencia inicial y la intervención';
+        compareHead.appendChild(compareTitle);
+        compareHead.appendChild(compareHint);
+
+        const stage = document.createElement('div');
+        stage.className = 'trace-compare__stage';
+        stage.style.setProperty('--compare-pos', '50%');
+
+        const afterImg = document.createElement('img');
+        afterImg.src = String(after.url);
+        afterImg.alt = `Después · Intervención — ${report.publicCode}`;
+        afterImg.className = 'trace-compare__img trace-compare__img--after';
+
+        const beforeLayer = document.createElement('div');
+        beforeLayer.className = 'trace-compare__before-clip';
+        const beforeImg = document.createElement('img');
+        beforeImg.src = String(before.url);
+        beforeImg.alt = `Antes · Evidencia inicial — ${report.publicCode}`;
+        beforeImg.className = 'trace-compare__img trace-compare__img--before';
+        beforeLayer.appendChild(beforeImg);
+
+        const divider = document.createElement('div');
+        divider.className = 'trace-compare__divider';
+        divider.setAttribute('aria-hidden', 'true');
+
+        const badgeBefore = document.createElement('span');
+        badgeBefore.className = 'trace-compare__tag trace-compare__tag--left';
+        badgeBefore.textContent = 'Antes';
+
+        const badgeAfter = document.createElement('span');
+        badgeAfter.className = 'trace-compare__tag trace-compare__tag--right';
+        badgeAfter.textContent = 'Después';
+
+        const range = document.createElement('input');
+        range.type = 'range';
+        range.min = '0';
+        range.max = '100';
+        range.value = '50';
+        range.className = 'trace-compare__range';
+        range.setAttribute('aria-label', `Comparar antes y después del caso ${report.publicCode}`);
+        range.addEventListener('input', () => {
+          stage.style.setProperty('--compare-pos', `${range.value}%`);
+        });
+
+        stage.appendChild(afterImg);
+        stage.appendChild(beforeLayer);
+        stage.appendChild(divider);
+        stage.appendChild(badgeBefore);
+        stage.appendChild(badgeAfter);
+        stage.appendChild(range);
+
+        compare.appendChild(compareHead);
+        compare.appendChild(stage);
+        evBox.appendChild(compare);
+      } else if (before || after) {
         const grid = document.createElement('div');
         grid.className = 'trace-evidence__grid';
 
@@ -123,7 +186,6 @@ function initTraceabilityExplorer(): void {
           const fig = document.createElement('figure');
           fig.className = 'trace-evidence__item';
           const cap = document.createElement('figcaption');
-          cap.className = 'mono';
           cap.textContent = label;
           fig.appendChild(cap);
 

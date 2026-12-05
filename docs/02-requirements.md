@@ -41,7 +41,7 @@ Catálogo de trámites mantenido en TYPO3, búsqueda por intención, formularios
 
 ### Turismo
 
-Atractivos administrados en TYPO3, recomendaciones a partir de esos registros, itinerarios, traducción, accesibilidad y postales generadas.
+Atractivos administrados en TYPO3, recomendaciones a partir de esos registros, itinerarios, traducción, accesibilidad, seguridad y turismo responsable.
 
 ### Medio ambiente
 

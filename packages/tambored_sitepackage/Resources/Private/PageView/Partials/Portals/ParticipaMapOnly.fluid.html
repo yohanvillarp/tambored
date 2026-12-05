@@ -2,7 +2,6 @@
     <div class="wrap">
         <div class="section-intro">
             <div>
-                <span class="kicker">Mapa ciudadano</span>
                 <h2>Reportes publicados en Tambopata.</h2>
             </div>
             <p>
@@ -44,9 +43,13 @@
             <button type="button" class="cta cta--outline filter-reset" data-filter-reset hidden>Limpiar filtros</button>
         </div>
 
+        <p class="map-skip-row">
+            <a class="map-skip-link" href="#public-report-list-wrap">Saltar el mapa interactivo y revisar el listado de casos</a>
+        </p>
+
         <div class="map-split">
-            <div id="cauce-public-map" class="cauce-map cauce-map--tall" role="application" aria-label="Mapa público de reportes en Puerto Maldonado y Madre de Dios"></div>
-            <div>
+            <div id="cauce-public-map" class="cauce-map cauce-map--tall" role="region" aria-label="Mapa público de reportes en Puerto Maldonado y Madre de Dios"></div>
+            <div id="public-report-list-wrap" tabindex="-1">
                 <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;">
                     <h3 style="margin:0;font-family:var(--font-display);font-size:22px;font-weight:500;">Listado de casos</h3>
                     <span class="mono" style="font-size:13px;color:var(--ink-muted);"><span data-public-count>0</span> visibles</span>

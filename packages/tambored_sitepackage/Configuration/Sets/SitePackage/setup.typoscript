@@ -10,7 +10,7 @@ page {
         10.value (
             <link rel="preconnect" href="https://fonts.googleapis.com">
             <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-            <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+            <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
         )
     }
 
@@ -30,6 +30,45 @@ page {
                 special.value.data = site:rootPageId
                 levels = 1
                 titleField = nav_title // title
+            }
+
+            50 = database-query
+            50 {
+                table = tx_tamboredsitepackage_item
+                pidInList = 200
+                where = parent_uid = 75 AND parent_table = 'tt_content' AND parent_field = 'tx_tambored_items'
+                orderBy = sorting ASC
+                as = navPortals
+            }
+
+            51 = database-query
+            51 {
+                table = tt_content
+                pidInList = 200
+                where = uid = 75
+                as = navPortalRecord
+                dataProcessing {
+                    10 = files
+                    10 {
+                        references.fieldName = image
+                        as = images
+                    }
+                }
+            }
+
+            52 = database-query
+            52 {
+                table = tt_content
+                pidInList = 200
+                where = uid = 74
+                as = navCauceRecord
+                dataProcessing {
+                    10 = files
+                    10 {
+                        references.fieldName = image
+                        as = images
+                    }
+                }
             }
         }
     }

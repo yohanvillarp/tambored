@@ -62,7 +62,6 @@ Estados de capacidad:
 | Análisis de PDF y de vídeo | Documentados. Parte de la visión documental y de la comparación de evidencias. |
 | SAM 3.1 (`sam-3.1`) | Documentado para cajas y máscaras. No mide dimensiones. Parte de la visión del reporte. |
 | Muse Voice Transcribe | Documentado. Parte de la visión de participación y de servicios. |
-| Muse Image | Documentado. Parte de la visión turística, para postales a partir de contenido existente. |
 | Search grounding | Documentado. Se usa cuando una respuesta deba citar una fuente externa comprobable. |
 | Muse Wonder, Muse Ember, Muse Spark Open, Muse Glimmer | Documentados como modelos del mismo proveedor. La elección de modelo es técnica y se hace al construir el cliente; no sustituye las capacidades de producto de la tabla. |
 

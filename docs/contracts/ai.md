@@ -11,7 +11,7 @@ Paquete: `cauce_ai`. Ningún portal llama a `api.meta.ai` por su cuenta.
 
 `simulated` no abre red. La respuesta lleva `mode: simulated` y `accountVerified: false`. Una prueba simulada no cuenta como verificación de la cuenta.
 
-La clave vive en `.env`, en la raíz del repositorio. Ese archivo está cubierto por `.gitignore` (`.env` y `.env.*`, con la excepción `!.env.example`). El ejemplo versionado es `.env.example` y no lleva secreto. PHP lee `.env` al construir el modo y no pisa una variable que el proceso ya tenga. La clave permanece en el servidor. Con `CAUCE_AI_MODE=live` y la clave presente, `image.classify`, `document.extract` y `communique.draft` usan `https://api.meta.ai/v1/chat/completions`. `image.segment` usa `https://api.meta.ai/v1/responses`. La voz usa `/v1/asr/transcribe`, las postales usan `/v1/images/generations` y las herramientas usan `/v1/chat/completions`.
+La clave vive en `.env`, en la raíz del repositorio. Ese archivo está cubierto por `.gitignore` (`.env` y `.env.*`, con la excepción `!.env.example`). El ejemplo versionado es `.env.example` y no lleva secreto. PHP lee `.env` al construir el modo y no pisa una variable que el proceso ya tenga. La clave permanece en el servidor. Con `CAUCE_AI_MODE=live` y la clave presente, `image.classify`, `document.extract` y `communique.draft` usan `https://api.meta.ai/v1/chat/completions`. `image.segment` usa `https://api.meta.ai/v1/responses`. La voz usa `/v1/asr/transcribe` y las herramientas usan `/v1/chat/completions`.
 
 ## Contratos del proveedor y verificación
 
@@ -25,7 +25,6 @@ Una foto real, el 3 de diciembre de 2026, recibió HTTP 200 y `content` vacío: 
 | `document.extract` | PDF inline en Chat Completions | `cauce_document_extraction` | En vivo desde CLI con revisión antes de publicar |
 | `audio.transcribe` | `muse-voice-transcribe-1.0` | `cauce_transcript` | En vivo para WAV PCM convertido en el servidor |
 | `image.segment` | `sam-3.1` | `cauce_segmentation` | Implementada en vivo con modo `live` y clave. Transporte verificado con simulación HTTP |
-| `image.generate` | `muse-image-1.0` | `cauce_generated_image` | En vivo para postales de atractivos del catálogo |
 | `tools.call` | Function calling | `cauce_tool_result` | Ejecuta solo herramientas registradas |
 | `communique.draft` | Texto a partir de una ficha cerrada | `cauce_communique` | En vivo solo con modo `live` y clave. El código y las cifras los añade el servidor |
 
@@ -90,11 +89,7 @@ La CLI entrega un `operationUid` y una propuesta para revisión. El comando con 
 
 `POST /cauce/api/procedures/guide` envía al modelo la consulta y hasta 100 fichas visibles reducidas a identificador, título y palabras clave. El cliente usa `tool_choice: auto` y acepta una sola llamada a `select_procedure` con un identificador del conjunto ofrecido. El registro de herramientas solo ejecuta la consulta de lectura. El servidor arma la guía con los bloques de la ficha vigente, incluidas sus tasas o requisitos editoriales si los hay. El modelo no redacta esos datos ni selecciona URLs. La operación interna `list_categories` conserva su consulta de categorías. [Tool calling](https://dev.meta.ai/docs/tool-calling)
 
-## Postales
-
-`POST /cauce/api/attractions/postcard` usa el atractivo visible de TYPO3 y uno de tres estilos disponibles. Se solicita una imagen JPEG en `data[0].b64_json` a `muse-image-1.0` con búsqueda y shell desactivados. El servidor verifica tipo y tamaño y regraba el resultado. El JPEG queda en almacenamiento privado durante 24 horas y el endpoint devuelve sus bytes en base64. La bitácora conserva un identificador de caché, el texto alternativo y el estado. [Generación de Muse Image](https://dev.meta.ai/docs/image-generation)
-
-Los contratos HTTP y ejemplos están en [reports.md](reports.md). Las cuatro integraciones se probaron con transporte simulado. El acceso y las respuestas de la cuenta deberán comprobarse en una prueba externa autorizada.
+Los contratos HTTP y ejemplos están en [reports.md](reports.md). La transcripción, la extracción y la orientación de trámites tienen pruebas con transporte simulado. El acceso y las respuestas de la cuenta deberán comprobarse en una prueba externa autorizada.
 
 ## Límites y trazabilidad
 

@@ -4,22 +4,15 @@ declare(strict_types=1);
 
 namespace Cauce\Reports\Service;
 
-use Cauce\Ai\Runtime\GeneratedImages;
 use Cauce\Ai\Runtime\OperationService;
 
 final class PortalAssistance
 {
-    private const STYLES = [
-        'watercolor' => 'acuarela',
-        'illustration' => 'ilustración editorial',
-        'retro' => 'cartel turístico retro',
-    ];
     private const PORTALS = ['cauce', 'tambopata', 'participa', 'transparencia', 'servicios', 'turismo', 'ambiente'];
 
     public function __construct(
         private readonly OperationService $operations,
         private readonly ReportWorkflow $workflow,
-        private readonly GeneratedImages $images,
     ) {}
 
     public function guide(mixed $query): array
@@ -49,44 +42,6 @@ final class PortalAssistance
             }
         }
         return $this->unavailable($result, 'no_matching_procedure');
-    }
-
-    public function postcard(mixed $identifier, mixed $style): array
-    {
-        if (!is_string($identifier) || !preg_match('/\A[a-z0-9-]{1,80}\z/', $identifier)
-            || !is_string($style) || !isset(self::STYLES[$style])) {
-            throw new WorkflowException('invalid_postcard_request');
-        }
-        foreach ($this->workflow->attractions() as $attraction) {
-            if ($attraction['id'] !== $identifier) {
-                continue;
-            }
-            $result = $this->operations->run('image.generate', [
-                'attraction' => $identifier,
-                'style' => $style,
-                'alt' => 'Postal generada por IA inspirada en ' . $attraction['name'],
-                'prompt' => 'Crea una postal ilustrada horizontal en estilo ' . self::STYLES[$style]
-                    . ' inspirada en ' . $attraction['name']
-                    . ', Madre de Dios, Perú. Usa esta ficha solo como contexto: ' . mb_substr($attraction['note'], 0, 400)
-                    . '. No incluyas texto, logotipos, personas identificables ni representación documental.',
-            ])->toArray();
-            if ($result['fallback']) {
-                return $result;
-            }
-            $proposal = $result['proposal'];
-            $image = $proposal['simulated'] ? null : $this->images->read($proposal['asset']);
-            if (!$proposal['simulated'] && $image === null) {
-                return $this->unavailable($result, 'generated_image_unavailable');
-            }
-            $result['proposal'] = [
-                'attraction' => $identifier, 'style' => $style, 'alt' => $proposal['alt'],
-                'generatedByAi' => !$proposal['simulated'], 'simulated' => $proposal['simulated'],
-                'mime' => $image === null ? null : 'image/jpeg',
-                'imageBase64' => $image === null ? null : base64_encode($image),
-            ];
-            return $result;
-        }
-        throw new WorkflowException('unknown_attraction');
     }
 
     private function guideBlocks(array $blocks): array

@@ -1,29 +1,25 @@
 <html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
-<section class="flagship-hero"{f:if(condition: data.tx_tambored_anchor, then: ' id="{data.tx_tambored_anchor}"')} data-cauce-block="hero">
-    <div class="flagship-hero__media" aria-hidden="true">
+<section class="doc-hero"{f:if(condition: data.tx_tambored_anchor, then: ' id="{data.tx_tambored_anchor}"')} data-cauce-block="hero" data-scroll-hero>
+    <div class="doc-hero__media" aria-hidden="true">
         <f:if condition="{images.0}">
-            <f:image image="{images.0}" alt="{images.0.alternative}" title="{images.0.title}" loading="eager" />
+            <f:image image="{images.0}" alt="{images.0.alternative}" title="{images.0.title}" loading="eager" additionalAttributes="{data-scroll-hero-img: ''}" />
         </f:if>
-        <div class="flagship-hero__scrim"></div>
+        <div class="doc-hero__scrim"></div>
     </div>
 
-    <div class="wrap flagship-hero__grid">
-        <div class="flagship-hero__content">
-            <f:if condition="{data.tx_tambored_kicker}">
-                <span class="kicker kicker--light" data-motion-hero>{data.tx_tambored_kicker}</span>
-            </f:if>
-            <h1 data-motion-hero>
-                {data.header}<f:if condition="{data.tx_tambored_headline_accent}"> <em>{data.tx_tambored_headline_accent}</em></f:if>
+    <div class="wrap doc-hero__body">
+        <div class="doc-hero__copy" data-scroll-hero-copy>
+            <h1>
+                {data.header}<f:if condition="{data.tx_tambored_headline_accent}"> {data.tx_tambored_headline_accent}</f:if>
             </h1>
             <f:if condition="{data.bodytext}">
-                <p class="flagship-hero__lead" data-motion-hero>{data.bodytext}</p>
+                <p class="doc-hero__lead">{data.bodytext}</p>
             </f:if>
             <f:if condition="{data.tx_tambored_primary_label} || {data.tx_tambored_secondary_label}">
-                <div class="flagship-hero__actions" data-motion-hero>
+                <div class="doc-hero__actions">
                     <f:if condition="{data.tx_tambored_primary_label} && {data.tx_tambored_primary_link}">
-                        <f:link.typolink parameter="{data.tx_tambored_primary_link}" class="cta cta--solid">
-                            <span>{data.tx_tambored_primary_label}</span>
-                            <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16}" />
+                        <f:link.typolink parameter="{data.tx_tambored_primary_link}" class="cta cta--light">
+                            {data.tx_tambored_primary_label}
                         </f:link.typolink>
                     </f:if>
                     <f:if condition="{data.tx_tambored_secondary_label} && {data.tx_tambored_secondary_link}">
@@ -34,39 +30,24 @@
                 </div>
             </f:if>
         </div>
+    </div>
 
-        <f:if condition="{data.tx_tambored_coords} || {data.tx_tambored_place} || {items}">
-            <aside class="flagship-hero__aside" aria-label="Accesos directos del territorio" data-motion-hero>
-                <f:if condition="{data.tx_tambored_coords} || {data.tx_tambored_place}">
-                    <div class="hero-aside__head">
-                        <f:if condition="{data.tx_tambored_coords}">
-                            <span class="mono hero-aside__coords">{data.tx_tambored_coords}</span>
-                        </f:if>
-                        <f:if condition="{data.tx_tambored_place}">
-                            <span class="hero-aside__place">{data.tx_tambored_place}</span>
-                        </f:if>
-                    </div>
-                </f:if>
-                <f:if condition="{items}">
-                    <ul class="hero-aside__links">
-                        <f:for each="{items}" as="item">
-                            <li>
-                                <f:link.typolink
-                                    parameter="{item.data.link}"
-                                    additionalAttributes="{data-cauce-portal: item.data.portal_key}"
-                                >
-                                    <f:if condition="{item.data.icon}">
-                                        <f:render partial="Icon" arguments="{name: item.data.icon, size: 22, class: 'hero-aside__icon'}" />
-                                    </f:if>
-                                    <span>{item.data.title}</span>
-                                    <f:render partial="Icon" arguments="{name: 'arrow-up-right', size: 15, class: 'hero-aside__arrow'}" />
-                                </f:link.typolink>
-                            </li>
-                        </f:for>
-                    </ul>
-                </f:if>
-            </aside>
-        </f:if>
+    <div class="doc-hero__footer">
+        <div class="wrap doc-hero__meta">
+            <f:if condition="{data.tx_tambored_coords} || {data.tx_tambored_place}">
+                <span class="doc-hero__loc">
+                    <f:if condition="{data.tx_tambored_coords}">
+                        <span class="mono">{data.tx_tambored_coords}</span>
+                    </f:if>
+                    <f:if condition="{data.tx_tambored_place}">
+                        <span>{data.tx_tambored_place}</span>
+                    </f:if>
+                </span>
+            </f:if>
+            <f:if condition="{images.0.description}">
+                <span class="doc-hero__credit">{images.0.description}</span>
+            </f:if>
+        </div>
     </div>
 </section>
 </html>

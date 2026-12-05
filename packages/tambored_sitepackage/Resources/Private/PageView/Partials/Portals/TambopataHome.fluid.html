@@ -90,7 +90,7 @@
                     <f:for each="{tambopataPublications}" as="pub" iteration="pubIter">
                         <article id="publicacion-{pub.data.uid}" class="tambo-story {f:if(condition: pubIter.isFirst, then: 'tambo-story--lead', else: 'tambo-story--brief')}" data-motion-item data-pub-category="{pub.categories.0.data.title}">
                             <f:if condition="{pub.images.0}">
-                                <figure class="tambo-story__media" data-motion-media>
+                                <figure class="tambo-story__media"{f:if(condition: pubIter.isFirst, then: ' data-scroll-clip')}>
                                     <f:image image="{pub.images.0}" alt="{pub.images.0.alternative}" title="{pub.images.0.title}" loading="lazy" />
                                 </figure>
                             </f:if>

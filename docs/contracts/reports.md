@@ -173,13 +173,7 @@ La respuesta 200 usa el sobre de IA con esta forma para `proposal`:
 
 Los valores de `portal` son identificadores de los siete sitios. La interfaz los resuelve mediante sus enlaces nativos. Un texto inválido devuelve 400 `invalid_query`. Una consulta sin ficha devuelve 200 con `fallback: true`, `proposal: null` y `reason: no_matching_procedure`.
 
-## `POST /cauce/api/attractions/postcard`
-
-Solicitud `{"attraction":"sandoval","style":"watercolor"}`. Los estilos son `watercolor`, `illustration` y `retro`.
-
-Un éxito en vivo devuelve 200 con el sobre de IA y `proposal: {"attraction":"sandoval","style":"watercolor","alt":"Postal generada por IA inspirada en Lago Sandoval","generatedByAi":true,"simulated":false,"mime":"image/jpeg","imageBase64":"<JPEG en base64>"}`. Conserva la marca de generación visible al presentar la postal. En modo simulado, `simulated` es `true`, `generatedByAi` es `false`, y los campos `mime` e `imageBase64` son `null`. Una solicitud inválida devuelve 400 `invalid_postcard_request` y un atractivo desconocido devuelve 404 `unknown_attraction`.
-
-Las tres rutas HTTP de asistencia devuelven `Cache-Control: private, no-store`. Los fallos de proveedor o cuota conservan el sobre de IA con `fallback: true`.
+Las rutas HTTP de transcripción y orientación devuelven `Cache-Control: private, no-store`. Los fallos de proveedor o cuota conservan el sobre de IA con `fallback: true`.
 
 ## `GET /cauce/api/indicators`
 
