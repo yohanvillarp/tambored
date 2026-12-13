@@ -1,7 +1,7 @@
 <section class="doc-hero doc-hero--portal" data-scroll-hero>
     <div class="doc-hero__media" aria-hidden="true">
         <f:if condition="{images.0}">
-            <f:image image="{images.0}" alt="{images.0.alternative}" loading="eager" additionalAttributes="{data-scroll-hero-img: ''}" />
+            <f:render partial="ResponsivePhoto" arguments="{image: images.0, alt: images.0.alternative, widths: '480w, 800w, 1280w, 1920w', sizes: '100vw', fallbackWidth: 1280, critical: 1}" />
         </f:if>
         <div class="doc-hero__scrim"></div>
     </div>

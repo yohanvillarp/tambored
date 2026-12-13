@@ -164,7 +164,7 @@
                             <figure class="nav-scene{f:if(condition: '{activePortal} == \'cauce\'', then: ' is-active')}"
                                     data-nav-scene="cauce"
                                     data-nav-credit="{navCauceRecord.0.images.0.description}">
-                                <f:image image="{navCauceRecord.0.images.0}" alt="{navCauceRecord.0.images.0.alternative}" width="1120c" height="760c" loading="lazy" />
+                                <f:render partial="NavPhoto" arguments="{image: navCauceRecord.0.images.0, primary: 1}" />
                             </figure>
                         </f:if>
 
@@ -173,7 +173,8 @@
                                 <figure class="nav-scene{f:if(condition: '{activePortal} == {portal.data.portal_key}', then: ' is-active')}"
                                         data-nav-scene="{portal.data.portal_key}"
                                         data-nav-credit="{navPortalRecord.0.images.{pIter.index}.description}">
-                                    <f:image image="{navPortalRecord.0.images.{pIter.index}}" alt="{navPortalRecord.0.images.{pIter.index}.alternative}" width="1120c" height="760c" loading="lazy" />
+                                    <f:variable name="photo" value="{navPortalRecord.0.images.{pIter.index}}" />
+                                    <f:render partial="NavPhoto" arguments="{image: photo, primary: 1}" />
                                 </figure>
                             </f:if>
                         </f:for>
@@ -184,7 +185,7 @@
                         <f:if condition="{navCauceRecord.0.images.0}">
                             <figure class="nav-inset-scene{f:if(condition: '{activePortal} == \'cauce\'', then: ' is-active')}"
                                     data-nav-inset="cauce">
-                                <f:image image="{navCauceRecord.0.images.0}" alt="" width="420c" height="520c" loading="lazy" />
+                                <f:render partial="NavPhoto" arguments="{image: navCauceRecord.0.images.0, primary: 0}" />
                             </figure>
                         </f:if>
 
@@ -192,7 +193,8 @@
                             <f:if condition="{navPortalRecord.0.images.{iIter.index}}">
                                 <figure class="nav-inset-scene{f:if(condition: '{activePortal} == {portal.data.portal_key}', then: ' is-active')}"
                                         data-nav-inset="{portal.data.portal_key}">
-                                    <f:image image="{navPortalRecord.0.images.{iIter.index}}" alt="" width="420c" height="520c" loading="lazy" />
+                                    <f:variable name="photo" value="{navPortalRecord.0.images.{iIter.index}}" />
+                                    <f:render partial="NavPhoto" arguments="{image: photo, primary: 0}" />
                                 </figure>
                             </f:if>
                         </f:for>

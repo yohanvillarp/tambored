@@ -1,0 +1,15 @@
+<f:if condition="{primary}">
+    <f:then>
+        <f:variable name="small" value="{f:uri.image(image: image, width: '480c', height: '326c', fileExtension: 'webp')}" />
+        <f:variable name="medium" value="{f:uri.image(image: image, width: '720c', height: '489c', fileExtension: 'webp')}" />
+        <f:variable name="large" value="{f:uri.image(image: image, width: '1120c', height: '760c', fileExtension: 'webp')}" />
+        <img data-nav-src="{medium}" data-nav-srcset="{small} 480w, {medium} 720w, {large} 1120w"
+             sizes="(max-width: 1120px) 46vw, 560px" width="720" height="489" alt="{image.alternative}" decoding="async" />
+    </f:then>
+    <f:else>
+        <f:variable name="small" value="{f:uri.image(image: image, width: '160c', height: '200c', fileExtension: 'webp')}" />
+        <f:variable name="large" value="{f:uri.image(image: image, width: '320c', height: '400c', fileExtension: 'webp')}" />
+        <img data-nav-src="{small}" data-nav-srcset="{small} 160w, {large} 320w"
+             sizes="(max-width: 1267px) 12vw, 152px" width="160" height="200" alt="" decoding="async" />
+    </f:else>
+</f:if>

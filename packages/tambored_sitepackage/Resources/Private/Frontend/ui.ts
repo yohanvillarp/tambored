@@ -75,11 +75,47 @@ export function initAdaptiveHeaderAndPopover(): void {
   const creditOut = overlay.querySelector<HTMLElement>('[data-nav-credit-out]');
   const defaultPortal = overlay.getAttribute('data-active-portal') || 'cauce';
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const showsPhotos = window.matchMedia('(min-width: 921px)');
+  const imageLoads = new WeakMap<HTMLImageElement, Promise<boolean>>();
 
   let isOpen = false;
   let activePreview = defaultPortal;
   let activeIndex = 0;
   let lastTrigger: HTMLButtonElement | null = null;
+  let pendingPreview: { portalKey: string; animate: boolean } | null = null;
+  let updatingPreview = false;
+
+  const findScene = (portalKey: string) =>
+    scenes.find((scene) => scene.dataset.navScene === portalKey) ?? scenes[0];
+  const findInset = (portalKey: string) =>
+    insets.find((inset) => inset.dataset.navInset === portalKey) ?? insets[0] ?? null;
+
+  const decodePhoto = (frame: HTMLElement | null | undefined): Promise<boolean> => {
+    const image = frame?.querySelector<HTMLImageElement>('img[data-nav-src]');
+    if (!image) return Promise.resolve(true);
+    const existing = imageLoads.get(image);
+    if (existing) return existing;
+
+    image.fetchPriority = 'low';
+    image.srcset = image.dataset.navSrcset ?? '';
+    image.src = image.dataset.navSrc ?? '';
+    const loading = image.decode().then(() => {
+      image.dataset.navReady = '';
+      return true;
+    }).catch(() => {
+      image.removeAttribute('srcset');
+      image.removeAttribute('src');
+      imageLoads.delete(image);
+      return false;
+    });
+    imageLoads.set(image, loading);
+    return loading;
+  };
+
+  const preparePhotos = async (portalKey: string): Promise<boolean> => {
+    const ready = await Promise.all([decodePhoto(findScene(portalKey)), decodePhoto(findInset(portalKey))]);
+    return ready.every(Boolean);
+  };
 
   const setBackgroundInert = (state: boolean) => {
     const main = document.querySelector<HTMLElement>('main');
@@ -103,13 +139,12 @@ export function initAdaptiveHeaderAndPopover(): void {
     });
   };
 
-  const setPreview = (portalKey: string, shouldAnimate: boolean) => {
-    if (!portalKey) return;
+  const showPreview = (portalKey: string, shouldAnimate: boolean) => {
     const isChanging = portalKey !== activePreview;
 
     const matchedLink = previewLinks.find((a) => a.getAttribute('data-nav-preview') === portalKey);
-    const matchedScene = scenes.find((s) => s.getAttribute('data-nav-scene') === portalKey) || scenes[0];
-    const matchedInset = insets.find((s) => s.getAttribute('data-nav-inset') === portalKey) || insets[0] || null;
+    const matchedScene = findScene(portalKey);
+    const matchedInset = findInset(portalKey);
     const previousScene = scenes.find((s) => s.classList.contains('is-active')) || null;
     const previousInset = insets.find((s) => s.classList.contains('is-active')) || null;
 
@@ -135,15 +170,14 @@ export function initAdaptiveHeaderAndPopover(): void {
     }
 
     if (descOut && matchedLink) {
-      const desc = matchedLink.getAttribute('data-nav-desc') || '';
-      if (desc) descOut.textContent = desc;
+      descOut.textContent = matchedLink.dataset.navDesc || '';
     }
 
     if (creditOut && matchedScene) {
       creditOut.textContent = matchedScene.getAttribute('data-nav-credit') || '';
     }
 
-    if (matchedScene && shouldAnimate && isChanging) {
+    if (matchedScene && previousScene && shouldAnimate && isChanging && matchedScene !== previousScene) {
       animateNavSceneSwap({
         incomingScene: matchedScene,
         outgoingScene: previousScene,
@@ -154,6 +188,65 @@ export function initAdaptiveHeaderAndPopover(): void {
       });
     }
   };
+
+  const updatePreview = async () => {
+    updatingPreview = true;
+    try {
+      while (pendingPreview) {
+        const requested = pendingPreview;
+        pendingPreview = null;
+        if (!showsPhotos.matches) {
+          showPreview(requested.portalKey, false);
+          continue;
+        }
+        const ready = await preparePhotos(requested.portalKey);
+        if (isOpen && !pendingPreview && ready) {
+          showPreview(requested.portalKey, requested.animate);
+        }
+      }
+    } finally {
+      updatingPreview = false;
+    }
+  };
+
+  const setPreview = (portalKey: string, shouldAnimate: boolean) => {
+    if (!isOpen || !portalKey) return;
+    pendingPreview = { portalKey, animate: shouldAnimate };
+    if (!updatingPreview) void updatePreview();
+  };
+
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  const canPreload = () => showsPhotos.matches && !document.hidden
+    && !connection?.saveData && !connection?.effectiveType?.endsWith('2g');
+  const initialIndex = previewLinks.findIndex((link) => link.dataset.navPreview === defaultPortal);
+  const preloadQueue = [
+    defaultPortal,
+    ...previewLinks.filter((link, index) => index !== initialIndex && Math.abs(index - initialIndex) === 1)
+      .map((link) => link.dataset.navPreview ?? ''),
+  ];
+  let preloadScheduled = false;
+  const schedulePreload = () => {
+    if (preloadScheduled || preloadQueue.length === 0 || !canPreload()) return;
+    preloadScheduled = true;
+    const run = async () => {
+      if (canPreload() && !updatingPreview) {
+        const portal = preloadQueue.shift();
+        if (portal) await preparePhotos(portal);
+      }
+      preloadScheduled = false;
+      if (!updatingPreview) schedulePreload();
+    };
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(() => void run());
+    } else {
+      setTimeout(() => void run(), 250);
+    }
+  };
+  if (document.readyState === 'complete') schedulePreload();
+  else window.addEventListener('load', schedulePreload, { once: true });
+  showsPhotos.addEventListener('change', () => {
+    if (isOpen && showsPhotos.matches) setPreview(activePreview, false);
+  });
 
   const getFocusableInModal = (): HTMLElement[] => {
     const visibleToggles = toggles.filter((btn) => btn.offsetParent !== null);
@@ -184,6 +277,7 @@ export function initAdaptiveHeaderAndPopover(): void {
   const closeMenu = (restoreFocus: boolean) => {
     if (!isOpen) return;
     isOpen = false;
+    pendingPreview = null;
     syncToggleUI(false);
     setBackgroundInert(false);
 

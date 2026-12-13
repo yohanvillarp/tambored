@@ -14,7 +14,7 @@
                         <article id="publicacion-{pub.data.uid}" class="tambo-story {f:if(condition: pubIter.isFirst, then: 'tambo-story--lead', else: 'tambo-story--brief')}" data-motion-item data-pub-category="{pub.categories.0.data.title}">
                             <f:if condition="{pub.images.0}">
                                 <figure class="tambo-story__media"{f:if(condition: pubIter.isFirst, then: ' data-scroll-clip')}>
-                                    <f:image image="{pub.images.0}" alt="{pub.images.0.alternative}" title="{pub.images.0.title}" loading="lazy" />
+                                    <f:render partial="ResponsivePhoto" arguments="{image: pub.images.0, alt: pub.images.0.alternative, widths: '320w, 640w, 960w', sizes: '(max-width: 720px) 92vw, 380px', fallbackWidth: 640}" />
                                 </figure>
                             </f:if>
                             <div class="tambo-story__body">

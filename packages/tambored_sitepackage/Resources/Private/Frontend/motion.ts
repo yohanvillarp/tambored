@@ -146,13 +146,13 @@ export function animateNavSceneSwap({
 }: NavSceneTransition): void {
   stopControls(activeSceneControls);
 
+  // Un barrido interrumpido puede dejar un recorte parcial en la foto de salida.
+  for (const scene of [incomingScene, outgoingScene, incomingInset, outgoingInset]) {
+    if (!scene) continue;
+    scene.style.removeProperty('clip-path');
+    scene.style.removeProperty('opacity');
+  }
   if (prefersReducedMotion()) {
-    incomingScene.style.clipPath = 'none';
-    activeSceneControls.push(animate(incomingScene, { opacity: [0.3, 1] }, { duration: 0.16, ease: EASE_OUT }));
-    if (incomingInset) {
-      incomingInset.style.clipPath = 'none';
-      activeSceneControls.push(animate(incomingInset, { opacity: [0.3, 1] }, { duration: 0.16, ease: EASE_OUT }));
-    }
     if (metaBlock) {
       activeSceneControls.push(animate(metaBlock, { opacity: [0.4, 1] }, { duration: 0.16, ease: EASE_OUT }));
     }
@@ -167,29 +167,22 @@ export function animateNavSceneSwap({
   if (outgoingScene && outgoingScene !== incomingScene) {
     outgoingScene.classList.add('is-leaving');
     const outImg = outgoingScene.querySelector<HTMLElement>('img');
-    const outCtrl = animate(outgoingScene, { opacity: [1, 0] }, { duration: 0.34, ease: EASE_OUT });
-    activeSceneControls.push(outCtrl);
     if (outImg) {
       activeSceneControls.push(
         animate(outImg, { transform: ['scale(1)', 'scale(0.96)'] }, { duration: 0.34, ease: EASE_OUT })
       );
     }
-    outCtrl.finished.then(() => outgoingScene.classList.remove('is-leaving')).catch(() => {
-      outgoingScene.classList.remove('is-leaving');
-    });
   }
 
   const inImg = incomingScene.querySelector<HTMLElement>('img');
-  activeSceneControls.push(
-    animate(
-      incomingScene,
-      {
-        opacity: [0.65, 1],
-        clipPath: [enterClip, 'inset(0% 0% 0% 0%)'],
-      },
-      { duration: 0.42, ease: EASE_CINEMATIC }
-    )
+  const sceneReveal = animate(
+    incomingScene,
+    { opacity: [0.65, 1], clipPath: [enterClip, 'inset(0% 0% 0% 0%)'] },
+    { duration: 0.42, ease: EASE_CINEMATIC }
   );
+  activeSceneControls.push(sceneReveal);
+  const clearOutgoingScene = () => outgoingScene?.classList.remove('is-leaving');
+  sceneReveal.finished.then(clearOutgoingScene, clearOutgoingScene);
   if (inImg) {
     activeSceneControls.push(
       animate(
@@ -203,25 +196,18 @@ export function animateNavSceneSwap({
   // Capa superpuesta de encuadre secundario con ligero desfase y dirección inversa
   if (outgoingInset && outgoingInset !== incomingInset) {
     outgoingInset.classList.add('is-leaving');
-    const outInsetCtrl = animate(outgoingInset, { opacity: [1, 0] }, { duration: 0.28, ease: EASE_OUT });
-    activeSceneControls.push(outInsetCtrl);
-    outInsetCtrl.finished.then(() => outgoingInset.classList.remove('is-leaving')).catch(() => {
-      outgoingInset.classList.remove('is-leaving');
-    });
   }
 
-  if (incomingInset) {
+  if (incomingInset && incomingInset !== outgoingInset) {
     const insetImg = incomingInset.querySelector<HTMLElement>('img');
-    activeSceneControls.push(
-      animate(
-        incomingInset,
-        {
-          opacity: [0.5, 1],
-          clipPath: [insetClip, 'inset(0% 0% 0% 0%)'],
-        },
-        { delay: 0.055, duration: 0.4, ease: EASE_CINEMATIC }
-      )
+    const insetReveal = animate(
+      incomingInset,
+      { opacity: [0.5, 1], clipPath: [insetClip, 'inset(0% 0% 0% 0%)'] },
+      { delay: 0.055, duration: 0.4, ease: EASE_CINEMATIC }
     );
+    activeSceneControls.push(insetReveal);
+    const clearOutgoingInset = () => outgoingInset?.classList.remove('is-leaving');
+    insetReveal.finished.then(clearOutgoingInset, clearOutgoingInset);
     if (insetImg) {
       activeSceneControls.push(
         animate(

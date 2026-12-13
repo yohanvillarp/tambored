@@ -5,7 +5,8 @@
         <f:for each="{items}" as="item" iteration="bgIter">
             <figure class="chapter-stage__backdrop{f:if(condition: bgIter.isFirst, then: ' is-active')}" data-chapter-backdrop="{item.data.portal_key}">
                 <f:if condition="{images.{bgIter.index}}">
-                    <f:image image="{images.{bgIter.index}}" alt="" loading="{f:if(condition: bgIter.isFirst, then: 'eager', else: 'lazy')}" />
+                    <f:variable name="photo" value="{images.{bgIter.index}}" />
+                    <f:render partial="ResponsivePhoto" arguments="{image: photo, alt: '', widths: '480w, 800w, 1280w, 1600w', sizes: '100vw', fallbackWidth: 800}" />
                 </f:if>
             </figure>
         </f:for>
@@ -51,7 +52,8 @@
                                  {f:if(condition: '!{panelIter.isFirst}', then: 'hidden')}>
                             <f:if condition="{images.{panelIter.index}}">
                                 <figure class="chapter-panel__mobile-photo">
-                                    <f:image image="{images.{panelIter.index}}" alt="{images.{panelIter.index}.alternative}" loading="lazy" />
+                                    <f:variable name="photo" value="{images.{panelIter.index}}" />
+                                    <f:render partial="ResponsivePhoto" arguments="{image: photo, alt: photo.alternative, widths: '360w, 640w, 960w', sizes: '(max-width: 760px) 92vw, 580px', fallbackWidth: 640}" />
                                 </figure>
                             </f:if>
                             <h3>{item.data.title}</h3>

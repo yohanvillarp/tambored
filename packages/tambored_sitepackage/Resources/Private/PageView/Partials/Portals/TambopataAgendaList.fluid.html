@@ -16,7 +16,7 @@
                 <a href="#actividad-{ev.data.uid}" class="ed-text-link">Enlace a esta actividad</a>
                 <f:if condition="{ev.images.0}">
                     <figure class="tambo-pub-card__media" style="margin:10px 0;max-height:150px;">
-                        <f:image image="{ev.images.0}" alt="{ev.images.0.alternative}" title="{ev.images.0.title}" loading="lazy" />
+                        <f:render partial="ResponsivePhoto" arguments="{image: ev.images.0, alt: ev.images.0.alternative, widths: '160w, 320w', sizes: '160px', fallbackWidth: 160}" />
                     </figure>
                 </f:if>
                 <f:if condition="{ev.data.summary}">

@@ -1,0 +1,11 @@
+<f:variable name="sources" value="{f:image.srcset(image: image, srcset: widths, fileExtension: 'webp')}" />
+<f:if condition="{critical}">
+    <f:then>
+        <f:image image="{image}" alt="{alt}" title="{image.title}" width="{fallbackWidth}" fileExtension="webp" loading="eager"
+                 additionalAttributes="{srcset: sources, sizes: sizes, decoding: 'async', fetchpriority: 'high', data-scroll-hero-img: ''}" />
+    </f:then>
+    <f:else>
+        <f:image image="{image}" alt="{alt}" title="{image.title}" width="{fallbackWidth}" fileExtension="webp" loading="lazy"
+                 additionalAttributes="{srcset: sources, sizes: sizes, decoding: 'async'}" />
+    </f:else>
+</f:if>

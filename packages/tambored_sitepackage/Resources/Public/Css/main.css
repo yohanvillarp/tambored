@@ -6246,11 +6246,11 @@ body.is-nav-open .site-bar .mobile-trigger {
 }
 
 .nav-scene img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
-  will-change: transform;
 }
 
 /* Capa superpuesta de detalle fotográfico (conecta visualmente foto y navegación) */
@@ -6286,11 +6286,15 @@ body.is-nav-open .site-bar .mobile-trigger {
 }
 
 .nav-inset-scene img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center 40%;
-  will-change: transform;
+}
+
+.nav-visual-stage img[data-nav-src]:not([data-nav-ready]) {
+  visibility: hidden;
 }
 
 .nav-visual-meta {
