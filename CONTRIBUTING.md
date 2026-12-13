@@ -1,55 +1,44 @@
-# Contribución a TamboRed
+# Contribución a Cauce (`tambored`)
 
 ## Mensajes de commit
 
-Los mensajes se escriben en español y siguen Conventional Commits:
+Los mensajes siguen **Conventional Commits** en español (o inglés técnico en descripciones breves cuando corresponda):
 
 ```text
-tipo(ámbito): descripción en español
+tipo(ámbito): descripción concisa
 ```
 
-El ámbito es opcional. Los tipos no se traducen:
+El ámbito es opcional. Tipos permitidos:
 
 `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
 
-Válidos:
+Ejemplos válidos:
 
 - `feat(multisitio): incorpora el portal ambiental`
 - `feat(seguridad): configura permisos editoriales`
-- `fix(typo3): corrige la configuración del sitio`
-- `refactor(fluid): extrae componentes reutilizables`
+- `fix(typo3): corrige la resolución dinámica del favicon`
+- `refactor(fluid): extrae parciales reutilizables`
 - `docs: actualiza la documentación técnica`
-- `chore(git): configura Husky y Commitlint`
 
-Inválidos:
+## Hooks locales
 
-- `actualiza el sitio`
-- `Feat: Agrega portal.`
-- `feature(git): configura husky`
+Husky ejecuta dos comprobaciones al hacer commit:
 
-## Hooks
+- `pre-commit`: `git diff --cached --check` (detecta conflictos y espacios sobrantes).
+- `commit-msg`: Commitlint valida el formato de la primera línea.
 
-Husky ejecuta dos comprobaciones locales:
+## Configuración después de clonar
 
-- `pre-commit`: `git diff --cached --check` (espacios en blanco y conflictos en el índice).
-- `commit-msg`: Commitlint valida la primera línea del mensaje.
-
-No instalan dependencias ni ejecutan la batería de TYPO3.
-
-## Después de clonar
-
-Se necesita Node.js 22 o superior en el `PATH`.
+Requiere Node.js 22 o superior en el `PATH`.
 
 ```bash
 npm install
 git config --local commit.template .gitmessage
 ```
 
-`npm install` ejecuta `prepare` y activa Husky solo en este repositorio. La plantilla de commits también es local: hay que repetir `git config --local commit.template .gitmessage` en cada clonación. No forma parte de la configuración global de Git.
+## Principios de desarrollo
 
-## Commitlint manual
-
-```bash
-echo 'feat(git): configura husky y commitlint' | npx --no -- commitlint
-npm run commitlint -- .git/COMMIT_EDITMSG
-```
+- No modificar `vendor/` ni TYPO3 Core.
+- Mantener el contenido editorial administrable desde TYPO3 (`tt_content`, FAL, Site Settings, XLIFF) en lugar de fijarlo en plantillas Fluid o TypeScript.
+- No versionar secretos, `.env`, `config/system/settings.php`, `config/system/additional.php` ni exportaciones de base de datos o medios de producción.
+- Validar configuración de sitios (`ddev exec php vendor/bin/typo3 site:validate`) después de modificar `config/sites/`.

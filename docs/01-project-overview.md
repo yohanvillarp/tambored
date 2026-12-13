@@ -30,10 +30,10 @@ El portal principal (`cauce`) comunica la misión, la visión, los valores, la e
 
 El documento histórico [ARCHITECTURE.md](ARCHITECTURE.md) se conserva. Describe el prototipo anterior y principios que siguen valiendo. No describe los dominios ni el alcance actuales.
 
-## Dependencias pendientes
+## Estado de infraestructura y operación
 
-- Orden de implementación en [12-roadmap.md](12-roadmap.md), regido por dependencias y calidad.
-- Decisiones de Azure, DNS y certificados antes de crear infraestructura. No se ha accedido a Azure.
+- El orden de trabajo histórico y las dependencias técnicas se registran en [12-roadmap.md](12-roadmap.md).
+- La pila de producción opera sobre una VM Linux en Azure con Docker Compose (TYPO3 14.3, PHP 8.4, MariaDB 11.8, Caddy 2), Cloudflare DNS y actualización automática de código mediante `systemd`. El detalle operativo está en [09-deployment.md](09-deployment.md).
 
 ## Riesgos
 
