@@ -26,6 +26,11 @@ final class PublishedResourceSearch
         'ambiente' => 'Ambiente',
     ];
 
+    private const GEO_TERMS = [
+        'puerto', 'maldonado', 'madre', 'dio', 'dios', 'tambopata',
+        'cauce', 'peru', 'region', 'provincia', 'ciudad', 'local',
+    ];
+
     private const SYNONYMS = [
         'basura' => ['residuo', 'limpieza', 'botadero'],
         'residuo' => ['basura', 'limpieza'],
@@ -64,39 +69,53 @@ final class PublishedResourceSearch
         if ($terms === []) {
             return ['mode' => 'manual', 'assistedUnavailable' => false, 'results' => []];
         }
-        $expanded = self::expandSynonyms($terms);
+        $semanticTerms = array_values(array_diff($terms, self::GEO_TERMS));
+        $expanded = self::expandSynonyms($semanticTerms !== [] ? $semanticTerms : $terms);
         $resources = match ($scope) {
             'transparencia' => $this->passages($expanded),
             'turismo' => $this->attractions($visitMinutes, $landOnly),
             'ambiente' => [...$this->environmentCategories(), ...$this->resources($scope), ...$this->passages($expanded, environmentalOnly: true)],
+            'cauce' => [...$this->resources($scope), ...$this->attractions(0, false), ...$this->environmentCategories()],
             default => $this->resources($scope),
         };
         $normalizedQuery = self::normalize($query);
         $scores = [];
+        $semanticScores = [];
+        $exactTitleHits = [];
         foreach ($resources as $candidate) {
             $titleNorm = self::normalize($candidate['title']);
-            $exactTitleBonus = ($normalizedQuery !== '' && str_contains($titleNorm, $normalizedQuery)) ? 6 : 0;
-            $scores[$candidate['id']] = $exactTitleBonus
-                + self::score($terms, $candidate['title']) * 3
-                + self::score($expanded, $candidate['text'] . ' ' . ($candidate['keywords'] ?? ''));
+            $isExactTitle = $normalizedQuery !== '' && ($titleNorm === $normalizedQuery || (count($terms) <= 2 && str_contains($titleNorm, $normalizedQuery)));
+            $exactTitleHits[$candidate['id']] = $isExactTitle;
+
+            $semScore = $semanticTerms !== []
+                ? self::score($semanticTerms, $candidate['title']) * 3
+                    + self::score($expanded, $candidate['text'] . ' ' . ($candidate['keywords'] ?? ''))
+                : 0;
+            $geoBonus = ($semScore > 0 || $isExactTitle) ? min(1, self::score($terms, $candidate['title'] . ' ' . $candidate['text'])) : 0;
+            $semanticScores[$candidate['id']] = $semScore;
+            $scores[$candidate['id']] = ($isExactTitle ? 8 : 0) + $semScore + $geoBonus;
         }
         usort($resources, static fn (array $a, array $b): int => $scores[$b['id']] <=> $scores[$a['id']]);
         $manual = array_values(array_slice(array_filter(
-            $resources, static fn (array $candidate): bool => $scores[$candidate['id']] > 0,
-        ), 0, 6));
+            $resources,
+            static fn (array $candidate): bool => $exactTitleHits[$candidate['id']] || $semanticScores[$candidate['id']] >= 2,
+        ), 0, 5));
         $responseMode = 'manual';
         $selection = $manual;
 
-        $topScore = $manual !== [] ? $scores[$manual[0]['id']] : 0;
+        $topId = $manual[0]['id'] ?? null;
+        $topScore = $topId !== null ? $scores[$topId] : 0;
+        $topSemantic = $topId !== null ? $semanticScores[$topId] : 0;
         $secondScore = isset($manual[1]) ? $scores[$manual[1]['id']] : 0;
-        $confidentManual = $manual !== [] && ($topScore >= 6 || ($topScore >= 4 && ($topScore - $secondScore) >= 2));
+        $confidentManual = $topId !== null && (
+            $exactTitleHits[$topId]
+            || $topSemantic >= 6
+            || ($topSemantic >= 4 && ($topScore - $secondScore) >= 2)
+        );
         $allowAi = $assisted && !$confidentManual && !self::isPromptInjection($query) && $resources !== [];
 
         if ($allowAi) {
-            $eligible = $topScore >= 2
-                ? array_filter($resources, static fn (array $row): bool => $scores[$row['id']] >= max(1, $topScore - 2))
-                : $resources;
-            $pool = array_slice(array_values($eligible), 0, 18);
+            $pool = self::balancedPool($resources, $scores, 18);
             $byId = array_column($pool, null, 'id');
             $mode = getenv('CAUCE_PUBLIC_ASSIST_MODE');
             $ids = null;
@@ -108,8 +127,11 @@ final class PublishedResourceSearch
                     'query' => $query,
                     'scope' => $scope,
                     'candidates' => array_map(static fn (array $candidate): array => [
-                        'id' => $candidate['id'], 'title' => $candidate['title'],
-                        'text' => mb_substr($candidate['text'] . ' ' . ($candidate['keywords'] ?? ''), 0, 460),
+                        'id' => $candidate['id'],
+                        'title' => $candidate['title'],
+                        'category' => $candidate['category'] ?? '',
+                        'portal' => $candidate['portal'] ?? '',
+                        'text' => mb_substr($candidate['text'] . ' ' . ($candidate['keywords'] ?? ''), 0, 320),
                     ], $pool),
                 ]);
                 if (!$result->fallback && $result->accountVerified && is_array($result->proposal['ids'] ?? null)) {
@@ -292,14 +314,18 @@ final class PublishedResourceSearch
             if (($landOnly && $row['accessType'] !== 'land') || ($visitMinutes > 0 && ($minutes < 1 || $minutes > $visitMinutes))) {
                 continue;
             }
+            $photoUrl = is_array($row['photos'] ?? null) && isset($row['photos'][0]['url'])
+                ? (string)$row['photos'][0]['url']
+                : '';
             $items[] = [
                 'id' => 'attraction-' . $row['id'],
                 'title' => $row['name'],
                 'portal' => 'Turismo',
                 'category' => 'Atractivo',
                 'text' => self::cleanExcerpt(trim(implode(' ', array_filter([$row['accessDetails'], $row['restrictions'], $row['visitDetails']]))), 180),
-                'keywords' => $row['tag'] . ' ' . $row['activities'],
+                'keywords' => $row['tag'] . ' ' . $row['activities'] . ' turismo visitar paseo recorrido naturaleza',
                 'durationMinutes' => $minutes ?: null,
+                'image' => $photoUrl !== '' ? $photoUrl : null,
                 'url' => $url . '#atractivo-' . rawurlencode($row['id']),
             ];
         }
@@ -360,6 +386,47 @@ final class PublishedResourceSearch
             }
         }
         return $resources;
+    }
+
+    private static function balancedPool(array $resources, array $scores, int $limit): array
+    {
+        $pool = [];
+        $seen = [];
+        $byCategory = [];
+        foreach ($resources as $row) {
+            $cat = (string)($row['category'] ?? 'Otro');
+            $byCategory[$cat][] = $row;
+        }
+        // First take top-scored candidates across all categories
+        foreach ($resources as $row) {
+            if (($scores[$row['id']] ?? 0) > 0 && count($pool) < 6) {
+                $pool[] = $row;
+                $seen[$row['id']] = true;
+            }
+        }
+        // Round-robin across categories so tourism, services, pages, and publications are all represented
+        $index = 0;
+        while (count($pool) < $limit) {
+            $added = false;
+            foreach ($byCategory as $rows) {
+                if (isset($rows[$index])) {
+                    $candidate = $rows[$index];
+                    if (!isset($seen[$candidate['id']])) {
+                        $pool[] = $candidate;
+                        $seen[$candidate['id']] = true;
+                        $added = true;
+                        if (count($pool) >= $limit) {
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!$added) {
+                break;
+            }
+            $index++;
+        }
+        return $pool;
     }
 
     private static function score(array $terms, string $text): int

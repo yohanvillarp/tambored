@@ -6946,6 +6946,9 @@ body.is-search-open {
 .search-sheet {
   width: 100%;
   max-width: 720px;
+  max-height: min(84dvh, 720px);
+  display: flex;
+  flex-direction: column;
   background: #faf9f6;
   color: #121c17;
   border-radius: 6px;
@@ -7084,4 +7087,37 @@ body.is-search-open {
   .search-sheet {
     animation: none;
   }
+}
+
+.search-sheet .resource-search__results {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.25rem;
+}
+
+.resource-search__card--media {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: start;
+}
+
+.resource-search__card-thumb {
+  width: 84px;
+  height: 68px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #e9e6de;
+}
+
+.resource-search__card[data-category="atractivo"] {
+  border-left: 3px solid #2b6e52;
+}
+
+.resource-search__card[data-category="tramite"] {
+  border-left: 3px solid #355872;
+}
+
+.resource-search__card[data-category="documento"] {
+  border-left: 3px solid #8a642c;
 }

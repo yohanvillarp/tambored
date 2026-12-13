@@ -4,6 +4,7 @@ type Resource = {
   url: string;
   portal?: string;
   category?: string;
+  image?: string | null;
   page?: number;
   simulated?: boolean;
   durationMinutes?: number | null;
@@ -12,6 +13,12 @@ type Resource = {
 function resultItem(resource: Resource): HTMLLIElement {
   const item = document.createElement('li');
   item.className = 'resource-search__card';
+  if (resource.category) {
+    item.dataset.category = resource.category.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  const body = document.createElement('div');
+  body.className = 'resource-search__card-body';
 
   const metaParts: string[] = [];
   if (resource.category) metaParts.push(resource.category);
@@ -23,7 +30,7 @@ function resultItem(resource: Resource): HTMLLIElement {
     const meta = document.createElement('div');
     meta.className = 'resource-search__card-meta';
     meta.textContent = metaParts.join(' · ');
-    item.appendChild(meta);
+    body.appendChild(meta);
   }
 
   const link = document.createElement('a');
@@ -31,22 +38,37 @@ function resultItem(resource: Resource): HTMLLIElement {
   const url = new URL(resource.url, document.baseURI);
   link.textContent = resource.title;
   if (url.protocol === 'https:' || url.origin === location.origin) link.href = url.href;
-  item.appendChild(link);
+  body.appendChild(link);
 
   if (resource.text) {
     const excerpt = document.createElement(resource.page ? 'blockquote' : 'p');
     excerpt.className = 'resource-search__card-desc';
     excerpt.textContent = resource.text;
-    item.appendChild(excerpt);
+    body.appendChild(excerpt);
   }
 
   if (resource.durationMinutes) {
     const duration = document.createElement('small');
     duration.className = 'resource-search__card-note';
     duration.textContent = `Visita documentada: ${resource.durationMinutes} min. Confirma el traslado.`;
-    item.appendChild(duration);
+    body.appendChild(duration);
   }
 
+  if (resource.image) {
+    const imgUrl = new URL(resource.image, document.baseURI);
+    if (imgUrl.protocol === 'https:' || imgUrl.origin === location.origin) {
+      item.classList.add('resource-search__card--media');
+      const img = document.createElement('img');
+      img.className = 'resource-search__card-thumb';
+      img.src = imgUrl.href;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      item.appendChild(img);
+    }
+  }
+
+  item.appendChild(body);
   return item;
 }
 
@@ -153,13 +175,10 @@ export function initResourceSearch(): void {
         status.textContent = count === 0
           ? form.dataset.resourceSearch === 'turismo' && Number(data.get('visitMinutes')) > 0
             ? 'No hay opciones con una duración documentada que coincidan. Consulta el catálogo o amplía el tiempo.'
-            : 'No encontramos contenidos publicados para esta consulta. Prueba con otras palabras clave.'
-          : `${count} ${count === 1 ? 'resultado' : 'resultados'} · ${payload.mode === 'live'
-            ? 'Asistencia inteligente'
-            : payload.mode === 'test' ? 'Prueba local' : 'Búsqueda directa'}`;
-        if (payload.assistedUnavailable && count > 0) {
-          status.textContent += ' (búsqueda directa)';
-        }
+            : 'No encontramos contenidos publicados que respondan a esta consulta. Prueba con otras palabras.'
+          : payload.mode === 'live'
+            ? `${count} ${count === 1 ? 'sugerencia seleccionada' : 'sugerencias seleccionadas'} para tu consulta`
+            : `${count} ${count === 1 ? 'resultado encontrado' : 'resultados encontrados'}`;
         results.replaceChildren(...payload.results.map(resultItem));
       } catch {
         status.textContent = 'La búsqueda no está disponible en este momento. Puedes navegar por las secciones del portal.';
