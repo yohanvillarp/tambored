@@ -1,18 +1,22 @@
-<section class="section-band" data-motion-reveal>
+<section class="section-band section-band--compact" data-motion-reveal>
     <div class="wrap" data-cauce-turismo>
-        <div class="tambo-section-bar">
-            <div>
+        <div class="tur-bar">
+            <div class="tur-bar__head">
                 <h2>Lugares para descubrir con respeto al territorio.</h2>
+                <div class="tur-bar__search">
+                    <label for="tur-quick-filter" class="sr-only">Filtrar atractivos por nombre o actividad</label>
+                    <input id="tur-quick-filter" type="search" autocomplete="off" placeholder="Filtrar por lugar o actividad…" data-tur-search />
+                </div>
             </div>
-            <div class="ecosystem-filters" role="tablist" aria-label="Filtrar atractivos por experiencia" data-tur-filters style="margin-bottom:0;">
-                <button type="button" class="eco-tab" role="tab" aria-selected="true" data-tur-filter="all">Todos</button>
-                <button type="button" class="eco-tab" role="tab" aria-selected="false" data-tur-filter="naturaleza">Naturaleza y agua</button>
-                <button type="button" class="eco-tab" role="tab" aria-selected="false" data-tur-filter="cultura">Cultura y ciudad</button>
-                <button type="button" class="eco-tab" role="tab" aria-selected="false" data-tur-filter="gastronomia">Gastronomía y rutas</button>
+            <div class="srv-filters" role="tablist" aria-label="Filtrar atractivos por experiencia" data-tur-filters>
+                <button type="button" class="srv-filter-btn is-active" role="tab" aria-selected="true" data-tur-filter="all">Todos</button>
+                <button type="button" class="srv-filter-btn" role="tab" aria-selected="false" data-tur-filter="naturaleza">Naturaleza y agua</button>
+                <button type="button" class="srv-filter-btn" role="tab" aria-selected="false" data-tur-filter="cultura">Cultura y ciudad</button>
+                <button type="button" class="srv-filter-btn" role="tab" aria-selected="false" data-tur-filter="gastronomia">Gastronomía y rutas</button>
             </div>
         </div>
 
-        <ol class="tur-directory" data-tur-list aria-live="polite">
+        <ol class="tur-editorial-list" data-tur-list aria-live="polite">
             <li class="cauce-state-box cauce-state-box--loading" role="status">
                 <strong>Cargando atractivos…</strong>
                 <p>Consultando el catálogo turístico de Tambopata.</p>

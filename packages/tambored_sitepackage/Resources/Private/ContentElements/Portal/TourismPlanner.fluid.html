@@ -1,17 +1,16 @@
-<section class="section-band section-band--stone" data-motion-reveal>
+<section class="section-band section-band--stone section-band--compact" id="planificador-turismo" data-motion-reveal>
     <div class="wrap">
-        <div class="section-intro">
+        <div class="tur-planner-head">
             <div>
-                <h2>Selecciona lugares que te gustaría visitar</h2>
+                <h2>Itinerario y mapa territorial</h2>
+                <p>Añade lugares desde el catálogo o filtra por tiempo disponible e interés. Confirma siempre horarios y traslados con un operador autorizado.</p>
             </div>
-            <p>
-                Elige un interés y, si lo necesitas, limita el tiempo de cada visita. El mapa muestra las ubicaciones conocidas. Consulta los traslados con un operador autorizado.
-            </p>
+            <a href="#tur-route-summary" class="skip-map-link">Saltar mapa interactivo</a>
         </div>
 
         <div class="tur-planner" data-tur-planner>
-            <div class="tur-planner__panel">
-                <div class="field-row">
+            <div class="tur-planner__panel" id="tur-route-summary">
+                <div class="tur-planner__controls">
                     <div class="field">
                         <label for="tur-duration">Tiempo disponible</label>
                         <select id="tur-duration" data-tur-duration>
@@ -31,17 +30,20 @@
                     </div>
                 </div>
 
-                <label class="resource-search__assist"><input type="checkbox" data-tur-land-only /> Solo accesos terrestres documentados</label>
+                <label class="srv-direct-toggle"><input type="checkbox" data-tur-land-only /> <span>Solo accesos terrestres documentados</span></label>
 
                 <div class="tur-route-head">
-                    <f:render partial="Icon" arguments="{name: 'route', size: 22, class: 'tambo-accent-icon'}" />
-                    <strong data-tur-route-title>Lugares sugeridos</strong>
+                    <div class="tur-route-head__title">
+                        <f:render partial="Icon" arguments="{name: 'route', size: 20, class: 'tambo-accent-icon'}" />
+                        <strong data-tur-route-title>Lugares sugeridos</strong>
+                    </div>
+                    <button type="button" class="srv-link-copy" data-tur-clear hidden>Limpiar selección</button>
                 </div>
 
                 <ol class="tur-route-list" data-tur-route-list aria-live="polite"></ol>
             </div>
 
-            <div id="cauce-turismo-map" class="cauce-map cauce-map--tall" role="region" aria-label="Mapa turístico de atractivos curados en Tambopata"></div>
+            <div id="cauce-turismo-map" class="cauce-map cauce-map--tall" role="region" aria-label="Mapa turístico de atractivos publicados en Tambopata"></div>
         </div>
     </div>
 </section>

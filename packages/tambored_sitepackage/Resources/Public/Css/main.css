@@ -7435,3 +7435,294 @@ body.is-search-open {
     flex-direction: column;
   }
 }
+
+/* ── Shared Base Controls Across All 7 Portals (prevents unstyled HTML defaults) ── */
+main input[type="text"],
+main input[type="search"],
+main input[type="email"],
+main input[type="url"],
+main select,
+main textarea {
+  font-family: var(--font-sans, inherit);
+  font-size: 0.94rem;
+  color: #121c17;
+  background: #ffffff;
+  border: 1px solid rgba(18, 28, 23, 0.22);
+  border-radius: 4px;
+  padding: 0.6rem 0.85rem;
+  min-height: 44px;
+  box-sizing: border-box;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+main input[type="text"]:focus,
+main input[type="search"]:focus,
+main input[type="email"]:focus,
+main input[type="url"]:focus,
+main select:focus,
+main textarea:focus {
+  outline: none;
+  border-color: var(--portal-accent, #1b5e42);
+  box-shadow: 0 0 0 3px rgba(27, 94, 66, 0.14);
+}
+
+main input[type="checkbox"],
+main input[type="radio"] {
+  accent-color: var(--portal-accent, #1b5e42);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.btn-solid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--portal-accent, #1b5e42);
+  color: #ffffff;
+  font: 600 0.92rem/1 var(--font-sans, inherit);
+  cursor: pointer;
+  transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+.btn-solid:hover {
+  opacity: 0.92;
+}
+
+.btn-solid:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.resource-search__row {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.45rem;
+}
+
+.resource-search__row input[type="search"] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.resource-search__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1.25rem;
+  margin-top: 0.85rem;
+}
+
+/* ── Turismo Portal: Editorial Photography Catalog & Integrated Planner ── */
+.tur-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid rgba(18, 28, 23, 0.12);
+}
+
+.tur-bar__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+}
+
+.tur-bar__head h2 {
+  margin: 0;
+}
+
+.tur-bar__search input[type="search"] {
+  min-width: min(100%, 300px);
+}
+
+.tur-editorial-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+}
+
+.tur-editorial-item {
+  display: grid;
+  grid-template-columns: minmax(260px, 380px) minmax(0, 1fr);
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+  padding-bottom: 2.25rem;
+  border-bottom: 1px solid rgba(18, 28, 23, 0.1);
+  align-items: start;
+}
+
+.tur-editorial-item__media {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #e9e6de;
+}
+
+.tur-editorial-item__media img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  transition: transform 360ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tur-editorial-item:hover .tur-editorial-item__media img {
+  transform: scale(1.025);
+}
+
+.tur-editorial-item__media figcaption {
+  padding: 0.45rem 0.65rem;
+  font-size: 0.72rem;
+  color: #52615a;
+  background: #f3f1eb;
+}
+
+.tur-editorial-item__meta {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #52615a;
+  margin-bottom: 0.35rem;
+}
+
+.tur-editorial-item__body h3 {
+  margin: 0 0 0.55rem;
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+  line-height: 1.2;
+}
+
+.tur-editorial-item__body > p {
+  margin: 0 0 1rem;
+  font-size: 0.96rem;
+  line-height: 1.58;
+  color: #324039;
+}
+
+.tur-visit-dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 0.75rem 0 0.9rem;
+}
+
+.tur-visit-dl dt {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #52615a;
+}
+
+.tur-visit-dl dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.87rem;
+  line-height: 1.45;
+  color: #121c17;
+}
+
+.tur-editorial-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1.25rem;
+  margin-top: 1.15rem;
+}
+
+.tur-planner-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.tur-planner-head h2 {
+  margin: 0 0 0.4rem;
+}
+
+.tur-planner-head p {
+  margin: 0;
+  max-width: 62ch;
+  color: #4a5851;
+}
+
+.tur-planner__controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 0.85rem;
+}
+
+.tur-route-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1.15rem 0 0.75rem;
+}
+
+.tur-route-head__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tur-route-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  background: #ffffff;
+  border: 1px solid rgba(18, 28, 23, 0.1);
+  border-radius: 4px;
+}
+
+.tur-route-item__num {
+  font: 700 0.82rem/1 var(--font-mono, monospace);
+  color: var(--portal-accent, #1b5e42);
+}
+
+.tur-route-item__info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.tur-route-item__info a {
+  font-weight: 600;
+  color: #121c17;
+  text-decoration: none;
+}
+
+.tur-route-item__info a:hover {
+  text-decoration: underline;
+}
+
+.tur-route-item__info small {
+  font-size: 0.78rem;
+  color: #52615a;
+}
+
+@media (max-width: 820px) {
+  .tur-editorial-item {
+    grid-template-columns: 1fr;
+  }
+  .tur-planner__controls {
+    grid-template-columns: 1fr;
+  }
+  .resource-search__row {
+    flex-direction: column;
+  }
+}
