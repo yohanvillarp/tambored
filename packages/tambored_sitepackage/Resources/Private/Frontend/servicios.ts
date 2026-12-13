@@ -1,4 +1,4 @@
-import { animateFeedbackReveal, animateStageSwap } from './motion';
+import { animateStageSwap } from './motion';
 
 type AllowedBlock =
   | { type: 'checklist'; title: string; items: string[] }
@@ -6,7 +6,7 @@ type AllowedBlock =
   | { type: 'portal_redirect'; title: string; body: string; portal: string; label: string };
 
 interface ServiceGuidance {
-  identifier?: string;
+  identifier: string;
   keywords: string[];
   heading: string;
   disclaimer: string;
@@ -18,22 +18,19 @@ interface ServiceGuidance {
   blocks: AllowedBlock[];
 }
 
-interface ProcedureGuideProposal {
-  identifier?: string;
-  summary: string;
-  disclaimer?: string;
-  officialUrl?: string;
-  blocks: AllowedBlock[];
-}
-
 interface ProcedureGuideResponse {
   mode?: string;
-  accountVerified?: boolean;
   fallback?: boolean;
-  cached?: boolean;
-  reason?: string;
-  proposal?: ProcedureGuideProposal | null;
+  proposal?: {
+    identifier?: string;
+    summary: string;
+    disclaimer?: string;
+    officialUrl?: string;
+    blocks: AllowedBlock[];
+  } | null;
 }
+
+type GroupKey = 'all' | 'comercio' | 'ciudad' | 'certificados';
 
 function resolvePortalHref(portalKey: string): string {
   const { protocol, hostname, port } = window.location;
@@ -44,432 +41,440 @@ function resolvePortalHref(portalKey: string): string {
   return `${protocol}//${host}${suffix}${hash}`;
 }
 
-function inferServiceGroup(guide: ServiceGuidance): 'comercio' | 'ciudad' | 'certificados' {
-  const id = (guide.identifier || '').toLowerCase();
-  const hay = `${id} ${guide.heading} ${(guide.keywords || []).join(' ')}`.toLowerCase();
+function normalize(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function inferGroup(guide: ServiceGuidance): Exclude<GroupKey, 'all'> {
+  const hay = normalize(`${guide.identifier} ${guide.heading} ${(guide.keywords || []).join(' ')}`);
   if (hay.includes('licencia') || hay.includes('comercio') || hay.includes('negocio')) return 'comercio';
-  if (hay.includes('constancia') || hay.includes('certificado') || hay.includes('mesa')) return 'certificados';
+  if (hay.includes('constancia') || hay.includes('certificado') || hay.includes('acta') || hay.includes('mesa')) return 'certificados';
   return 'ciudad';
 }
 
-function groupMetaLabel(group: 'comercio' | 'ciudad' | 'certificados'): string {
-  if (group === 'comercio') return 'Comercio local · Guía orientativa';
-  if (group === 'certificados') return 'Certificados · Guía orientativa';
-  return 'Ciudad y limpieza · Guía orientativa';
+function groupLabel(group: Exclude<GroupKey, 'all'>): string {
+  if (group === 'comercio') return 'Comercio local';
+  if (group === 'certificados') return 'Certificados y actas';
+  return 'Ciudad y entorno';
 }
 
-function renderStateNotice(
+function isOfficialProcedure(guide: ServiceGuidance): boolean {
+  const entity = normalize(guide.responsibleEntity || '');
+  if (entity !== '' && !entity.includes('cauce')) return true;
+  return Boolean(guide.officialUrl && guide.officialUrl.startsWith('https://'));
+}
+
+function scoreGuide(guide: ServiceGuidance, rawQuery: string): number {
+  const q = normalize(rawQuery);
+  if (!q) return 0;
+  const title = normalize(guide.heading);
+  const hay = normalize([
+    guide.heading,
+    guide.disclaimer,
+    guide.responsibleEntity || '',
+    (guide.keywords || []).join(' '),
+  ].join(' '));
+
+  if (title === q) return 12;
+  let score = title.includes(q) ? 8 : 0;
+  const terms = q.split(/[^a-z0-9]+/).filter((t) => t.length > 2);
+  for (const term of terms) {
+    if (title.includes(term)) score += 3;
+    else if (hay.includes(term)) score += 1;
+  }
+  return score;
+}
+
+function renderDetail(
   container: HTMLElement,
-  tone: 'loading' | 'empty' | 'error',
-  title: string,
-  detail: string,
-  onRetry?: () => void
+  guide: ServiceGuidance | null,
+  assistNote?: string
 ): void {
   container.innerHTML = '';
-  const box = document.createElement('div');
-  box.className = `cauce-state-box cauce-state-box--${tone}`;
-  box.setAttribute('role', tone === 'error' ? 'alert' : 'status');
 
-  const heading = document.createElement('strong');
-  heading.textContent = title;
-  const p = document.createElement('p');
-  p.textContent = detail;
-
-  box.appendChild(heading);
-  box.appendChild(p);
-
-  if (onRetry) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'cta cta--outline';
-    btn.style.marginTop = '12px';
-    btn.textContent = 'Reintentar carga';
-    btn.addEventListener('click', onRetry);
-    box.appendChild(btn);
+  if (!guide) {
+    const empty = document.createElement('div');
+    empty.className = 'cauce-state-box cauce-state-box--empty';
+    empty.innerHTML = '<strong>Sin ficha seleccionada</strong><p>Selecciona un trámite o servicio del listado para consultar sus requisitos, pasos y fuente oficial.</p>';
+    container.appendChild(empty);
+    return;
   }
 
-  container.appendChild(box);
-}
+  const official = isOfficialProcedure(guide);
+  const group = inferGroup(guide);
 
-function appendOfficialLink(container: HTMLElement, url?: string): void {
-  if (!url?.startsWith('https://')) return;
-  const link = document.createElement('a');
-  link.href = url;
-  link.className = 'ed-text-link';
-  link.textContent = 'Consultar la fuente oficial';
-  container.appendChild(link);
-}
+  const backBtn = document.createElement('button');
+  backBtn.type = 'button';
+  backBtn.className = 'srv-detail__back';
+  backBtn.textContent = '← Volver al listado';
+  backBtn.addEventListener('click', () => {
+    document.querySelector<HTMLElement>('[data-srv-catalog]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  container.appendChild(backBtn);
 
-function renderProposalBlocks(
-  stage: HTMLElement,
-  query: string,
-  proposal: ProcedureGuideProposal,
-  mode?: string
-): void {
-  stage.hidden = false;
-  stage.innerHTML = '';
-
-  const head = document.createElement('div');
-  head.className = 'srv-gen__head';
-
-  const meta = document.createElement('span');
-  meta.className = 'srv-gen__meta';
-  meta.textContent =
-    mode === 'live'
-      ? `Orientación asistida · Consulta: «${query}»`
-      : `Orientación referencial · Consulta: «${query}»`;
-
-  const heading = document.createElement('h3');
-  heading.textContent = proposal.summary;
-
-  head.appendChild(meta);
-  head.appendChild(heading);
-
-  if (proposal.disclaimer) {
-    const note = document.createElement('p');
-    note.className = 'srv-gen__disclaimer';
-    note.textContent = proposal.disclaimer;
-    head.appendChild(note);
+  if (assistNote) {
+    const note = document.createElement('div');
+    note.className = 'srv-detail__assist-note';
+    note.textContent = assistNote;
+    container.appendChild(note);
   }
 
-  stage.appendChild(head);
+  const head = document.createElement('header');
+  head.className = 'srv-detail__head';
 
-  const grid = document.createElement('div');
-  grid.className = 'srv-gen__blocks';
+  const badges = document.createElement('div');
+  badges.className = 'srv-detail__badges';
 
-  // Renderizador estricto por lista blanca de componentes permitidos
-  (proposal.blocks || []).forEach((block) => {
-    const item = document.createElement('div');
-    item.className = 'srv-gen__block';
+  const originBadge = document.createElement('span');
+  originBadge.className = official ? 'srv-badge srv-badge--official' : 'srv-badge srv-badge--cauce';
+  originBadge.textContent = official ? 'Trámite ante entidad oficial' : 'Servicio de Cauce';
 
-    const title = document.createElement('strong');
-    title.textContent = block.title;
-    item.appendChild(title);
+  const areaBadge = document.createElement('span');
+  areaBadge.className = 'srv-badge srv-badge--area';
+  areaBadge.textContent = groupLabel(group);
 
-    if (block.type === 'checklist' || block.type === 'steps') {
-      const list = document.createElement(block.type === 'steps' ? 'ol' : 'ul');
-      (block.items || []).forEach((text) => {
+  badges.append(originBadge, areaBadge);
+
+  const title = document.createElement('h2');
+  title.className = 'srv-detail__title';
+  title.textContent = guide.heading;
+
+  head.append(badges, title);
+
+  if (guide.disclaimer) {
+    const desc = document.createElement('p');
+    desc.className = 'srv-detail__desc';
+    desc.textContent = guide.disclaimer;
+    head.appendChild(desc);
+  }
+
+  container.appendChild(head);
+
+  // Structured metadata strip (only when real data exists)
+  const metaItems: Array<{ label: string; value: string }> = [];
+  if (guide.responsibleEntity) metaItems.push({ label: 'Entidad responsable', value: guide.responsibleEntity });
+  if (guide.reviewedOn) metaItems.push({ label: 'Última revisión', value: guide.reviewedOn });
+  if (guide.restrictions) metaItems.push({ label: 'Alcance y restricciones', value: guide.restrictions });
+
+  if (metaItems.length > 0) {
+    const dl = document.createElement('dl');
+    dl.className = 'srv-detail__meta';
+    metaItems.forEach((m) => {
+      const wrap = document.createElement('div');
+      const dt = document.createElement('dt');
+      dt.textContent = m.label;
+      const dd = document.createElement('dd');
+      dd.textContent = m.value;
+      wrap.append(dt, dd);
+      dl.appendChild(wrap);
+    });
+    container.appendChild(dl);
+  }
+
+  // Blocks: checklist (Requisitos), steps (Instrucciones), portal_redirect (Acciones)
+  const body = document.createElement('div');
+  body.className = 'srv-detail__sections';
+
+  (guide.blocks || []).forEach((block) => {
+    const sec = document.createElement('section');
+    sec.className = `srv-detail__section srv-detail__section--${block.type}`;
+
+    const h3 = document.createElement('h3');
+    h3.textContent = block.title;
+    sec.appendChild(h3);
+
+    if (block.type === 'checklist') {
+      const ul = document.createElement('ul');
+      ul.className = 'srv-checklist';
+      (block.items || []).forEach((item) => {
         const li = document.createElement('li');
-        li.textContent = text;
-        list.appendChild(li);
+        li.textContent = item;
+        ul.appendChild(li);
       });
-      item.appendChild(list);
+      sec.appendChild(ul);
+    } else if (block.type === 'steps') {
+      const ol = document.createElement('ol');
+      ol.className = 'srv-steps';
+      (block.items || []).forEach((item) => {
+        const li = document.createElement('li');
+        li.textContent = item;
+        ol.appendChild(li);
+      });
+      sec.appendChild(ol);
     } else if (block.type === 'portal_redirect') {
       const p = document.createElement('p');
       p.textContent = block.body;
       const a = document.createElement('a');
-      a.className = 'cta cta--solid';
       a.href = resolvePortalHref(block.portal);
+      a.className = 'cta cta--solid';
       a.textContent = block.label;
-      item.appendChild(p);
-      item.appendChild(a);
+      sec.append(p, a);
     }
 
-    grid.appendChild(item);
+    body.appendChild(sec);
   });
 
-  stage.appendChild(grid);
-  appendOfficialLink(stage, proposal.officialUrl);
-  animateStageSwap(stage);
-}
+  container.appendChild(body);
 
-let activeGuideRequestId = 0;
+  // Actions & official sources footer
+  const foot = document.createElement('footer');
+  foot.className = 'srv-detail__foot';
 
-async function requestGuidedOrientation(
-  stage: HTMLElement,
-  query: string,
-  controls: HTMLButtonElement[]
-): Promise<void> {
-  const cleaned = query.trim();
-  if (!cleaned) return;
+  const sourceHref = guide.officialUrl?.startsWith('https://')
+    ? guide.officialUrl
+    : guide.sourceUrl?.startsWith('https://')
+      ? guide.sourceUrl
+      : '';
 
-  const requestId = ++activeGuideRequestId;
-  stage.hidden = false;
-  renderStateNotice(
-    stage,
-    'loading',
-    'Preparando orientación para tu consulta…',
-    `Buscando pasos y requisitos vigentes para «${cleaned}».`
-  );
-  controls.forEach((btn) => {
-    btn.disabled = true;
-  });
-
-  try {
-    const response = await fetch('/cauce/api/procedures/guide', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({ query: cleaned }),
-    });
-
-    if (requestId !== activeGuideRequestId) return;
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-
-    const data: ProcedureGuideResponse = await response.json();
-    if (requestId !== activeGuideRequestId) return;
-
-    if (data.fallback && data.reason === 'no_matching_procedure') {
-      renderStateNotice(
-        stage,
-        'empty',
-        `Sin coincidencias para «${cleaned}»`,
-        'No encontramos una guía publicada con esos términos. Explora el catálogo inferior o prueba con palabras como licencia, residuos, bache o constancia.'
-      );
-      animateStageSwap(stage);
-      return;
-    }
-
-    if (data.fallback || !data.proposal || !Array.isArray(data.proposal.blocks)) {
-      renderStateNotice(
-        stage,
-        'error',
-        'No se pudo generar la orientación en este momento',
-        'Puedes intentarlo nuevamente o revisar las guías completas en el catálogo inferior.',
-        () => {
-          void requestGuidedOrientation(stage, cleaned, controls);
-        }
-      );
-      animateStageSwap(stage);
-      return;
-    }
-
-    renderProposalBlocks(stage, cleaned, data.proposal, data.mode);
-  } catch {
-    if (requestId !== activeGuideRequestId) return;
-    renderStateNotice(
-      stage,
-      'error',
-      'No se pudo consultar la orientación guiada',
-      'Verifica tu conexión e inténtalo de nuevo, o revisa el catálogo de trámites debajo.',
-      () => {
-        void requestGuidedOrientation(stage, cleaned, controls);
-      }
-    );
-    animateStageSwap(stage);
-  } finally {
-    if (requestId === activeGuideRequestId) {
-      controls.forEach((btn) => {
-        btn.disabled = false;
-      });
-    }
-  }
-}
-
-function renderCatalog(
-  catalog: HTMLElement,
-  guides: ServiceGuidance[],
-  activeFilter: string,
-  query = ''
-): void {
-  catalog.innerHTML = '';
-
-  const normalized = (value: string): string => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
-  const terms = normalized(query).trim().split(/\s+/).filter(Boolean);
-  const filtered = guides.filter((guide) => {
-    if (activeFilter !== 'all' && inferServiceGroup(guide) !== activeFilter) return false;
-    const contents = normalized([guide.heading, guide.responsibleEntity || '', ...guide.keywords].join(' '));
-    return terms.every((term) => contents.includes(term));
-  });
-  if (filtered.length === 0) {
-    renderStateNotice(
-      catalog,
-      'empty',
-      guides.length === 0 ? 'Sin trámites publicados' : 'Sin guías en esta categoría',
-      guides.length === 0
-        ? 'Actualmente no existen guías publicadas en el catálogo administrado de Servicios.'
-        : 'Prueba seleccionando otra categoría o «Todos» para revisar las guías disponibles.'
-    );
-    return;
+  if (sourceHref) {
+    const ext = document.createElement('a');
+    ext.href = sourceHref;
+    ext.target = '_blank';
+    ext.rel = 'noopener noreferrer';
+    ext.className = 'cta cta--outline';
+    ext.textContent = 'Consultar fuente oficial ↗';
+    foot.appendChild(ext);
   }
 
-  filtered.forEach((guide, idx) => {
-    const group = inferServiceGroup(guide);
-    const details = document.createElement('details');
-    details.className = 'srv-entry';
-    details.id = `tramite-${guide.identifier}`;
-    details.setAttribute('data-srv-group', group);
-    if (idx === 0 || location.hash === `#${details.id}`) details.open = true;
-
-    const summary = document.createElement('summary');
-    summary.className = 'srv-entry__summary';
-
-    const info = document.createElement('span');
-    const titleEl = document.createElement('strong');
-    titleEl.className = 'srv-entry__title';
-    titleEl.textContent = guide.heading;
-
-    const metaEl = document.createElement('span');
-    metaEl.className = 'srv-entry__meta';
-    metaEl.textContent = guide.responsibleEntity || groupMetaLabel(group);
-
-    info.appendChild(titleEl);
-    info.appendChild(metaEl);
-
-    const toggleEl = document.createElement('span');
-    toggleEl.className = 'srv-entry__toggle';
-    toggleEl.textContent = 'Ver guía';
-
-    summary.appendChild(info);
-    summary.appendChild(toggleEl);
-    details.appendChild(summary);
-
-    const body = document.createElement('div');
-    body.className = 'srv-entry__body';
-
-    if (guide.disclaimer) {
-      const p = document.createElement('p');
-      p.textContent = guide.disclaimer;
-      body.appendChild(p);
-    }
-
-    if (guide.restrictions) {
-      const notice = document.createElement('p');
-      notice.textContent = guide.restrictions;
-      body.appendChild(notice);
-    }
-    if (guide.reviewedOn) {
-      const date = document.createElement('small');
-      date.textContent = `Revisión de la ficha · ${guide.reviewedOn.split('-').reverse().join('/')}`;
-      body.appendChild(date);
-    }
-    if (guide.sourceUrl?.startsWith('https://') && guide.sourceUrl !== guide.officialUrl) {
-      const source = document.createElement('a');
-      source.className = 'ed-text-link';
-      source.href = guide.sourceUrl;
-      source.textContent = 'Consultar fuente de los requisitos';
-      body.appendChild(source);
-    }
-
-    (guide.blocks || []).forEach((block) => {
-      if (block.type === 'checklist' || block.type === 'steps') {
-        const label = document.createElement('h4');
-        label.textContent = block.title;
-        body.appendChild(label);
-        const list = document.createElement(block.type === 'steps' ? 'ol' : 'ul');
-        block.items.forEach((item) => {
-          const li = document.createElement('li');
-          li.textContent = item;
-          list.appendChild(li);
-        });
-        body.appendChild(list);
-      } else if (block.type === 'portal_redirect') {
-        const p = document.createElement('p');
-        p.textContent = block.body;
-        const a = document.createElement('a');
-        a.className = 'cta cta--solid';
-        a.style.marginTop = '8px';
-        a.href = resolvePortalHref(block.portal);
-        a.textContent = block.label;
-        body.appendChild(p);
-        body.appendChild(a);
-      }
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 'srv-link-copy';
+  copyBtn.textContent = 'Copiar enlace a esta ficha';
+  copyBtn.addEventListener('click', () => {
+    const permalink = `${window.location.origin}${window.location.pathname}#tramite-${encodeURIComponent(guide.identifier)}`;
+    navigator.clipboard?.writeText(permalink).then(() => {
+      copyBtn.textContent = 'Enlace copiado';
+      window.setTimeout(() => { copyBtn.textContent = 'Copiar enlace a esta ficha'; }, 1800);
+    }).catch(() => {
+      window.location.hash = `tramite-${encodeURIComponent(guide.identifier)}`;
     });
-
-    appendOfficialLink(body, guide.officialUrl);
-    details.appendChild(body);
-    catalog.appendChild(details);
-    animateFeedbackReveal(details);
   });
+  foot.appendChild(copyBtn);
+
+  container.appendChild(foot);
+  animateStageSwap(container);
 }
 
 export function initServiciosPortal(): void {
   const root = document.querySelector<HTMLElement>('[data-cauce-servicios]');
   if (!root) return;
 
-  const stage = root.querySelector<HTMLElement>('[data-srv-gen-stage]');
-  const presets = root.querySelector<HTMLElement>('[data-srv-presets]');
-  const searchForm = document.querySelector<HTMLFormElement>('[data-cauce-service-search]');
-  const searchInput = searchForm?.querySelector<HTMLInputElement>('input');
-  const tablist = root.querySelector('[data-srv-cat-filters]');
-  const catalog = root.querySelector<HTMLElement>('[data-srv-catalog]');
-  const catalogQuery = root.querySelector<HTMLInputElement>('[data-srv-catalog-query]');
+  const catalogEl = root.querySelector<HTMLElement>('[data-srv-catalog]');
+  const detailEl = root.querySelector<HTMLElement>('[data-srv-detail]');
+  const searchForm = root.querySelector<HTMLFormElement>('[data-cauce-service-search]');
+  const queryInput = root.querySelector<HTMLInputElement>('[data-srv-catalog-query]');
+  const directToggle = root.querySelector<HTMLInputElement>('[data-srv-direct-only]');
+  const presetsEl = root.querySelector<HTMLElement>('[data-srv-presets]');
+  const statusEl = root.querySelector<HTMLElement>('[data-srv-status]');
+  const filterBtns = root.querySelectorAll<HTMLButtonElement>('[data-srv-filter]');
+  if (!catalogEl || !detailEl) return;
 
-  let serviceGuides: ServiceGuidance[] = [];
-  let loadState: 'loading' | 'ready' | 'error' = 'loading';
-  let activeFilter = 'all';
+  let allGuides: ServiceGuidance[] = [];
+  let activeGroup: GroupKey = 'all';
+  let selectedId = '';
+  let currentAssistNote = '';
 
-  const loadProcedures = () => {
-    loadState = 'loading';
-    if (catalog) {
-      renderStateNotice(catalog, 'loading', 'Cargando catálogo de trámites…', 'Consultando las guías publicadas en este portal.');
+  const selectGuide = (id: string, updateHash = true, scrollMobile = false, assistNote = ''): void => {
+    const found = allGuides.find((g) => g.identifier === id) || null;
+    if (!found) return;
+    selectedId = found.identifier;
+    currentAssistNote = assistNote;
+    if (updateHash) {
+      history.replaceState(null, '', `#tramite-${encodeURIComponent(found.identifier)}`);
     }
-
-    fetch('/cauce/api/procedures', { headers: { Accept: 'application/json' } })
-      .then((response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.json();
-      })
-      .then((data) => {
-        serviceGuides = Array.isArray(data?.procedures) ? data.procedures : [];
-        loadState = 'ready';
-        if (stage && presets) {
-          const quickLinks = serviceGuides.slice(0, 4).map((guide) => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'eco-tab';
-            button.textContent = guide.heading;
-            button.addEventListener('click', () => {
-              if (searchInput) searchInput.value = guide.heading;
-              void requestGuidedOrientation(stage, guide.heading, guideControls());
-            });
-            return button;
-          });
-          presets.replaceChildren(...quickLinks);
-        }
-        if (catalog) {
-          renderCatalog(catalog, serviceGuides, activeFilter, catalogQuery?.value);
-          if (location.hash.startsWith('#tramite-')) document.getElementById(location.hash.slice(1))?.scrollIntoView();
-        }
-      })
-      .catch(() => {
-        serviceGuides = [];
-        loadState = 'error';
-        if (catalog) {
-          renderStateNotice(
-            catalog,
-            'error',
-            'No se pudo cargar el catálogo de trámites',
-            'Ocurrió un problema al consultar el servicio. Intenta nuevamente.',
-            loadProcedures
-          );
-        }
-      });
+    catalogEl.querySelectorAll<HTMLButtonElement>('[data-srv-item]').forEach((btn) => {
+      const isSelected = btn.dataset.srvItem === selectedId;
+      btn.classList.toggle('is-selected', isSelected);
+      btn.setAttribute('aria-current', isSelected ? 'true' : 'false');
+    });
+    renderDetail(detailEl, found, currentAssistNote);
+    if (scrollMobile && window.innerWidth < 960) {
+      detailEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
-  const submit = searchForm?.querySelector<HTMLButtonElement>('button[type="submit"]');
-  const guideControls = (): HTMLButtonElement[] => [
-    ...Array.from(presets?.querySelectorAll<HTMLButtonElement>('button') ?? []),
-    ...(submit ? [submit] : []),
-  ];
-  if (stage && searchForm && searchInput) {
-    searchForm.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const query = searchInput.value.trim();
-      if (query) void requestGuidedOrientation(stage, query, guideControls());
-    });
-  }
+  const renderList = (query = ''): ServiceGuidance[] => {
+    const q = query.trim();
+    const filtered = allGuides
+      .filter((g) => activeGroup === 'all' || inferGroup(g) === activeGroup)
+      .map((g) => ({ guide: g, score: q ? scoreGuide(g, q) : 1 }))
+      .filter((entry) => !q || entry.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((entry) => entry.guide);
 
-  if (tablist && catalog) {
-    const tabs = tablist.querySelectorAll<HTMLButtonElement>('[data-srv-filter]');
-    tabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        activeFilter = tab.getAttribute('data-srv-filter') || 'all';
-        tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
-        if (loadState === 'ready') {
-          renderCatalog(catalog, serviceGuides, activeFilter, catalogQuery?.value);
-        }
+    catalogEl.innerHTML = '';
+
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'cauce-state-box cauce-state-box--empty';
+      empty.innerHTML = '<strong>Sin coincidencias directas</strong><p>Presiona «Buscar» para intentar orientación asistida o cambia el filtro de área.</p>';
+      catalogEl.appendChild(empty);
+      return [];
+    }
+
+    const list = document.createElement('div');
+    list.className = 'srv-list__items';
+
+    filtered.forEach((guide) => {
+      const official = isOfficialProcedure(guide);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'srv-list-item';
+      btn.dataset.srvItem = guide.identifier;
+      const isSelected = guide.identifier === selectedId;
+      btn.classList.toggle('is-selected', isSelected);
+      btn.setAttribute('aria-current', isSelected ? 'true' : 'false');
+
+      const meta = document.createElement('span');
+      meta.className = 'srv-list-item__meta';
+      meta.textContent = `${official ? 'Entidad oficial' : 'Cauce'} · ${groupLabel(inferGroup(guide))}`;
+
+      const name = document.createElement('span');
+      name.className = 'srv-list-item__title';
+      name.textContent = guide.heading;
+
+      btn.append(meta, name);
+      btn.addEventListener('click', () => selectGuide(guide.identifier, true, true, ''));
+      list.appendChild(btn);
+    });
+
+    catalogEl.appendChild(list);
+
+    if (!filtered.some((g) => g.identifier === selectedId)) {
+      selectGuide(filtered[0].identifier, false, false, '');
+    }
+
+    return filtered;
+  };
+
+  const renderPresets = (): void => {
+    if (!presetsEl) return;
+    presetsEl.innerHTML = '';
+    allGuides.slice(0, 4).forEach((guide) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'srv-preset-chip';
+      chip.textContent = guide.heading;
+      chip.addEventListener('click', () => {
+        activeGroup = 'all';
+        filterBtns.forEach((b) => {
+          const on = b.dataset.srvFilter === 'all';
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        if (queryInput) queryInput.value = '';
+        renderList('');
+        selectGuide(guide.identifier, true, true, '');
+        if (statusEl) statusEl.textContent = '';
       });
+      presetsEl.appendChild(chip);
     });
-  }
+  };
 
-  catalogQuery?.addEventListener('input', () => {
-    if (catalog && loadState === 'ready') renderCatalog(catalog, serviceGuides, activeFilter, catalogQuery.value);
+  const runUnifiedSearch = async (rawQuery: string): Promise<void> => {
+    const q = rawQuery.trim();
+    if (!q) {
+      if (statusEl) statusEl.textContent = '';
+      renderList('');
+      return;
+    }
+
+    // 1. Conventional-first deterministic match
+    const scored = allGuides
+      .map((g) => ({ guide: g, score: scoreGuide(g, q) }))
+      .filter((e) => e.score > 0)
+      .sort((a, b) => b.score - a.score);
+
+    const directOnly = Boolean(directToggle?.checked);
+    const confident = scored.length > 0 && (scored[0].score >= 6 || (scored[0].score >= 3 && (scored.length === 1 || scored[0].score - scored[1].score >= 2)));
+
+    if (confident || directOnly) {
+      activeGroup = 'all';
+      renderList(q);
+      if (scored.length > 0) {
+        selectGuide(scored[0].guide.identifier, true, true, '');
+        if (statusEl) statusEl.textContent = `${scored.length} ${scored.length === 1 ? 'ficha encontrada' : 'fichas encontradas'}.`;
+      } else if (statusEl) {
+        statusEl.textContent = 'No encontramos una ficha directa para esta consulta.';
+      }
+      return;
+    }
+
+    // 2. Semantic uncertainty -> ask backend procedure guide
+    if (statusEl) statusEl.textContent = 'Buscando la guía más pertinente para tu consulta…';
+    try {
+      const res = await fetch('/cauce/api/procedures/guide', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ query: q }),
+      });
+      if (!res.ok) throw new Error('guide_error');
+      const data = await res.json() as ProcedureGuideResponse;
+      const matchedId = data.proposal?.identifier;
+      if (!data.fallback && matchedId && allGuides.some((g) => g.identifier === matchedId)) {
+        activeGroup = 'all';
+        renderList('');
+        selectGuide(matchedId, true, true, `Sugerencia seleccionada para «${q}»`);
+        if (statusEl) statusEl.textContent = 'Mostramos la ficha más pertinente para tu consulta.';
+        return;
+      }
+      if (scored.length > 0) {
+        renderList(q);
+        selectGuide(scored[0].guide.identifier, true, true, '');
+        if (statusEl) statusEl.textContent = `${scored.length} ${scored.length === 1 ? 'coincidencia encontrada' : 'coincidencias encontradas'}.`;
+      } else {
+        if (statusEl) statusEl.textContent = 'No encontramos una ficha publicada que corresponda a esa consulta.';
+      }
+    } catch {
+      if (statusEl) statusEl.textContent = 'No se pudo consultar la orientación asistida. Usa los filtros del catálogo.';
+    }
+  };
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeGroup = (btn.dataset.srvFilter as GroupKey) || 'all';
+      filterBtns.forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      renderList(queryInput?.value || '');
+    });
   });
-  loadProcedures();
+
+  // Live conventional filter on typing (zero AI calls)
+  queryInput?.addEventListener('input', () => {
+    renderList(queryInput.value);
+    if (!queryInput.value.trim() && statusEl) statusEl.textContent = '';
+  });
+
+  searchForm?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    void runUnifiedSearch(queryInput?.value || '');
+  });
+
+  const loadCatalog = async (): Promise<void> => {
+    try {
+      const res = await fetch('/cauce/api/procedures', { headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error('procedures_error');
+      const payload = await res.json() as { items?: ServiceGuidance[] };
+      allGuides = payload.items || [];
+      renderPresets();
+
+      const hashMatch = window.location.hash.match(/^#tramite-(.+)$/);
+      const initialId = hashMatch ? decodeURIComponent(hashMatch[1]) : (allGuides[0]?.identifier || '');
+      selectedId = initialId;
+      renderList('');
+      if (initialId) selectGuide(initialId, false, false, '');
+    } catch {
+      catalogEl.innerHTML = '<div class="cauce-state-box cauce-state-box--error" role="alert"><strong>No se pudo cargar el catálogo</strong><p>Intenta recargar la página en unos momentos.</p></div>';
+    }
+  };
+
+  void loadCatalog();
 }

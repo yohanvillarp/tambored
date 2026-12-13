@@ -2,41 +2,62 @@
     <f:render partial="Portals/ServicesHeading" arguments="{_all}" />
 </f:if>
 
-<!-- Navegación por intención + Orientación guiada -->
-<section class="section-band" data-motion-reveal>
+<section class="section-band section-band--compact" data-motion-reveal>
     <div class="wrap" data-cauce-servicios>
-        <div class="srv-intent-panel">
-            <div class="srv-intent-panel__head">
-                <f:render partial="Icon" arguments="{name: 'ai-sparkle', size: 20, class: 'tambo-accent-icon'}" />
-                <span>Orientación guiada · Consulta en lenguaje natural</span>
-            </div>
+        <!-- Barra unificada: búsqueda directa por nombre o consulta por necesidad -->
+        <div class="srv-toolbar">
+            <form class="srv-search-form" role="search" data-cauce-service-search>
+                <label for="srv-unified-query" class="sr-only">Buscar un trámite por nombre o describir una necesidad</label>
+                <div class="srv-search-form__bar">
+                    <input
+                        id="srv-unified-query"
+                        name="query"
+                        type="search"
+                        autocomplete="off"
+                        maxlength="240"
+                        placeholder="Busca por nombre o describe qué necesitas (ej. licencia de funcionamiento, copia de acta)…"
+                        data-srv-catalog-query
+                    />
+                    <button type="submit" class="cta cta--solid">
+                        <f:render partial="Icon" arguments="{name: 'search', size: 17}" />
+                        <span>Buscar</span>
+                    </button>
+                </div>
+                <div class="srv-search-form__meta">
+                    <div class="srv-filters" role="tablist" aria-label="Filtrar trámites por área" data-srv-cat-filters>
+                        <button type="button" class="srv-filter-btn is-active" role="tab" aria-selected="true" data-srv-filter="all">Todos</button>
+                        <button type="button" class="srv-filter-btn" role="tab" aria-selected="false" data-srv-filter="comercio">Comercio local</button>
+                        <button type="button" class="srv-filter-btn" role="tab" aria-selected="false" data-srv-filter="ciudad">Ciudad y limpieza</button>
+                        <button type="button" class="srv-filter-btn" role="tab" aria-selected="false" data-srv-filter="certificados">Certificados</button>
+                    </div>
+                    <label class="srv-direct-toggle">
+                        <input type="checkbox" name="directOnly" data-srv-direct-only />
+                        <span>Solo búsqueda directa</span>
+                    </label>
+                </div>
+            </form>
 
-            <div class="srv-quick-intents" aria-label="Consultas frecuentes" data-srv-presets></div>
-
-            <!-- Escenario de orientación guiada (lista blanca estricta en TypeScript) -->
-            <div class="srv-gen-stage" data-srv-gen-stage aria-live="polite" hidden></div>
+            <div class="srv-presets" aria-label="Consultas frecuentes" data-srv-presets></div>
+            <p class="srv-status" data-srv-status aria-live="polite"></p>
         </div>
 
-        <!-- Catálogo estructurado de trámites -->
-        <div class="tambo-section-bar" style="margin-top:52px;">
-            <div>
-                <h2>Guías prácticas por tema</h2>
-            </div>
-            <div class="ecosystem-filters" role="tablist" aria-label="Filtrar trámites por área" data-srv-cat-filters style="margin-bottom:0;">
-                <button type="button" class="eco-tab" role="tab" aria-selected="true" data-srv-filter="all">Todos</button>
-                <button type="button" class="eco-tab" role="tab" aria-selected="false" data-srv-filter="comercio">Comercio local</button>
-                <button type="button" class="eco-tab" role="tab" aria-selected="false" data-srv-filter="ciudad">Ciudad y limpieza</button>
-                <button type="button" class="eco-tab" role="tab" aria-selected="false" data-srv-filter="certificados">Certificados</button>
-            </div>
-        </div>
+        <!-- Espacio maestro-detalle: listado + ficha estructurada -->
+        <div class="srv-workspace" data-srv-workspace>
+            <aside class="srv-list-col" aria-label="Listado de trámites y servicios">
+                <div class="srv-list" data-srv-catalog aria-live="polite">
+                    <div class="cauce-state-box cauce-state-box--loading" role="status">
+                        <strong>Cargando catálogo…</strong>
+                        <p>Consultando las guías publicadas en este portal.</p>
+                    </div>
+                </div>
+            </aside>
 
-        <label for="srv-catalog-query">Buscar en el catálogo</label>
-        <input id="srv-catalog-query" type="search" autocomplete="off" data-srv-catalog-query />
-        <div class="srv-catalog" data-srv-catalog aria-live="polite">
-            <div class="cauce-state-box cauce-state-box--loading" role="status">
-                <strong>Cargando catálogo de trámites…</strong>
-                <p>Consultando las guías publicadas en este portal.</p>
-            </div>
+            <article class="srv-detail-col" id="srv-detail-panel" data-srv-detail aria-live="polite">
+                <div class="cauce-state-box cauce-state-box--loading" role="status">
+                    <strong>Selecciona una ficha</strong>
+                    <p>Aquí verás requisitos, pasos, entidad responsable y enlaces oficiales.</p>
+                </div>
+            </article>
         </div>
     </div>
 </section>

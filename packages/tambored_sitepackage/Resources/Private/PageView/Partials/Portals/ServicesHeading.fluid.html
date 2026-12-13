@@ -1,23 +1,9 @@
 <section class="portal-masthead portal-masthead--compact portal-masthead--servicios">
     <div class="wrap portal-masthead__grid">
         <div>
-        <span class="kicker" data-motion-hero>{data.tx_tambored_kicker -> f:or(alternative: settings.cauce.portalEyebrow)}</span>
-        <h1 data-motion-hero>{data.header -> f:or(alternative: settings.cauce.portalHeadline)}</h1>
-        <p class="portal-masthead__lead" data-motion-hero>{data.bodytext -> f:or(alternative: settings.cauce.portalLead)}</p>
-
-        </div>
-        <div class="portal-masthead__search" data-motion-hero>
-        <form class="intent-search" role="search" data-cauce-service-search>
-            <label for="cauce-service-query" class="portal-masthead__search-label">¿Qué trámite o servicio buscas?</label>
-            <input id="cauce-service-query" type="search" placeholder="Ej. Copia de un acta" />
-            <button type="submit" class="cta cta--solid">
-                <f:render partial="Icon" arguments="{name: 'search', size: 18}" />
-                <span>Consultar con asistencia</span>
-            </button>
-        </form>
-        <p class="field__hint" data-service-search-hint>
-            Orientación basada únicamente en las guías publicadas en este portal.
-        </p>
+            <span class="kicker" data-motion-hero>{data.tx_tambored_kicker -> f:or(alternative: settings.cauce.portalEyebrow)}</span>
+            <h1 data-motion-hero>{data.header -> f:or(alternative: settings.cauce.portalHeadline)}</h1>
+            <p class="portal-masthead__lead" data-motion-hero>{data.bodytext -> f:or(alternative: settings.cauce.portalLead)}</p>
         </div>
     </div>
 </section>
