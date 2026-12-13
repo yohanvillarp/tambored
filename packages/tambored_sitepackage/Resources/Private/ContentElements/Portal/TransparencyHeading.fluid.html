@@ -1,10 +1,10 @@
 <section class="portal-masthead portal-masthead--doc">
     <div class="wrap portal-masthead__grid">
         <div>
-            <h1>{data.header -> f:or(alternative: settings.cauce.portalHeadline)}</h1>
+            <h1><f:if condition="{data.header}"><f:then>{data.header}</f:then><f:else>{settings.cauce.portalHeadline}</f:else></f:if></h1>
         </div>
         <div>
-            <p class="portal-masthead__lead">{data.bodytext -> f:or(alternative: settings.cauce.portalLead)}</p>
+            <p class="portal-masthead__lead"><f:if condition="{data.bodytext}"><f:then>{data.bodytext}</f:then><f:else>{settings.cauce.portalLead}</f:else></f:if></p>
             <div class="doc-hero__actions" style="margin-top:20px;">
                 <f:link.page pageUid="222" class="cta cta--light">Sala documental</f:link.page>
                 <f:link.page pageUid="221" class="cta cta--outline-dark">Consultar indicadores</f:link.page>

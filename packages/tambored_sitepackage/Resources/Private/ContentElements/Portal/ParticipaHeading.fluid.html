@@ -1,11 +1,11 @@
 <section class="portal-masthead portal-masthead--compact portal-masthead--participa">
     <div class="wrap portal-masthead__grid">
         <div>
-            <span class="kicker" data-motion-hero>{data.tx_tambored_kicker -> f:or(alternative: settings.cauce.portalEyebrow)}</span>
-            <h1 data-motion-hero>{data.header -> f:or(alternative: settings.cauce.portalHeadline)}</h1>
+            <span class="kicker" data-motion-hero><f:if condition="{data.tx_tambored_kicker}"><f:then>{data.tx_tambored_kicker}</f:then><f:else>{settings.cauce.portalEyebrow}</f:else></f:if></span>
+            <h1 data-motion-hero><f:if condition="{data.header}"><f:then>{data.header}</f:then><f:else>{settings.cauce.portalHeadline}</f:else></f:if></h1>
         </div>
         <div data-motion-hero>
-            <p class="portal-masthead__lead">{data.bodytext -> f:or(alternative: settings.cauce.portalLead)}</p>
+            <p class="portal-masthead__lead"><f:if condition="{data.bodytext}"><f:then>{data.bodytext}</f:then><f:else>{settings.cauce.portalLead}</f:else></f:if></p>
             <div class="portal-masthead__actions">
                 <a class="cta cta--solid" href="#estudio-reporte">Reportar incidencia</a>
                 <a class="cta cta--outline" href="#mapa-publico">Ver mapa público</a>

@@ -7,8 +7,8 @@
     </div>
     <div class="wrap doc-hero__body">
         <div class="doc-hero__copy" data-scroll-hero-copy>
-            <h1>{data.header -> f:or(alternative: settings.cauce.portalHeadline)}</h1>
-            <p class="doc-hero__lead">{data.bodytext -> f:or(alternative: settings.cauce.portalLead)}</p>
+            <h1><f:if condition="{data.header}"><f:then>{data.header}</f:then><f:else>{settings.cauce.portalHeadline}</f:else></f:if></h1>
+            <p class="doc-hero__lead"><f:if condition="{data.bodytext}"><f:then>{data.bodytext}</f:then><f:else>{settings.cauce.portalLead}</f:else></f:if></p>
             <div class="doc-hero__actions">
                 <f:link.page pageUid="210" additionalParams="{ambito: 'ambiente'}" section="estudio-reporte" class="cta cta--light">Reportar alerta ambiental</f:link.page>
                 <a class="cta cta--outline-dark" href="#mapa-publico">Explorar mapa ambiental</a>

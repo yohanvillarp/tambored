@@ -2,9 +2,9 @@
     <div class="wrap">
         <div class="tambo-masthead__grid">
             <div>
-                <h1>{data.header -> f:or(alternative: settings.cauce.portalHeadline)}</h1>
+                <h1><f:if condition="{data.header}"><f:then>{data.header}</f:then><f:else>{settings.cauce.portalHeadline}</f:else></f:if></h1>
                 <p class="tambo-masthead__lead">
-                    {data.bodytext -> f:or(alternative: settings.cauce.portalLead)}
+                    <f:if condition="{data.bodytext}"><f:then>{data.bodytext}</f:then><f:else>{settings.cauce.portalLead}</f:else></f:if>
                 </p>
             </div>
 

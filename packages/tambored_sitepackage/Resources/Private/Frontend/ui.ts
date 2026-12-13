@@ -495,38 +495,57 @@ export function initTerritoryMap(): void {
 }
 
 export async function refreshLiveIndicators(): Promise<void> {
-  const containers = document.querySelectorAll('[data-cauce-live-indicators]');
+  const containers = document.querySelectorAll<HTMLElement>('[data-cauce-live-indicators]');
   if (containers.length === 0) return;
+
+  const markUnavailable = () => {
+    containers.forEach((container) => {
+      container.dataset.kpiState = 'unavailable';
+      container.querySelectorAll<HTMLElement>('[data-kpi]').forEach((el) => {
+        el.textContent = '—';
+        el.title = 'Indicadores temporalmente no disponibles';
+      });
+    });
+  };
 
   try {
     const response = await fetch('/cauce/api/indicators', { headers: { Accept: 'application/json' } });
-    if (!response.ok) return;
+    if (!response.ok) {
+      markUnavailable();
+      return;
+    }
     const data = await response.json();
+    if (!data || typeof data.countsByStatus !== 'object' || data.countsByStatus === null) {
+      markUnavailable();
+      return;
+    }
 
     const amb = data.ambiente ?? null;
-    const values: Record<string, number> = {
-      publicTotal: data.publicTotal ?? 0,
-      published: data.countsByStatus?.published ?? 0,
-      in_intervention: data.countsByStatus?.in_intervention ?? 0,
-      resolved: data.countsByStatus?.resolved ?? 0,
-      pending_moderation: data.countsByStatus?.pending_moderation ?? 0,
-      scope_participacion: data.countsByScope?.participacion ?? 0,
-      scope_ambiente: data.countsByScope?.ambiente ?? 0,
-      ambiente_total: amb?.total ?? data.countsByScope?.ambiente ?? 0,
-      ambiente_published: amb?.published ?? 0,
-      ambiente_in_intervention: amb?.in_intervention ?? 0,
-      ambiente_resolved: amb?.resolved ?? 0,
+    const values: Record<string, number | null> = {
+      publicTotal: typeof data.publicTotal === 'number' ? data.publicTotal : null,
+      published: typeof data.countsByStatus.published === 'number' ? data.countsByStatus.published : null,
+      in_intervention: typeof data.countsByStatus.in_intervention === 'number' ? data.countsByStatus.in_intervention : null,
+      resolved: typeof data.countsByStatus.resolved === 'number' ? data.countsByStatus.resolved : null,
+      pending_moderation: typeof data.countsByStatus.pending_moderation === 'number' ? data.countsByStatus.pending_moderation : null,
+      scope_participacion: typeof data.countsByScope?.participacion === 'number' ? data.countsByScope.participacion : null,
+      scope_ambiente: typeof data.countsByScope?.ambiente === 'number' ? data.countsByScope.ambiente : null,
+      ambiente_total: typeof amb?.total === 'number' ? amb.total : (typeof data.countsByScope?.ambiente === 'number' ? data.countsByScope.ambiente : null),
+      ambiente_published: typeof amb?.published === 'number' ? amb.published : null,
+      ambiente_in_intervention: typeof amb?.in_intervention === 'number' ? amb.in_intervention : null,
+      ambiente_resolved: typeof amb?.resolved === 'number' ? amb.resolved : null,
     };
 
     containers.forEach((container) => {
+      container.dataset.kpiState = 'ready';
       Object.entries(values).forEach(([key, value]) => {
-        container.querySelectorAll(`[data-kpi="${key}"]`).forEach((el) => {
-          el.textContent = String(value);
+        container.querySelectorAll<HTMLElement>(`[data-kpi="${key}"]`).forEach((el) => {
+          el.textContent = value === null ? '—' : String(value);
+          if (value !== null) el.removeAttribute('title');
         });
       });
     });
   } catch {
-    // Mantiene estado inicial si el endpoint no responde
+    markUnavailable();
   }
 }
 
