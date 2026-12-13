@@ -1,27 +1,32 @@
-<section class="section-band section-band--compact-top" aria-labelledby="buscar-titulo-{scope}-{instance}">
+<section class="section" aria-labelledby="resource-search-{instance}">
     <div class="wrap resource-search">
-        <h2 id="buscar-titulo-{scope}-{instance}">{heading}</h2>
+        <h2 id="resource-search-{instance}">{heading}</h2>
         <form data-resource-search="{scope}" method="post" action="/cauce/api/assist">
-            <label for="consulta-{scope}-{instance}">{label}</label>
-            <div class="field-row">
-                <input id="consulta-{scope}-{instance}" name="query" type="search" maxlength="240" required />
-                <button class="cta cta--solid" type="submit" disabled="disabled">Buscar</button>
+            <label for="resource-search-query-{instance}">{label}</label>
+            <div class="resource-search__row">
+                <input id="resource-search-query-{instance}" name="query" type="search" maxlength="240" required autocomplete="off" placeholder="Escribe qué buscas sin datos personales">
+                <button class="btn-solid" type="submit">Buscar</button>
             </div>
             <f:if condition="{scope} == 'turismo'">
-                <label for="tiempo-turismo-{instance}">Tiempo disponible <span class="field__hint">(opcional)</span></label>
-                <select id="tiempo-turismo-{instance}" name="visitMinutes">
-                    <option value="0">Sin límite de duración</option>
-                    <option value="120">Hasta 2 horas</option>
-                    <option value="240">Hasta 4 horas</option>
-                    <option value="480">Hasta 8 horas</option>
-                </select>
-                <label class="resource-search__assist"><input name="landOnly" type="checkbox" /> Solo accesos terrestres documentados</label>
-                <p class="field__hint">El filtro por tiempo solo incluye duraciones documentadas de la visita. Confirma por separado el traslado y las condiciones de acceso.</p>
+                <div class="resource-search__filters">
+                    <label>
+                        Tiempo disponible
+                        <select name="visitMinutes">
+                            <option value="0">Cualquier duración</option>
+                            <option value="180">Hasta 3 horas</option>
+                            <option value="360">Hasta 6 horas</option>
+                            <option value="720">Jornada completa</option>
+                        </select>
+                    </label>
+                    <label class="resource-search__assist"><input name="landOnly" type="checkbox" /> Solo accesos terrestres documentados</label>
+                </div>
             </f:if>
-            <label class="resource-search__assist"><input type="checkbox" name="assisted" /> Usar asistencia de IA</label>
-            <p class="field__hint">Escribe una consulta general sin datos personales.</p>
+            <div class="resource-search__meta">
+                <span class="resource-search__hint">Búsqueda directa en contenidos publicados; asistencia inteligente solo ante consultas ambiguas.</span>
+                <label class="resource-search__assist"><input type="checkbox" name="directOnly" /> Solo búsqueda directa</label>
+            </div>
         </form>
-        <p role="status" data-resource-status></p>
+        <p class="resource-search__status" data-resource-status aria-live="polite"></p>
         <ol class="resource-search__results" data-resource-results></ol>
     </div>
 </section>

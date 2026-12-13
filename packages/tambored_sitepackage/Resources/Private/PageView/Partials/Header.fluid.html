@@ -37,6 +37,19 @@
 
         <div class="site-bar__actions">
             <button type="button"
+                    class="search-trigger"
+                    aria-expanded="false"
+                    aria-controls="cauce-search-overlay"
+                    aria-haspopup="dialog"
+                    data-cauce-search-toggle>
+                <svg class="search-trigger__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/>
+                    <path d="m20 20-3.5-3.5"/>
+                </svg>
+                <span class="search-trigger__label">Buscar</span>
+            </button>
+
+            <button type="button"
                     class="portal-trigger"
                     aria-expanded="false"
                     aria-controls="cauce-portal-overlay"
@@ -220,5 +233,41 @@
                 <f:render partial="Icon" arguments="{name: 'arrow-right', size: 15}" />
             </f:link.page>
         </div>
+    </div>
+</div>
+
+<div id="cauce-search-overlay"
+     class="search-overlay"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="cauce-search-dialog-title"
+     data-cauce-search-overlay
+     hidden>
+    <div class="search-sheet">
+        <div class="search-sheet__head">
+            <h2 id="cauce-search-dialog-title" class="search-sheet__title">Buscar en Cauce</h2>
+            <button type="button" class="search-sheet__close" data-cauce-search-close aria-label="Cerrar buscador">
+                <span aria-hidden="true">×</span>
+            </button>
+        </div>
+        <form data-resource-search="cauce" method="post" action="/cauce/api/assist" class="search-sheet__form">
+            <label for="cauce-global-search-input" class="sr-only">Buscar páginas, trámites, documentos o atractivos</label>
+            <div class="search-sheet__bar">
+                <input id="cauce-global-search-input"
+                       name="query"
+                       type="search"
+                       maxlength="240"
+                       required
+                       autocomplete="off"
+                       placeholder="Buscar páginas, trámites, documentos o atractivos…">
+                <button type="submit" class="btn-solid">Buscar</button>
+            </div>
+            <div class="resource-search__meta">
+                <span class="resource-search__hint">Búsqueda directa en contenidos publicados; asistencia inteligente solo ante consultas ambiguas.</span>
+                <label class="resource-search__assist"><input type="checkbox" name="directOnly" /> Solo búsqueda directa</label>
+            </div>
+        </form>
+        <p class="resource-search__status" data-resource-status aria-live="polite"></p>
+        <ol class="resource-search__results" data-resource-results></ol>
     </div>
 </div>

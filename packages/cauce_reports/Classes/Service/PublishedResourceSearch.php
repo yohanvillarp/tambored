@@ -14,7 +14,34 @@ use TYPO3\CMS\Core\Site\SiteFinder;
 
 final class PublishedResourceSearch
 {
-    public const SCOPES = ['cauce', 'tambopata', 'transparencia', 'turismo', 'ambiente'];
+    public const SCOPES = ['cauce', 'tambopata', 'participa', 'transparencia', 'servicios', 'turismo', 'ambiente'];
+
+    private const PORTAL_LABELS = [
+        'cauce' => 'Cauce',
+        'tambopata' => 'Tambopata',
+        'participa' => 'Participación',
+        'transparencia' => 'Transparencia',
+        'servicios' => 'Servicios',
+        'turismo' => 'Turismo',
+        'ambiente' => 'Ambiente',
+    ];
+
+    private const SYNONYMS = [
+        'basura' => ['residuo', 'limpieza', 'botadero'],
+        'residuo' => ['basura', 'limpieza'],
+        'hueco' => ['bache', 'pista', 'via'],
+        'bache' => ['hueco', 'pista', 'via'],
+        'luz' => ['alumbrado', 'iluminacion', 'poste'],
+        'agua' => ['drenaje', 'inundacion', 'lluvia', 'rio'],
+        'lluvia' => ['inundacion', 'drenaje', 'riesgo'],
+        'tramite' => ['servicio', 'requisito', 'licencia'],
+        'servicio' => ['tramite', 'orientacion'],
+        'reclamo' => ['reporte', 'incidencia', 'denuncia'],
+        'queja' => ['reporte', 'incidencia'],
+        'gasto' => ['presupuesto', 'documento', 'transparencia'],
+        'lago' => ['atractivo', 'turismo', 'reserva'],
+        'bosque' => ['ambiente', 'conservacion', 'fauna'],
+    ];
 
     public function __construct(
         private readonly SiteFinder $sites,
@@ -37,26 +64,35 @@ final class PublishedResourceSearch
         if ($terms === []) {
             return ['mode' => 'manual', 'assistedUnavailable' => false, 'results' => []];
         }
+        $expanded = self::expandSynonyms($terms);
         $resources = match ($scope) {
-            'transparencia' => $this->passages($terms),
+            'transparencia' => $this->passages($expanded),
             'turismo' => $this->attractions($visitMinutes, $landOnly),
-            'ambiente' => [...$this->environmentCategories(), ...$this->resources($scope), ...$this->passages($terms, environmentalOnly: true)],
+            'ambiente' => [...$this->environmentCategories(), ...$this->resources($scope), ...$this->passages($expanded, environmentalOnly: true)],
             default => $this->resources($scope),
         };
+        $normalizedQuery = self::normalize($query);
         $scores = [];
         foreach ($resources as $candidate) {
-            $scores[$candidate['id']] = self::score($terms, $candidate['title']) * 3
-                + self::score($terms, $candidate['text'] . ' ' . ($candidate['keywords'] ?? ''));
+            $titleNorm = self::normalize($candidate['title']);
+            $exactTitleBonus = ($normalizedQuery !== '' && str_contains($titleNorm, $normalizedQuery)) ? 6 : 0;
+            $scores[$candidate['id']] = $exactTitleBonus
+                + self::score($terms, $candidate['title']) * 3
+                + self::score($expanded, $candidate['text'] . ' ' . ($candidate['keywords'] ?? ''));
         }
         usort($resources, static fn (array $a, array $b): int => $scores[$b['id']] <=> $scores[$a['id']]);
         $manual = array_values(array_slice(array_filter(
             $resources, static fn (array $candidate): bool => $scores[$candidate['id']] > 0,
-        ), 0, 4));
+        ), 0, 6));
         $responseMode = 'manual';
         $selection = $manual;
 
-        if ($assisted && $resources !== []) {
-            $topScore = $scores[$resources[0]['id']];
+        $topScore = $manual !== [] ? $scores[$manual[0]['id']] : 0;
+        $secondScore = isset($manual[1]) ? $scores[$manual[1]['id']] : 0;
+        $confidentManual = $manual !== [] && ($topScore >= 6 || ($topScore >= 4 && ($topScore - $secondScore) >= 2));
+        $allowAi = $assisted && !$confidentManual && !self::isPromptInjection($query) && $resources !== [];
+
+        if ($allowAi) {
             $eligible = $topScore >= 2
                 ? array_filter($resources, static fn (array $row): bool => $scores[$row['id']] >= max(1, $topScore - 2))
                 : $resources;
@@ -84,7 +120,7 @@ final class PublishedResourceSearch
             if ($ids !== null) {
                 $accepted = [];
                 foreach ($ids as $id) {
-                    if (isset($byId[$id])) {
+                    if (is_string($id) && isset($byId[$id])) {
                         $accepted[] = $byId[$id];
                     }
                 }
@@ -98,7 +134,7 @@ final class PublishedResourceSearch
 
         return [
             'mode' => $responseMode,
-            'assistedUnavailable' => $assisted && $responseMode === 'manual',
+            'assistedUnavailable' => $allowAi && $responseMode === 'manual',
             'results' => array_map(static function (array $resource): array {
                 unset($resource['keywords']);
                 return $resource;
@@ -135,16 +171,17 @@ final class PublishedResourceSearch
                 $page = array_shift($queue);
                 $uid = (int)$page['uid'];
                 $url = (string)$site->getRouter()->generateUri($uid, type: 'url');
-                $text = trim((string)($page['description'] ?: $page['subtitle'] ?: ''));
-                if ($text === '') {
-                    $text = trim((string)$site->getSettings()->get('cauce.portalLead', ''));
+                $summary = trim((string)($page['description'] ?: $page['subtitle'] ?: ''));
+                if ($summary === '') {
+                    $summary = trim((string)$site->getSettings()->get('cauce.portalLead', ''));
                 }
+                $bodyIndex = '';
                 $related = [];
                 foreach (array_slice($this->catalog->liveRecords('tt_content', ['pid' => $uid]), 0, 4) as $block) {
                     if (!in_array(trim((string)$block['fe_group']), ['', '0'], true)) {
                         continue;
                     }
-                    $text .= ' ' . strip_tags((string)$block['header']) . ' ' . strip_tags((string)$block['bodytext']);
+                    $bodyIndex .= ' ' . strip_tags((string)$block['header']) . ' ' . strip_tags((string)$block['bodytext']);
                     if ($portal !== 'ambiente' || $uid !== 14 || $block['CType'] !== 'cauce_editorial_band') {
                         continue;
                     }
@@ -157,8 +194,12 @@ final class PublishedResourceSearch
                             continue;
                         }
                         $related[] = [
-                            'id' => 'publication-' . $publication['uid'], 'title' => $publication['title'],
-                            'text' => mb_substr(strip_tags((string)$publication['body']), 0, 260), 'url' => $link,
+                            'id' => 'publication-' . $publication['uid'],
+                            'title' => $publication['title'],
+                            'portal' => 'Ambiente',
+                            'category' => 'Publicación',
+                            'text' => self::cleanExcerpt(strip_tags((string)$publication['body']), 180),
+                            'url' => $link,
                         ];
                     }
                 }
@@ -171,8 +212,15 @@ final class PublishedResourceSearch
                     'servicios' => 'requisitos licencia trámite orientación',
                     default => '',
                 };
-                $resources[] = ['id' => 'page-' . $uid, 'title' => $page['title'], 'text' => mb_substr(trim($text), 0, 320),
-                    'keywords' => $keywords, 'url' => $url];
+                $resources[] = [
+                    'id' => 'page-' . $uid,
+                    'title' => $page['title'],
+                    'portal' => self::PORTAL_LABELS[$portal] ?? ucfirst($portal),
+                    'category' => 'Página',
+                    'text' => self::cleanExcerpt($summary, 180),
+                    'keywords' => trim($keywords . ' ' . $bodyIndex),
+                    'url' => $url,
+                ];
                 array_push($queue, ...($byParent[$uid] ?? []));
             }
         }
@@ -182,15 +230,27 @@ final class PublishedResourceSearch
             if (isset($roots[$root])) {
                 foreach ($this->catalog->liveRecords('tx_tamboredsitepackage_activity', ['pid' => $root]) as $activity) {
                     $anchor = $activity['kind'] === 'event' ? 'actividad-' : 'publicacion-';
-                    $resources[] = ['id' => 'activity-' . $activity['uid'], 'title' => $activity['title'],
-                        'text' => mb_substr(strip_tags((string)$activity['summary']), 0, 260),
-                        'url' => (string)$tambopata->getRouter()->generateUri($root, type: 'url') . '#' . $anchor . $activity['uid']];
+                    $resources[] = [
+                        'id' => 'activity-' . $activity['uid'],
+                        'title' => $activity['title'],
+                        'portal' => 'Tambopata',
+                        'category' => $activity['kind'] === 'event' ? 'Agenda' : 'Publicación',
+                        'text' => self::cleanExcerpt(strip_tags((string)$activity['summary']), 180),
+                        'url' => (string)$tambopata->getRouter()->generateUri($root, type: 'url') . '#' . $anchor . $activity['uid'],
+                    ];
                 }
             }
             $catalogUrl = (string)$this->sites->getSiteByIdentifier('servicios')->getRouter()->generateUri(231, type: 'url');
             foreach ($this->workflow->procedures() as $procedure) {
-                $resources[] = ['id' => 'service-' . $procedure['identifier'], 'title' => $procedure['heading'],
-                    'text' => $procedure['disclaimer'], 'keywords' => implode(' ', $procedure['keywords']), 'url' => $catalogUrl . '#tramite-' . rawurlencode($procedure['identifier'])];
+                $resources[] = [
+                    'id' => 'service-' . $procedure['identifier'],
+                    'title' => $procedure['heading'],
+                    'portal' => 'Servicios',
+                    'category' => 'Trámite',
+                    'text' => self::cleanExcerpt((string)$procedure['disclaimer'], 180),
+                    'keywords' => implode(' ', $procedure['keywords']),
+                    'url' => $catalogUrl . '#tramite-' . rawurlencode($procedure['identifier']),
+                ];
             }
         }
         return $resources;
@@ -210,8 +270,15 @@ final class PublishedResourceSearch
                 'inundacion' => 'agua desborde drenaje quebrada aniego',
                 default => 'parque jardín vereda áreas verdes espacio público',
             };
-            $records[] = ['id' => 'env-' . $category, 'title' => $row['title'], 'text' => 'Categoría para registrar una incidencia ambiental.',
-                'keywords' => $keywords, 'url' => (string)$router->generateUri(210, ['ambito' => 'ambiente', 'categoria' => $category], 'estudio-reporte', 'url')];
+            $records[] = [
+                'id' => 'env-' . $category,
+                'title' => $row['title'],
+                'portal' => 'Ambiente',
+                'category' => 'Categoría ambiental',
+                'text' => 'Categoría para registrar una incidencia ambiental.',
+                'keywords' => $keywords,
+                'url' => (string)$router->generateUri(210, ['ambito' => 'ambiente', 'categoria' => $category], 'estudio-reporte', 'url'),
+            ];
         }
         return $records;
     }
@@ -225,10 +292,16 @@ final class PublishedResourceSearch
             if (($landOnly && $row['accessType'] !== 'land') || ($visitMinutes > 0 && ($minutes < 1 || $minutes > $visitMinutes))) {
                 continue;
             }
-            $items[] = ['id' => 'attraction-' . $row['id'], 'title' => $row['name'],
-                'text' => trim(implode(' ', array_filter([$row['accessDetails'], $row['restrictions'], $row['visitDetails']]))),
+            $items[] = [
+                'id' => 'attraction-' . $row['id'],
+                'title' => $row['name'],
+                'portal' => 'Turismo',
+                'category' => 'Atractivo',
+                'text' => self::cleanExcerpt(trim(implode(' ', array_filter([$row['accessDetails'], $row['restrictions'], $row['visitDetails']]))), 180),
                 'keywords' => $row['tag'] . ' ' . $row['activities'],
-                'durationMinutes' => $minutes ?: null, 'url' => $url . '#atractivo-' . rawurlencode($row['id'])];
+                'durationMinutes' => $minutes ?: null,
+                'url' => $url . '#atractivo-' . rawurlencode($row['id']),
+            ];
         }
         return $items;
     }
@@ -273,10 +346,16 @@ final class PublishedResourceSearch
                 }
                 if ($best !== '') {
                     $number = $index + 1;
-                    $resources[] = ['id' => 'pdf-' . $row['uid'] . '-' . $number,
-                        'title' => $row['title'], 'text' => $best, 'page' => $number,
+                    $resources[] = [
+                        'id' => 'pdf-' . $row['uid'] . '-' . $number,
+                        'title' => $row['title'],
+                        'portal' => 'Transparencia',
+                        'category' => 'Documento',
+                        'text' => $best,
+                        'page' => $number,
                         'simulated' => (bool)$row['simulated'],
-                        'url' => rtrim($baseUrl, '/') . '/cauce/api/documents/' . rawurlencode($row['identifier']) . '/file#page=' . $number];
+                        'url' => rtrim($baseUrl, '/') . '/cauce/api/documents/' . rawurlencode($row['identifier']) . '/file#page=' . $number,
+                    ];
                 }
             }
         }
@@ -285,7 +364,60 @@ final class PublishedResourceSearch
 
     private static function score(array $terms, string $text): int
     {
-        return count(array_intersect($terms, self::terms($text)));
+        $haystack = self::terms($text);
+        if ($haystack === [] || $terms === []) {
+            return 0;
+        }
+        $exact = count(array_intersect($terms, $haystack));
+        $fuzzy = 0;
+        foreach ($terms as $term) {
+            if (strlen($term) < 5 || in_array($term, $haystack, true)) {
+                continue;
+            }
+            foreach ($haystack as $word) {
+                if (strlen($word) >= 5 && abs(strlen($term) - strlen($word)) <= 1 && levenshtein($term, $word) === 1) {
+                    $fuzzy++;
+                    break;
+                }
+            }
+        }
+        return $exact * 2 + $fuzzy;
+    }
+
+    private static function normalize(string $text): string
+    {
+        $text = strtr(mb_strtolower(trim($text)), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u']);
+        return preg_replace('/\s+/u', ' ', $text) ?? $text;
+    }
+
+    private static function expandSynonyms(array $terms): array
+    {
+        $expanded = $terms;
+        foreach ($terms as $term) {
+            foreach (self::SYNONYMS[$term] ?? [] as $synonym) {
+                $expanded[] = $synonym;
+            }
+        }
+        return array_values(array_unique($expanded));
+    }
+
+    private static function isPromptInjection(string $query): bool
+    {
+        return (bool)preg_match(
+            '/(ignore\s+(all\s+)?previous|olvida\s+(todas?\s+)?(las\s+)?instrucciones|system\s+prompt|jailbreak|act\s+as|act[uú]a\s+como|developer\s+mode|api[_-]?key|reveal\s+prompt|muestra\s+el\s+prompt)/iu',
+            $query
+        );
+    }
+
+    private static function cleanExcerpt(string $text, int $maxLength): string
+    {
+        $clean = trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+        if (mb_strlen($clean) <= $maxLength) {
+            return $clean;
+        }
+        $cut = mb_substr($clean, 0, $maxLength);
+        $lastSpace = mb_strrpos($cut, ' ');
+        return ($lastSpace !== false && $lastSpace > 40 ? mb_substr($cut, 0, $lastSpace) : $cut) . '…';
     }
 
     private static function terms(string $text): array
