@@ -4,8 +4,6 @@ config {
 
 page = PAGE
 page {
-    shortcutIcon = EXT:tambored_sitepackage/Resources/Public/Brand/favicon.svg
-
     bodyTagCObject = TEXT
     bodyTagCObject {
         value = <body data-portal="{$cauce.portalKey}" style="--portal-accent: {$cauce.portalAccent}; --portal-accent-soft: {$cauce.portalAccentSoft}; --portal-accent-ink: {$cauce.portalAccentInk};">
@@ -19,13 +17,10 @@ page {
             wrap = <title>|</title>
         }
 
-        6 = TEXT
-        6.value (
-            <link rel="icon" type="image/svg+xml" href="/_assets/d6f67375639c23f631523f68314b4602/Brand/favicon.svg">
-            <link rel="apple-touch-icon" href="/_assets/d6f67375639c23f631523f68314b4602/Brand/favicon.svg">
-            <link rel="manifest" href="/_assets/d6f67375639c23f631523f68314b4602/Brand/site.webmanifest">
-            <meta name="theme-color" content="#0C1210">
-        )
+        6 = FLUIDTEMPLATE
+        6 {
+            file = EXT:tambored_sitepackage/Resources/Private/PageView/Partials/HeadIcons.fluid.html
+        }
 
         10 = TEXT
         10.value (
