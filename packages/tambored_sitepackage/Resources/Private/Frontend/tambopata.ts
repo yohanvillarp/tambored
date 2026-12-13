@@ -180,6 +180,10 @@ function initPublishedCommuniques(): void {
     leadMeta.appendChild(leadCode);
     leadMeta.appendChild(leadTag);
 
+    leadArticle.id = `comunicado-${lead.publicCode}`;
+    const leadLink = document.createElement('a');
+    leadLink.href = `#${leadArticle.id}`;
+    leadLink.textContent = 'Enlace al comunicado';
     const leadTitle = document.createElement('h3');
     leadTitle.textContent = lead.title;
 
@@ -189,6 +193,7 @@ function initPublishedCommuniques(): void {
     leadArticle.appendChild(leadMeta);
     leadArticle.appendChild(leadTitle);
     leadArticle.appendChild(leadBody);
+    leadArticle.appendChild(leadLink);
     grid.appendChild(leadArticle);
 
     if (rest.length > 0) {
@@ -198,6 +203,10 @@ function initPublishedCommuniques(): void {
       rest.forEach((item) => {
         const li = document.createElement('li');
         li.className = 'tambo-dispatch';
+        li.id = `comunicado-${item.publicCode}`;
+        const link = document.createElement('a');
+        link.href = `#${li.id}`;
+        link.textContent = 'Enlace al comunicado';
 
         const meta = document.createElement('div');
         meta.className = 'tambo-dispatch__meta';
@@ -219,6 +228,7 @@ function initPublishedCommuniques(): void {
         li.appendChild(meta);
         li.appendChild(h4);
         li.appendChild(p);
+        li.appendChild(link);
         list.appendChild(li);
       });
 
@@ -226,6 +236,7 @@ function initPublishedCommuniques(): void {
     }
 
     container.appendChild(grid);
+    if (location.hash.startsWith('#comunicado-')) document.getElementById(location.hash.slice(1))?.scrollIntoView();
     animateFeedbackReveal(grid);
   };
 

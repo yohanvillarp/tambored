@@ -119,7 +119,7 @@ final class SeedReferenceCasesCommand extends Command
             $reports++;
             $this->workflow->transition($code, 'publish', 'Cauce publicó esta ficha como caso simulado.');
             if (isset($case['intervention'])) {
-                $this->workflow->transition($code, 'intervene', $case['intervention']);
+                $this->workflow->transition($code, 'intervene', publicSummary: $case['intervention']);
             }
             if (isset($case['resolution'])) {
                 $this->workflow->transition($code, 'resolve', $case['resolution']);

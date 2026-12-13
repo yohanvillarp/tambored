@@ -12,6 +12,7 @@ interface PublishedDocument {
   date: string;
   summary: string;
   fileUrl?: string;
+  sourceUrl?: string;
   findings: DocumentFinding[];
 }
 
@@ -36,14 +37,6 @@ function initProportionalBars(): void {
     .then((data) => {
       if (!data) return;
 
-      const pub = Number(data.countsByStatus?.published ?? 0);
-      const interv = Number(data.countsByStatus?.in_intervention ?? 0);
-      const res = Number(data.countsByStatus?.resolved ?? 0);
-      const total = Math.max(0, pub + interv + res);
-
-      const totalLabel = container.querySelector<HTMLElement>('[data-trans-total-label]');
-      if (totalLabel) totalLabel.textContent = `${total} casos públicos`;
-
       const setBar = (key: string, count: number, denom: number) => {
         const pct = denom > 0 ? Math.round((count / denom) * 100) : 0;
         const seg = container.querySelector<HTMLElement>(`[data-seg="${key}"]`);
@@ -52,10 +45,22 @@ function initProportionalBars(): void {
         if (pctEl) pctEl.textContent = `${pct}% (${count})`;
       };
 
-      setBar('published', pub, total);
-      setBar('in_intervention', interv, total);
-      setBar('resolved', res, total);
-
+      const filter = container.querySelector<HTMLSelectElement>('[data-indicator-scope]');
+      const renderByState = () => {
+        const scope = filter?.value || 'all';
+        const counts = scope === 'all' ? data.countsByStatus : data.publicByScopeStatus?.[scope];
+        const pub = Number(counts?.published || 0);
+        const active = Number(counts?.in_intervention || 0);
+        const closed = Number(counts?.resolved || 0);
+        const total = pub + active + closed;
+        const totalLabel = container.querySelector<HTMLElement>('[data-trans-total-label]');
+        if (totalLabel) totalLabel.textContent = `${total} casos públicos`;
+        setBar('published', pub, total);
+        setBar('in_intervention', active, total);
+        setBar('resolved', closed, total);
+      };
+      filter?.addEventListener('change', renderByState);
+      renderByState();
       const urban = Number(data.countsByScope?.participacion ?? 0);
       const env = Number(data.countsByScope?.ambiente ?? 0);
       const scopeTotal = urban + env;
@@ -282,8 +287,131 @@ function initDocReadingRoom(): void {
   const quotePageEl = room.querySelector<HTMLElement>('[data-doc-quote-page]');
   const quoteTextEl = room.querySelector<HTMLElement>('[data-doc-quote-text]');
   const downloadEl = room.querySelector<HTMLAnchorElement>('[data-doc-download]');
+  const searchInput = room.querySelector<HTMLInputElement>('[data-doc-search]');
+  const modeTabs = room.querySelector<HTMLElement>('[data-doc-mode-tabs]');
+  const singleView = room.querySelector<HTMLElement>('[data-doc-single-view]');
+  const compareView = room.querySelector<HTMLElement>('[data-doc-compare-view]');
+  const selectA = room.querySelector<HTMLSelectElement>('[data-doc-select-a]');
+  const selectB = room.querySelector<HTMLSelectElement>('[data-doc-select-b]');
+  const compareGrid = room.querySelector<HTMLElement>('[data-doc-compare-grid]');
 
   let activeDocs: PublishedDocument[] = [];
+  let filteredIndices: number[] = [];
+
+  const renderCompareCard = (doc: PublishedDocument): HTMLElement => {
+    const col = document.createElement('article');
+    col.className = 'doc-compare__card';
+
+    const meta = document.createElement('span');
+    meta.className = 'mono doc-compare__meta';
+    meta.textContent = `${doc.date} · ${doc.meta}`;
+
+    const h3 = document.createElement('h3');
+    h3.textContent = doc.title;
+
+    const summary = document.createElement('p');
+    summary.className = 'doc-compare__summary';
+    summary.textContent = doc.summary;
+
+    col.appendChild(meta);
+    col.appendChild(h3);
+    col.appendChild(summary);
+
+    if (doc.findings.length > 0) {
+      const ul = document.createElement('ul');
+      ul.className = 'doc-compare__findings';
+      doc.findings.forEach((f) => {
+        const li = document.createElement('li');
+        const pBadge = document.createElement('span');
+        pBadge.className = 'mono doc-compare__page';
+        pBadge.textContent = `Pág. ${f.page}`;
+        const claim = document.createElement('strong');
+        claim.textContent = f.claim;
+        const quote = document.createElement('p');
+        quote.textContent = `«${f.quote}»`;
+        li.appendChild(pBadge);
+        li.appendChild(claim);
+        li.appendChild(quote);
+        ul.appendChild(li);
+      });
+      col.appendChild(ul);
+    }
+
+    if (doc.fileUrl || doc.sourceUrl) {
+      const a = document.createElement('a');
+      a.className = 'cta cta--outline';
+      a.href = doc.fileUrl || doc.sourceUrl || '';
+      if (!doc.fileUrl) a.textContent = 'Consultar fuente oficial';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = 'Abrir PDF original';
+      col.appendChild(a);
+    }
+
+    return col;
+  };
+
+  const renderCompare = () => {
+    if (!compareGrid || !selectA || !selectB || activeDocs.length < 2) return;
+    const idxA = Number(selectA.value) || 0;
+    const idxB = Number(selectB.value) || 1;
+    compareGrid.innerHTML = '';
+    if (activeDocs[idxA]) compareGrid.appendChild(renderCompareCard(activeDocs[idxA]));
+    if (activeDocs[idxB]) compareGrid.appendChild(renderCompareCard(activeDocs[idxB]));
+    animateStageSwap(compareGrid);
+  };
+
+  const populateCompareSelectors = () => {
+    if (!selectA || !selectB) return;
+    if (modeTabs) modeTabs.hidden = activeDocs.length < 2;
+    if (activeDocs.length < 2) return;
+
+    [selectA, selectB].forEach((sel, selIdx) => {
+      sel.innerHTML = '';
+      activeDocs.forEach((doc, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = doc.title;
+        if (idx === Math.min(selIdx, activeDocs.length - 1)) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    });
+
+    renderCompare();
+  };
+
+  const renderSidebarList = (indices: number[]) => {
+    if (!sidebar) return;
+    sidebar.innerHTML = '';
+    if (indices.length === 0) {
+      setSidebarState('empty', 'Sin coincidencias', 'Prueba con otra palabra clave para encontrar documentos o hallazgos.');
+      return;
+    }
+
+    indices.forEach((docIdx, pos) => {
+      const doc = activeDocs[docIdx];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'doc-item';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', String(pos === 0));
+      btn.setAttribute('data-doc-index', String(docIdx));
+
+      const wrap = document.createElement('span');
+      const strong = document.createElement('strong');
+      strong.className = 'doc-item__title';
+      strong.textContent = doc.title;
+      const meta = document.createElement('span');
+      meta.className = 'doc-item__meta';
+      meta.textContent = doc.meta;
+      wrap.appendChild(strong);
+      wrap.appendChild(meta);
+
+      btn.appendChild(wrap);
+      btn.addEventListener('click', () => renderDoc(docIdx));
+      sidebar.appendChild(btn);
+    });
+  };
 
   const setSidebarState = (tone: 'loading' | 'empty' | 'error', title: string, detail: string, onRetry?: () => void) => {
     if (!sidebar) return;
@@ -329,8 +457,9 @@ function initDocReadingRoom(): void {
     if (titleEl) titleEl.textContent = doc.title;
     if (summaryEl) summaryEl.textContent = doc.summary;
     if (downloadEl) {
-      if (doc.fileUrl) {
-        downloadEl.href = doc.fileUrl;
+      if (doc.fileUrl || doc.sourceUrl) {
+        downloadEl.href = doc.fileUrl || doc.sourceUrl || '';
+        downloadEl.textContent = doc.fileUrl ? 'Descargar PDF' : 'Consultar fuente oficial';
         downloadEl.hidden = false;
       } else {
         downloadEl.hidden = true;
@@ -386,10 +515,11 @@ function initDocReadingRoom(): void {
         const docs = Array.isArray(data?.documents) ? data.documents : [];
         activeDocs = docs.map((d: any) => ({
           title: String(d.title || ''),
-          meta: d.simulated ? 'Extracción de referencia · PDF original' : 'Extracción verificada · PDF original',
+          meta: d.simulated ? 'Documento de referencia' : [d.issuer || 'Documento oficial', d.issuedOn].filter(Boolean).join(' · '),
           date: String(d.identifier || 'Documento'),
           summary: String(d.summary || ''),
           fileUrl: d.fileUrl ? String(d.fileUrl) : undefined,
+          sourceUrl: String(d.sourceUrl || '').startsWith('https://') ? String(d.sourceUrl) : undefined,
           findings: Array.isArray(d.findings)
             ? d.findings.map((f: any) => ({
                 claim: String(f.claim || ''),
@@ -415,32 +545,9 @@ function initDocReadingRoom(): void {
           return;
         }
 
-        if (sidebar) {
-          sidebar.innerHTML = '';
-          activeDocs.forEach((doc, idx) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'doc-item';
-            btn.setAttribute('role', 'tab');
-            btn.setAttribute('aria-selected', String(idx === 0));
-            btn.setAttribute('data-doc-index', String(idx));
-
-            const wrap = document.createElement('span');
-            const strong = document.createElement('strong');
-            strong.className = 'doc-item__title';
-            strong.textContent = doc.title;
-            const meta = document.createElement('span');
-            meta.className = 'doc-item__meta';
-            meta.textContent = doc.meta;
-            wrap.appendChild(strong);
-            wrap.appendChild(meta);
-
-            btn.appendChild(wrap);
-            btn.addEventListener('click', () => renderDoc(idx));
-            sidebar.appendChild(btn);
-          });
-        }
-
+        filteredIndices = activeDocs.map((_, i) => i);
+        renderSidebarList(filteredIndices);
+        populateCompareSelectors();
         renderDoc(0);
       })
       .catch(() => {
@@ -460,6 +567,38 @@ function initDocReadingRoom(): void {
         if (downloadEl) downloadEl.hidden = true;
       });
   };
+
+  searchInput?.addEventListener('input', () => {
+    const q = searchInput.value.trim().toLowerCase();
+    filteredIndices = activeDocs
+      .map((doc, idx) => ({ doc, idx }))
+      .filter(({ doc }) => {
+        if (!q) return true;
+        const hay = `${doc.title} ${doc.summary} ${doc.date} ${doc.findings.map((f) => `${f.claim} ${f.quote}`).join(' ')}`.toLowerCase();
+        return hay.includes(q);
+      })
+      .map(({ idx }) => idx);
+
+    renderSidebarList(filteredIndices);
+    if (filteredIndices.length > 0) renderDoc(filteredIndices[0]);
+  });
+
+  if (modeTabs && singleView && compareView) {
+    const tabs = Array.from(modeTabs.querySelectorAll<HTMLButtonElement>('[data-doc-mode]'));
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const mode = tab.getAttribute('data-doc-mode') || 'single';
+        tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+        const isCompare = mode === 'compare';
+        singleView.hidden = isCompare;
+        compareView.hidden = !isCompare;
+        if (isCompare) renderCompare();
+      });
+    });
+  }
+
+  selectA?.addEventListener('change', renderCompare);
+  selectB?.addEventListener('change', renderCompare);
 
   loadDocuments();
 }

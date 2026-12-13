@@ -148,11 +148,13 @@ La respuesta 200 usa el sobre de [ai.md](ai.md). Un éxito en vivo tiene `propos
 
 ## `GET /cauce/api/documents`
 
-Lista documentos con `title`, `summary`, `simulated`, `fileUrl` y `findings` (`claim`, `page`, `quote`). `GET /cauce/api/documents/{identifier}/file` descarga el PDF original.
+Lista documentos con `identifier`, `title`, `summary`, `simulated`, `fileUrl` y `findings` (`claim`, `page`, `quote`). `page` indica la página física del PDF, contando desde 1. Las citas verificadas se vinculan al archivo en FAL mediante su UID y huella. `simulated` identifica los datos de referencia del documento aunque las citas se hayan comprobado en el PDF.
+
+`GET /cauce/api/documents/{identifier}/file` devuelve el PDF original con `Content-Type: application/pdf`.
 
 ## `GET /cauce/api/procedures` y `GET /cauce/api/attractions`
 
-Trámites y atractivos administrados en TYPO3. La orientación de Servicios y el itinerario de Turismo leen estas listas. Los requisitos siguen siendo texto editado, no texto inventado por un modelo.
+Trámites y atractivos administrados en TYPO3. La orientación de Servicios y el itinerario de Turismo leen estas listas. Los requisitos se editan en TYPO3. La ficha de Servicios puede incluir `officialUrl`. La ficha de Turismo añade `visitDetails`, `reviewedOn` (`AAAA-MM-DD`) y `officialUrl`. `coords` es un par de latitud y longitud o `null` cuando la ficha carece de un punto verificado.
 
 ## `POST /cauce/api/procedures/guide`
 
@@ -164,6 +166,7 @@ La respuesta 200 usa el sobre de IA con esta forma para `proposal`:
 {
   "identifier": "licencia",
   "summary": "Título vigente de la ficha",
+  "officialUrl": "https://www.gob.pe/",
   "blocks": [
     {"type": "checklist", "title": "Documentos", "items": ["Texto de la ficha"]},
     {"type": "steps", "title": "Pasos", "items": ["Texto de la ficha"]},
@@ -173,7 +176,7 @@ La respuesta 200 usa el sobre de IA con esta forma para `proposal`:
 }
 ```
 
-Los valores de `portal` son identificadores de los siete sitios. La interfaz los resuelve mediante sus enlaces nativos. Un texto inválido devuelve 400 `invalid_query`. Una consulta sin ficha devuelve 200 con `fallback: true`, `proposal: null` y `reason: no_matching_procedure`.
+El campo `officialUrl` se toma de la ficha y es una URL HTTPS o una cadena vacía. Los valores de `portal` son identificadores de los siete sitios. La interfaz los resuelve mediante sus enlaces nativos. Un texto inválido devuelve 400 `invalid_query`. Una consulta sin ficha devuelve 200 con `fallback: true`, `proposal: null` y `reason: no_matching_procedure`.
 
 Las rutas HTTP de transcripción y orientación devuelven `Cache-Control: private, no-store`. Los fallos de proveedor o cuota conservan el sobre de IA con `fallback: true`.
 
@@ -188,3 +191,20 @@ Estas operaciones no están en el HTTP público. Las usa el backend y la CLI:
 - `cauce:reports:transition <publicCode> publish|reject|intervene|resolve [nota]` añade una fila de historial.
 - `cauce:reports:seed-reference` instala cuatro casos ambientales, un caso vial y tres comunicados simulados usando el catálogo de Tambopata. En una instalación nueva, ejecuta primero `cauce:reports:ensure`. Los códigos de referencia son estables y la semilla respeta ediciones, bajas y cambios de estado. Cada comunicado inicial lleva el código y las cifras calculadas al publicarlo. Las ubicaciones son referencias geográficas públicas, y los incidentes y avances se identifican como simulados en los títulos, descripciones y comunicados. [MINCETUR](https://transparencia.mincetur.gob.pe/documentos/newweb/portals/0/transparencia/pmi/Anexo_4-CPS-CB-ZonaDesarrolloTuristico-17092025.pdf#page=36), [Universidad Nacional Amazónica de Madre de Dios](https://repositorio.unamad.edu.pe/server/api/core/bitstreams/e6da6d62-6c11-4301-9ef8-a5e576c59cb6/content#page=41), [estadio](https://mapcarta.com/W307662509), [mercado](https://es.maps.me/maps/country-peru/city-puerto-maldonado-268802158/).
 - `cauce:documents:extract <identifier> [--accept=<operationUid>]` prepara o publica una extracción revisada. El flujo completo está en [ai.md](ai.md#extracción-y-publicación-de-pdf).
+- `cauce:documents:seed-reference` adjunta tres PDF de referencia para mantenimiento vial, residuos y drenajes, y ejecución presupuestal. Verifica cada cita contra la página correspondiente con Poppler, conserva el identificador del plan vial y sustituye únicamente el marcador original de la semilla. Las repeticiones respetan los documentos modificados o eliminados. `cauce:reports:ensure` también instala estos documentos al preparar el catálogo.
+
+## Comprobante privado
+
+`POST /cauce/api/reports` incluye `receiptToken` al devolver 201. Es un token opaco de 43 caracteres distinto de `publicCode`. La persona debe guardarlo. El alta solo reutiliza un análisis voluntario que ya esté en caché. La admisión manual conserva validación técnica y revisión humana. La aplicación conserva solo el SHA-256 y el comprobante caduca a los 180 días.
+
+`POST /cauce/api/reports/receipt` recibe `{ "receiptToken": "…" }`. Devuelve `publicCode`, `status` y `receivedOn` con la fecha en ISO 8601. Los estados expuestos son `in_review`, `action_needed`, `published`, `in_intervention`, `resolved` y `closed_without_publication`. Un token inválido, vencido o ausente devuelve 404. Las consultas están limitadas por dirección y todas las respuestas válidas o denegadas del controlador del comprobante usan `Cache-Control: private, no-store`. Los códigos CAU siguen resolviendo únicamente casos públicos. Si el estado es `action_needed`, `POST /cauce/api/reports/receipt/clarify` acepta `{ receiptToken, note }` con hasta 800 caracteres. Devuelve el caso a revisión y guarda la nota en el historial interno. Un comprobante válido sin solicitud pendiente recibe HTTP 409.
+
+Las evidencias adjuntas nuevas tienen visibilidad interna hasta que una persona con permiso de Moderación autoriza una foto. El endpoint público requiere tanto el estado público del caso como la autorización de la evidencia. Las observaciones de moderación quedan en la ficha de backend y el resumen público de una intervención se ingresa como un campo separado.
+
+## Catálogos editoriales
+
+Los registros y relaciones de catálogo se leen en LIVE. Los trámites conservan `blocks` y pueden añadir entidad, fuente, revisión y restricciones. Los atractivos pueden devolver fotos publicadas con texto alternativo y crédito, y campos estructurados de visita. `durationMinutes` vale `0` cuando no hay duración documentada. El contrato de documentos admite `fileUrl: null` para fichas que enlazan al original mediante `sourceUrl`. Los anexos de un documento público usan `GET /cauce/api/documents/{identifier}/annex/{referenceUid}`. Un hallazgo editorial solo se muestra si su cita aparece en la página indicada del PDF publicado.
+
+## Consulta pública compartida
+
+`POST /cauce/api/assist` recibe `{ scope, query, assisted, visitMinutes?, landOnly? }`. Acepta `cauce`, `tambopata`, `transparencia`, `turismo` y `ambiente`. `query` permite hasta 240 caracteres. `assisted: true` solicita la selección opcional y `visitMinutes` acota la duración documentada de una visita turística cuando es mayor que cero. `landOnly: true` admite solo atractivos con acceso terrestre documentado. Devuelve `{ mode, results }` con `mode` igual a `manual`, `test` o `live`. Cada resultado entrega un identificador, título, extracto y URL producidos por el servidor. Los resultados de PDF incluyen `page` y `simulated`. La selección generada carece de autoridad para crear texto, rutas ni enlaces de respuesta.

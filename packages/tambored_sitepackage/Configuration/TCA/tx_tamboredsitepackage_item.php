@@ -86,7 +86,7 @@ return [
             'label' => 'Enlace de destino',
             'config' => [
                 'type' => 'link',
-                'allowedTypes' => ['page', 'url'],
+                'allowedTypes' => ['page', 'url', 'telephone'],
             ],
         ],
         'link_label' => [

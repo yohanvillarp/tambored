@@ -16,6 +16,7 @@ import { initTransparenciaPortal } from './transparencia';
 import { initServiciosPortal } from './servicios';
 import { initTurismoPortal } from './turismo';
 import { initReportTracker } from './tracker';
+import { initResourceSearch } from './resource-search';
 
 function onReady(fn: () => void): void {
   if (document.readyState === 'loading') {
@@ -43,4 +44,5 @@ onReady(() => {
   initServiciosPortal();
   initTurismoPortal();
   initReportTracker();
+  initResourceSearch();
 });

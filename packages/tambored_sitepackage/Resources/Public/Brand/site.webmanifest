@@ -1,0 +1,17 @@
+{
+  "name": "Cauce — Desarrollo territorial en Madre de Dios",
+  "short_name": "Cauce",
+  "description": "Empresa de desarrollo y gestión territorial orientada a Madre de Dios y Tambopata.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0C1210",
+  "theme_color": "#0C1210",
+  "icons": [
+    {
+      "src": "/_assets/d6f67375639c23f631523f68314b4602/Brand/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

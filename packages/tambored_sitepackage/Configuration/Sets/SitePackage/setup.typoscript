@@ -1,16 +1,94 @@
+config {
+    noPageTitle = 2
+}
+
 page = PAGE
 page {
+    shortcutIcon = EXT:tambored_sitepackage/Resources/Public/Brand/favicon.svg
+
     bodyTagCObject = TEXT
     bodyTagCObject {
         value = <body data-portal="{$cauce.portalKey}" style="--portal-accent: {$cauce.portalAccent}; --portal-accent-soft: {$cauce.portalAccentSoft}; --portal-accent-ink: {$cauce.portalAccentInk};">
     }
 
     headerData {
+        5 = TEXT
+        5 {
+            data = page:seo_title // page:title
+            stdWrap.htmlSpecialChars = 1
+            wrap = <title>|</title>
+        }
+
+        6 = TEXT
+        6.value (
+            <link rel="icon" type="image/svg+xml" href="/_assets/d6f67375639c23f631523f68314b4602/Brand/favicon.svg">
+            <link rel="apple-touch-icon" href="/_assets/d6f67375639c23f631523f68314b4602/Brand/favicon.svg">
+            <link rel="manifest" href="/_assets/d6f67375639c23f631523f68314b4602/Brand/site.webmanifest">
+            <meta name="theme-color" content="#0C1210">
+        )
+
         10 = TEXT
         10.value (
             <link rel="preconnect" href="https://fonts.googleapis.com">
             <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
             <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+        )
+
+        15 = TEXT
+        15 {
+            typolink {
+                parameter.data = TSFE:id
+                forceAbsoluteUrl = 1
+                returnLast = url
+            }
+            wrap = <link rel="canonical" href="|">
+        }
+
+        20 = COA
+        20 {
+            10 = TEXT
+            10 {
+                data = page:og_title // page:seo_title // page:title
+                htmlSpecialChars = 1
+                wrap = <meta property="og:title" content="|">
+            }
+            20 = TEXT
+            20 {
+                data = page:og_description // page:description
+                ifEmpty = Cauce — Empresa de desarrollo y gestión territorial orientada a Madre de Dios y Tambopata.
+                htmlSpecialChars = 1
+                wrap = <meta property="og:description" content="|">
+            }
+            30 = TEXT
+            30 {
+                typolink {
+                    parameter.data = TSFE:id
+                    forceAbsoluteUrl = 1
+                    returnLast = url
+                }
+                wrap = <meta property="og:url" content="|">
+            }
+            40 = TEXT
+            40.value (
+                <meta property="og:type" content="website">
+                <meta property="og:site_name" content="Cauce">
+                <meta property="og:locale" content="es_PE">
+                <meta name="twitter:card" content="summary_large_image">
+            )
+            50 = TEXT
+            50 {
+                typolink {
+                    parameter = fileadmin/cauce/territorio/puerto-maldonado-aerea.jpg
+                    forceAbsoluteUrl = 1
+                    returnLast = url
+                }
+                wrap = <meta property="og:image" content="|">
+            }
+        }
+
+        25 = TEXT
+        25.value (
+            <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Cauce","description":"Empresa de desarrollo y gestión territorial orientada a Madre de Dios y Tambopata."}</script>
         )
     }
 
@@ -94,9 +172,15 @@ page {
 
     meta {
         viewport = width=device-width, initial-scale=1
-        description = Cauce — Empresa de desarrollo y gestión territorial orientada a Madre de Dios y Tambopata.
+        description.data = page:description
+        description.ifEmpty = Cauce — Empresa de desarrollo y gestión territorial orientada a Madre de Dios y Tambopata.
+        robots = noindex, follow
     }
 }
+
+[applicationContext == "Development/Local"]
+    page.meta.robots = noindex, nofollow
+[END]
 
 lib.cauceContentElement = FLUIDTEMPLATE
 lib.cauceContentElement {
@@ -141,38 +225,121 @@ tt_content.cauce_principles.templateName = CaucePrinciples
 tt_content.cauce_editorial_band < lib.cauceContentElement
 tt_content.cauce_editorial_band.templateName = CauceEditorialBand
 
-[site("identifier") == "tambopata" && page["is_siteroot"] == 1]
-    page.10.dataProcessing {
-        30 = database-query
-        30 {
-            table = tx_tamboredsitepackage_activity
-            pidInList.data = site:rootPageId
-            where = {#kind} = 'publication'
-            orderBy = activity_date DESC, uid DESC
-            max = 5
-            as = tambopataPublications
-            dataProcessing {
-                10 = files
-                10 {
-                    references.fieldName = image
-                    as = images
-                }
-                20 = database-query
-                20 {
-                    table = sys_category
-                    pidInList.data = site:rootPageId
-                    uidInList.field = category
-                    if.isTrue.field = category
-                    as = categories
-                }
+lib.caucePortalComponent = FLUIDTEMPLATE
+lib.caucePortalComponent {
+    templateRootPaths.10 = EXT:tambored_sitepackage/Resources/Private/ContentElements/Portal/
+    partialRootPaths.10 = EXT:tambored_sitepackage/Resources/Private/PageView/Partials/
+    settings.cauce {
+        portalKey = {$cauce.portalKey}
+        portalHeadline = {$cauce.portalHeadline}
+        portalEyebrow = {$cauce.portalEyebrow}
+        portalLead = {$cauce.portalLead}
+    }
+}
+
+lib.caucePortalMenu < page.10.dataProcessing.20
+
+lib.cauceTambopataActivities {
+    30 = database-query
+    30 {
+        table = tx_tamboredsitepackage_activity
+        pidInList.data = site:rootPageId
+        where = {#kind} = 'publication'
+        orderBy = activity_date DESC, uid DESC
+        max = 5
+        as = tambopataPublications
+        dataProcessing {
+            10 = files
+            10 {
+                references.fieldName = image
+                as = images
+            }
+            20 = database-query
+            20 {
+                table = sys_category
+                pidInList.data = site:rootPageId
+                uidInList.field = category
+                if.isTrue.field = category
+                as = categories
             }
         }
-
-        40 < .30
-        40 {
-            where = {#kind} = 'event'
-            orderBy = activity_date ASC, uid ASC
-            as = tambopataAgenda
-        }
     }
-[END]
+
+    40 < .30
+    40 {
+        where = {#kind} = 'event' AND {#activity_date} >= ###cutoff###
+        markers.cutoff.data = date:U
+        orderBy = activity_date ASC, uid ASC
+        as = tambopataAgenda
+    }
+    41 < .40
+    41 {
+        where = {#kind} = 'event' AND {#activity_date} < ###cutoff###
+        orderBy = activity_date DESC, uid DESC
+        max = 20
+        as = tambopataAgendaArchive
+    }
+}
+
+tt_content {
+    cauce_resource_search < lib.caucePortalComponent
+    cauce_resource_search.templateName = ResourceSearch
+    cauce_participa_heading < lib.caucePortalComponent
+    cauce_participa_heading.templateName = ParticipaHeading
+    cauce_participa_pulse < lib.caucePortalComponent
+    cauce_participa_pulse.templateName = ParticipationPulse
+    cauce_report_form < lib.caucePortalComponent
+    cauce_report_form.templateName = ReportForm
+    cauce_private_tracking < lib.caucePortalComponent
+    cauce_private_tracking.templateName = PrivateTracking
+    cauce_public_map < lib.caucePortalComponent
+    cauce_public_map.templateName = PublicMap
+    cauce_participation_story < lib.caucePortalComponent
+    cauce_participation_story.templateName = ParticipationStory
+    cauce_evidence_comparison < lib.caucePortalComponent
+    cauce_evidence_comparison.templateName = EvidenceComparison
+    cauce_transparency_heading < lib.caucePortalComponent
+    cauce_transparency_heading.templateName = TransparencyHeading
+    cauce_transparency_summary < lib.caucePortalComponent
+    cauce_transparency_summary.templateName = TransparencyOverview
+    cauce_public_indicators < lib.caucePortalComponent
+    cauce_public_indicators.templateName = TransparencyIndicators
+    cauce_case_traceability < lib.caucePortalComponent
+    cauce_case_traceability.templateName = TransparencyTraceability
+    cauce_document_room < lib.caucePortalComponent
+    cauce_document_room.templateName = DocumentRoom
+    cauce_services_catalog < lib.caucePortalComponent
+    cauce_services_catalog.templateName = ServicesCatalog
+    cauce_tourism_invitation < lib.caucePortalComponent
+    cauce_tourism_invitation.templateName = TourismInvitation
+    cauce_tourism_catalog < lib.caucePortalComponent
+    cauce_tourism_catalog.templateName = TourismCatalog
+    cauce_tourism_planner < lib.caucePortalComponent
+    cauce_tourism_planner.templateName = TourismPlanner
+    cauce_tambopata_heading < lib.caucePortalComponent
+    cauce_tambopata_heading.templateName = TambopataHeading
+    cauce_tambopata_communiques < lib.caucePortalComponent
+    cauce_tambopata_communiques.templateName = TambopataCommuniques
+    cauce_tambopata_publications < lib.caucePortalComponent
+    cauce_tambopata_publications.templateName = TambopataPublications
+    cauce_tambopata_directory < lib.caucePortalComponent
+    cauce_tambopata_directory.templateName = TambopataDirectory
+    cauce_tambopata_agenda < lib.caucePortalComponent
+    cauce_tambopata_agenda.templateName = TambopataAgenda
+    cauce_environment_heading < lib.caucePortalComponent
+    cauce_environment_heading.templateName = EnvironmentHeading
+    cauce_environment_map < lib.caucePortalComponent
+    cauce_environment_map.templateName = EnvironmentMap
+
+    cauce_tambopata_directory.dataProcessing.20 < lib.caucePortalMenu
+    cauce_environment_map.dataProcessing.20 < lib.caucePortalMenu
+    cauce_tambopata_publications.dataProcessing.30 < lib.cauceTambopataActivities.30
+    cauce_tambopata_agenda.dataProcessing.40 < lib.cauceTambopataActivities.40
+    cauce_tambopata_agenda.dataProcessing.41 < lib.cauceTambopataActivities.41
+
+    cauce_environment_heading.dataProcessing.10 = files
+    cauce_environment_heading.dataProcessing.10 {
+        references.fieldName = image
+        as = images
+    }
+}

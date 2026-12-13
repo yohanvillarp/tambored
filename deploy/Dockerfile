@@ -1,18 +1,20 @@
-# Imagen de partida, no construida ni publicada en esta fase.
-# El contexto es la raíz del repositorio. Antes de usarla hace falta un
-# .dockerignore que deje fuera .git, vendor, var, fileadmin y secretos,
-# comprobando que no altere la construcción de DDEV.
-FROM webdevops/php-nginx:8.4
+FROM webdevops/php-nginx:8.4@sha256:0b19ecdfcaab7cbced47f262e5ae7731bb44e68c7a064afb9e7cd36b6986006d
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg poppler-utils \
-    && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-COPY composer.json composer.lock /app/
-COPY packages /app/packages
-RUN composer install --no-dev --no-interaction --prefer-dist
+COPY composer.json composer.lock ./
+COPY packages ./packages
+COPY config/sites ./config/sites
+COPY public/favicon.ico ./public/favicon.ico
+COPY deploy/nginx.production.conf /opt/docker/etc/nginx/vhost.common.d/10-log.conf
 
-COPY . /app
+RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader \
+    && php vendor/bin/typo3 asset:publish \
+    && mkdir -p /app/public/fileadmin /app/public/typo3temp /app/var/caucereports \
+    && chown -R application:application /app/public/fileadmin /app/public/typo3temp /app/var
+
+COPY deploy/settings.production.php ./config/system/settings.php

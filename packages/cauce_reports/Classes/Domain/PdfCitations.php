@@ -11,7 +11,7 @@ final class PdfCitations
     public static function readPages(string $pdf): array
     {
         $process = new Process(['pdftotext', '-f', '1', '-l', '51', '-layout', '-enc', 'UTF-8', '-', '-'],
-            env: ['CAUCE_META_API_KEY' => false], input: $pdf, timeout: 15);
+            env: ['CAUCE_META_API_KEY' => false, 'CAUCE_OPENAI_API_KEY' => false], input: $pdf, timeout: 15);
         try {
             $process->run();
         } catch (\Symfony\Component\Process\Exception\ExceptionInterface) {

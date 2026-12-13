@@ -14,6 +14,8 @@ use Cauce\Reports\Image\ImageRejected;
 use Cauce\Reports\Service\CommuniqueService;
 use Cauce\Reports\Service\ReportWorkflow;
 use Cauce\Reports\Service\PortalAssistance;
+use Cauce\Reports\Service\PrivateTrackingLimit;
+use Cauce\Reports\Service\PublishedResourceSearch;
 use Cauce\Reports\Service\WorkflowException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -22,6 +24,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\Stream;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 final class ReportApiMiddleware implements MiddlewareInterface
 {
@@ -33,6 +36,8 @@ final class ReportApiMiddleware implements MiddlewareInterface
         private readonly AudioNormalizer $audio,
         private readonly PortalAssistance $assistance,
         private readonly AiMode $mode,
+        private readonly PrivateTrackingLimit $privateTrackingLimit,
+        private readonly PublishedResourceSearch $resourceSearch,
     ) {}
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -46,9 +51,20 @@ final class ReportApiMiddleware implements MiddlewareInterface
         }
         try {
             $exact = $request->getMethod() . ' ' . $path;
+            if (in_array($exact, [
+                'POST /cauce/api/reports/analyze', 'POST /cauce/api/reports/segment',
+                'POST /cauce/api/audio/transcribe', 'POST /cauce/api/procedures/guide',
+            ], true) && !$this->privateTrackingLimit->consume(GeneralUtility::getIndpEnv('REMOTE_ADDR'), 'ai:' . $path, 12)) {
+                return new JsonResponse(['error' => 'limit', 'fallback' => true], 429, [
+                    'Cache-Control' => 'private, no-store', 'Retry-After' => '60',
+                ]);
+            }
             $routed = match ($exact) {
                 'POST /cauce/api/reports/analyze' => $this->analyze($request),
                 'POST /cauce/api/reports' => $this->submit($request),
+                'POST /cauce/api/reports/receipt' => $this->receipt($request),
+                'POST /cauce/api/reports/receipt/clarify' => $this->receipt($request, clarify: true),
+                'POST /cauce/api/assist' => $this->resourceSearch($request),
                 'POST /cauce/api/audio/transcribe' => $this->transcribe($request),
                 'POST /cauce/api/procedures/guide' => $this->guide($request),
                 'POST /cauce/api/reports/segment' => $this->segment($request),
@@ -71,6 +87,9 @@ final class ReportApiMiddleware implements MiddlewareInterface
             }
             if ($request->getMethod() === 'GET' && preg_match('#^/cauce/api/documents/([a-z0-9-]+)/file$#', $path, $match) === 1) {
                 return $this->bytes($this->workflow->documentFile($match[1]));
+            }
+            if ($request->getMethod() === 'GET' && preg_match('#^/cauce/api/documents/([a-z0-9-]+)/annex/([1-9][0-9]{0,9})$#', $path, $match) === 1) {
+                return $this->bytes($this->workflow->documentFile($match[1], (int)$match[2]));
             }
             return new JsonResponse(['error' => 'not_found'], 404);
         } catch (WorkflowException | ImageRejected $exception) {
@@ -148,7 +167,50 @@ final class ReportApiMiddleware implements MiddlewareInterface
     private function submit(ServerRequestInterface $request): JsonResponse
     {
         $created = $this->workflow->submit($this->json($request));
-        return new JsonResponse($created, 201);
+        return new JsonResponse($created, 201, ['Cache-Control' => 'private, no-store']);
+    }
+
+    private function resourceSearch(ServerRequestInterface $request): JsonResponse
+    {
+        $headers = ['Cache-Control' => 'private, no-store'];
+        if (!$this->privateTrackingLimit->consume(GeneralUtility::getIndpEnv('REMOTE_ADDR'), 'assistance')) {
+            return new JsonResponse(['error' => 'limit'], 429, $headers + ['Retry-After' => '60']);
+        }
+        $body = $request->getBody()->read(4097);
+        $data = strlen($body) <= 4096 ? json_decode($body, true) : null;
+        if (!is_string($data['scope'] ?? null) || !is_string($data['query'] ?? null)) {
+            return new JsonResponse(['error' => 'invalid_query'], 400, $headers);
+        }
+        $result = $this->resourceSearch->search(
+            $data['scope'], trim($data['query']), ($data['assisted'] ?? false) === true,
+            is_int($data['visitMinutes'] ?? null) ? $data['visitMinutes'] : 0,
+            ($data['landOnly'] ?? false) === true,
+        );
+        return new JsonResponse($result, 200, $headers);
+    }
+
+    private function receipt(ServerRequestInterface $request, bool $clarify = false): JsonResponse
+    {
+        $headers = ['Cache-Control' => 'private, no-store'];
+        $address = GeneralUtility::getIndpEnv('REMOTE_ADDR');
+        if (!$this->privateTrackingLimit->consume($address)) {
+            return new JsonResponse(['error' => 'limit'], 429, $headers + ['Retry-After' => '60']);
+        }
+        $cap = $clarify ? 4096 : 256;
+        $body = $request->getBody()->read($cap + 1);
+        $data = strlen($body) <= $cap ? json_decode($body, true) : null;
+        $token = is_string($data['receiptToken'] ?? null) ? $data['receiptToken'] : '';
+        try {
+            $status = $clarify
+                ? $this->workflow->addPrivateClarification($token, is_string($data['note'] ?? null) ? $data['note'] : '')
+                : $this->workflow->privateStatus($token);
+        } catch (WorkflowException $exception) {
+            $code = $exception->getMessage();
+            return new JsonResponse(['error' => $code], $code === 'clarification_not_requested' ? 409 : 400, $headers);
+        }
+        return $status === null
+            ? new JsonResponse(['error' => 'receipt_not_available'], 404, $headers)
+            : new JsonResponse($status, 200, $headers);
     }
 
     private function sameOrigin(ServerRequestInterface $request): bool

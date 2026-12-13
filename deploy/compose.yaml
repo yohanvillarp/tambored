@@ -1,17 +1,14 @@
-# Borrador para una VM Linux. No está aplicado en Azure.
-# No usa DDEV. Las imágenes no están fijadas por digest: hay que fijarlas
-# antes del primer arranque real.
 name: cauce
 
 services:
   db:
-    image: mariadb:11.8
+    image: mariadb:11.8@sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     restart: unless-stopped
     environment:
       MARIADB_DATABASE: ${DB_NAME:-cauce}
       MARIADB_USER: ${DB_USER:-cauce}
-      MARIADB_PASSWORD: ${DB_PASSWORD}
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Configura DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Configura DB_ROOT_PASSWORD}
     volumes:
       - db:/var/lib/mysql
     healthcheck:
@@ -19,6 +16,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+    networks: [database]
 
   web:
     build:
@@ -32,17 +30,51 @@ services:
       TYPO3_CONTEXT: Production
       WEB_DOCUMENT_ROOT: /app/public
       PHP_DISPLAY_ERRORS: "0"
-      TYPO3_DB_HOST: db
+      SERVICE_NGINX_CLIENT_MAX_BODY_SIZE: 18m
+      PHP_UPLOAD_MAX_FILESIZE: 12M
+      PHP_POST_MAX_SIZE: 18M
       TYPO3_DB_NAME: ${DB_NAME:-cauce}
       TYPO3_DB_USER: ${DB_USER:-cauce}
-      TYPO3_DB_PASSWORD: ${DB_PASSWORD}
-    ports:
-      - "127.0.0.1:8080:80"
+      TYPO3_DB_PASSWORD: ${DB_PASSWORD:?Configura DB_PASSWORD}
+      TYPO3_ENCRYPTION_KEY: ${TYPO3_ENCRYPTION_KEY:?Configura TYPO3_ENCRYPTION_KEY}
+      TYPO3_MAIL_DSN: ${TYPO3_MAIL_DSN:-}
+      TYPO3_MAIL_FROM: ${TYPO3_MAIL_FROM:-}
+      CAUCE_AI_MODE: live
+      CAUCE_META_API_KEY: ${CAUCE_META_API_KEY:-}
+      CAUCE_AI_DAILY_LIMIT: ${CAUCE_AI_DAILY_LIMIT:-200}
+      CAUCE_PUBLIC_ASSIST_MODE: live
+      CAUCE_EDITORIAL_AI_MODE: live
+      CAUCE_OPENAI_API_KEY: ${CAUCE_OPENAI_API_KEY:-}
+      CAUCE_OPENAI_MODEL: ${CAUCE_OPENAI_MODEL:-gpt-5.4-mini}
+      CAUCE_OPENAI_DAILY_REQUESTS: ${CAUCE_OPENAI_DAILY_REQUESTS:-25}
     volumes:
       - fileadmin:/app/public/fileadmin
-      - typo3-var:/app/var
+      - private-media:/app/var/caucereports
+    networks: [edge, database]
+
+  caddy:
+    image: caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    restart: unless-stopped
+    depends_on: [web]
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:?Configura ACME_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [edge]
+
+networks:
+  edge:
+  database:
+    internal: true
 
 volumes:
   db:
   fileadmin:
-  typo3-var:
+  private-media:
+  caddy-data:
+  caddy-config:

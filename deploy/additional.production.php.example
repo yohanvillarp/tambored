@@ -2,31 +2,5 @@
 
 declare(strict_types=1);
 
-/**
- * Ejemplo para el servidor. No sustituye a config/system/additional.php de DDEV
- * y no debe copiarse dentro del proyecto local.
- * En producción, TYPO3_CONTEXT permanece en Production.
- */
-$GLOBALS['TYPO3_CONF_VARS'] = array_replace_recursive(
-    $GLOBALS['TYPO3_CONF_VARS'],
-    [
-        'DB' => [
-            'Connections' => [
-                'Default' => [
-                    'charset' => 'utf8mb4',
-                    'dbname' => getenv('TYPO3_DB_NAME') ?: '',
-                    'driver' => 'mysqli',
-                    'host' => getenv('TYPO3_DB_HOST') ?: 'db',
-                    'password' => getenv('TYPO3_DB_PASSWORD') ?: '',
-                    'port' => 3306,
-                    'user' => getenv('TYPO3_DB_USER') ?: '',
-                ],
-            ],
-        ],
-        'SYS' => [
-            'displayErrors' => 0,
-            'devIPmask' => '',
-            'trustedHostsPattern' => '(?:[a-z0-9-]+\\.)*cauce\\.nikelyh\\.com',
-        ],
-    ],
-);
+// La imagen de producción instala deploy/settings.production.php como config/system/settings.php.
+// No se requiere ni se copia additional.php de DDEV.

@@ -8,6 +8,7 @@ use Cauce\Ai\Client\ChatCompletion;
 use Cauce\Ai\Client\HttpPoster;
 use Cauce\Ai\Client\LiveChatClient;
 use Cauce\Ai\Client\MetaHttpClient;
+use Cauce\Ai\Client\MeteredHttpPoster;
 use Cauce\Ai\Client\SamSegmentation;
 use Cauce\Ai\Client\SimulatedModelClient;
 use Cauce\Ai\Client\ToolSelection;
@@ -35,6 +36,9 @@ final class OperationService
     public function run(string $operation, array $userData, string $subjectTable = '', int $subjectUid = 0, bool $cacheOnly = false): OperationResult
     {
         $modeName = $this->mode->name();
+        if ($modeName === 'disabled') {
+            return OperationResult::fallback('disabled', 0, 'provider_disabled');
+        }
         try {
             $schemaName = $this->schemas->nameFor($operation);
         } catch (SchemaException $exception) {
@@ -45,15 +49,12 @@ final class OperationService
             'image.segment' => $operation . '|v2|' . $modeName,
             'image.classify' => $operation . '|v4|' . $modeName,
             'communique.draft' => $operation . '|positioning-v1|' . $modeName,
-            'audio.transcribe', 'document.extract', 'tools.call' => $operation . '|live-v1|' . $modeName,
+            'audio.transcribe', 'document.extract', 'tools.call', 'resources.select' => $operation . '|live-v1|' . $modeName,
             default => $operation,
         };
         $hash = hash('sha256', $cacheOperation . '|' . json_encode($this->hashable($userData), JSON_THROW_ON_ERROR));
         if ($this->mode->isLive() && !$this->mode->hasKey()) {
-            if ($cacheOnly) {
-                return OperationResult::fallback($modeName, 0, 'missing_key');
-            }
-            return $this->storeFallback('simulated', $operation, $schemaName, $userData, 'missing_key', $subjectTable, $subjectUid, $hash);
+            return OperationResult::fallback('live', 0, 'missing_key');
         }
         $cached = $this->log->findValidated($operation, $hash);
         if (is_array($cached) && is_string($cached['response_json'] ?? null)) {
@@ -73,10 +74,11 @@ final class OperationService
             return OperationResult::fallback($modeName, 0, 'not_cached');
         }
         if ($this->log->countToday() >= $this->mode->dailyLimit()) {
-            return $this->storeFallback($modeName, $operation, $schemaName, $userData, 'daily_limit', $subjectTable, $subjectUid, $hash);
+            return OperationResult::fallback($modeName, 0, 'daily_limit');
         }
+        $meter = new MeteredHttpPoster($this->http);
         try {
-            $dispatched = $this->dispatch($operation, $userData);
+            $dispatched = $this->dispatch($operation, $userData, $meter);
             $raw = $dispatched['payload'];
             if (!$dispatched['live']) {
                 $modeName = 'simulated';
@@ -96,10 +98,7 @@ final class OperationService
             }
             $this->validator->validate($this->schemas->get($schemaName), $payload);
         } catch (\Throwable $exception) {
-            if ($exception->getMessage() === 'missing_key') {
-                $modeName = 'simulated';
-            }
-            return $this->storeFallback($modeName, $operation, $schemaName, $userData, $exception->getMessage(), $subjectTable, $subjectUid, $hash);
+            return $this->storeFallback($modeName, $operation, $schemaName, $userData, $exception->getMessage(), $subjectTable, $subjectUid, $hash, $meter->usage());
         }
         $uid = $this->log->append([
             'operation' => $operation,
@@ -112,7 +111,7 @@ final class OperationService
             'error_message' => '',
             'subject_table' => $subjectTable,
             'subject_uid' => $subjectUid,
-        ]);
+        ] + $meter->usage());
         return OperationResult::proposal($modeName, $uid, $payload, false, $modeName === 'live');
     }
 
@@ -120,23 +119,23 @@ final class OperationService
      * @param array<string, mixed> $userData
      * @return array{payload: array<string, mixed>, live: bool}
      */
-    private function dispatch(string $operation, array $userData): array
+    private function dispatch(string $operation, array $userData, HttpPoster $http): array
     {
         if (!$this->mode->isLive()) {
             return ['payload' => $this->simulated->complete($operation, $userData), 'live' => false];
         }
         $key = $this->mode->key();
-        $client = new MetaHttpClient($this->http, $key);
+        $client = new MetaHttpClient($http, $key);
         $payload = match ($operation) {
             'image.segment' => (new SamSegmentation($client))->segment(
                 is_string($userData['prompt'] ?? null) ? $userData['prompt'] : 'incidencia',
                 is_string($userData['imageBase64'] ?? null) ? $userData['imageBase64'] : '',
             ),
             'audio.transcribe' => (new VoiceTranscription($client))->transcribe(base64_decode($userData['wavBase64'] ?? '', true) ?: ''),
-            'tools.call' => (new ToolSelection(new LiveChatClient($this->http, $key)))->select(
+            'tools.call' => (new ToolSelection(new LiveChatClient($http, $key)))->select(
                 $userData['query'] ?? 'Consulta las categorías de reportes.', $userData['procedures'] ?? null,
             ),
-            default => (new ChatCompletion($this->http, $this->schemas, $key))->complete($operation, $userData),
+            default => (new ChatCompletion($http, $this->schemas, $key))->complete($operation, $userData),
         };
         return ['payload' => $payload, 'live' => true];
     }
@@ -169,6 +168,7 @@ final class OperationService
         string $subjectTable,
         int $subjectUid,
         string $hash = '',
+        array $usage = [],
     ): OperationResult {
         if ($hash === '') {
             $hash = hash('sha256', $operation . '|' . json_encode($userData, JSON_THROW_ON_ERROR));
@@ -184,7 +184,7 @@ final class OperationService
             'error_message' => $reason,
             'subject_table' => $subjectTable,
             'subject_uid' => $subjectUid,
-        ]);
+        ] + $usage);
         return OperationResult::fallback($mode, $uid, $reason);
     }
 

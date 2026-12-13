@@ -10,6 +10,7 @@ use Cauce\Reports\Domain\Geo;
 use Cauce\Reports\Domain\IndicatorSummary;
 use Cauce\Reports\Domain\ReportEvidence;
 use Cauce\Reports\Domain\ReportStatus;
+use Cauce\Reports\Domain\ReportReceipt;
 use Cauce\Reports\Image\ImageInspector;
 use Cauce\Reports\Image\ImageRejected;
 use TYPO3\CMS\Core\Database\Connection;
@@ -28,24 +29,25 @@ final class ReportWorkflow
         private readonly RecordWriter $writer,
         private readonly ImageInspector $images,
         private readonly OperationService $operations,
+        private readonly EditorialCatalog $catalog,
     ) {}
 
     /** @param array{sha256: string, bytes: string} $image */
-    public function analyzeImage(string $scope, string $note, array $image): OperationResult
+    public function analyzeImage(string $scope, string $note, array $image, bool $cacheOnly = false): OperationResult
     {
         return $this->operations->run('image.classify', [
             'scope' => $scope,
             'note' => trim($note),
             'imageSha256' => $image['sha256'],
             'imageBase64' => base64_encode($image['bytes']),
-        ]);
+        ], cacheOnly: $cacheOnly);
     }
 
     /**
      * @param array<string, mixed> $input
-     * @return array{publicCode: string, status: string, possibleDuplicates: list<array{publicCode: string, distanceMeters: int}>}
+     * @return array{publicCode: string, receiptToken: string, status: string, possibleDuplicates: list<array{publicCode: string, distanceMeters: int}>}
      */
-    public function submit(array $input): array
+    public function submit(array $input, bool $selfCheck = false): array
     {
         $scope = $this->requireScope($input['scope'] ?? null);
         $territory = $this->requireActiveTerritory((string)($input['territory'] ?? ''));
@@ -73,7 +75,7 @@ final class ReportWorkflow
             throw new WorkflowException('invalid_image');
         }
         $note = is_string($input['note'] ?? null) ? $input['note'] : '';
-        $analysis = $this->analyzeImage($scope, $note, $image);
+        $analysis = $this->analyzeImage($scope, $note, $image, cacheOnly: true);
         if (ReportEvidence::isClearlyUnrelated($analysis)) {
             throw new WorkflowException('unrelated_evidence');
         }
@@ -82,41 +84,108 @@ final class ReportWorkflow
         $duplicateCode = trim((string)($input['duplicateOf'] ?? ''));
         if ($duplicateCode !== '') {
             $linked = $this->findReportByCode($duplicateCode);
-            $duplicateUid = (int)($linked['uid'] ?? 0);
+            $duplicateUid = ($linked['provenance'] ?? '') === 'operational' && ReportStatus::isPublic($linked['status']) ? (int)$linked['uid'] : 0;
         }
         $publicCode = $this->newPublicCode();
-        $ids = $this->writer->insert([
-            self::REPORT => [
-                'NEWREPORT' => [
-                    'pid' => self::FOLDER_UID,
-                    'public_code' => $publicCode,
-                    'scope' => $scope,
-                    'territory' => (int)$territory['uid'],
-                    'category' => (int)$category['uid'],
-                    'department' => (int)$department['uid'],
-                    'title' => $title,
-                    'description' => $description,
-                    'status' => ReportStatus::PENDING,
-                    'latitude' => $latitude,
-                    'longitude' => $longitude,
-                    'location_consent' => 1,
-                    'duplicate_of' => $duplicateUid,
-                    'self_check' => !empty($input['selfCheck']) ? 1 : 0,
+        $token = ReportReceipt::issue();
+        $connection = $this->connectionPool->getConnectionForTable(self::REPORT);
+        $connection->transactional(function () use ($publicCode, $token, $scope, $territory, $category, $department, $title, $description, $latitude, $longitude, $duplicateUid, $selfCheck, $image): void {
+            $ids = $this->writer->insert([
+                self::REPORT => [
+                    'NEWREPORT' => [
+                        'pid' => self::FOLDER_UID,
+                        'public_code' => $publicCode,
+                        'receipt_digest' => ReportReceipt::digest($token),
+                        'scope' => $scope,
+                        'territory' => (int)$territory['uid'],
+                        'category' => (int)$category['uid'],
+                        'department' => (int)$department['uid'],
+                        'title' => $title,
+                        'description' => $description,
+                        'status' => ReportStatus::PENDING,
+                        'latitude' => $latitude,
+                        'longitude' => $longitude,
+                        'location_consent' => 1,
+                        'duplicate_of' => $duplicateUid,
+                        'self_check' => $selfCheck ? 1 : 0,
+                        'provenance' => $selfCheck ? 'reference' : 'operational',
+                    ],
                 ],
-            ],
-        ]);
-        $reportUid = $ids['NEWREPORT'] ?? 0;
-        $this->addEvent($reportUid, '', ReportStatus::PENDING, 'citizen', 'Alta confirmada por la persona.');
-        $this->storeEvidence($reportUid, 'before', $image);
+            ]);
+            $reportUid = $ids['NEWREPORT'] ?? throw new \RuntimeException('Falta el UID del reporte guardado.');
+            $this->addEvent($reportUid, '', ReportStatus::PENDING, 'citizen', 'Alta confirmada por la persona.');
+            $this->storeEvidence($reportUid, 'before', $image);
+        });
         return [
             'publicCode' => $publicCode,
+            'receiptToken' => $token,
             'status' => ReportStatus::PENDING,
             'possibleDuplicates' => $duplicates,
         ];
     }
 
-    public function transition(string $publicCode, string $action, string $note = ''): string
+    public function privateStatus(string $token): ?array
     {
+        $digest = ReportReceipt::digest($token);
+        if ($digest === null) {
+            return null;
+        }
+        $query = $this->connectionPool->getQueryBuilderForTable(self::REPORT);
+        $report = $query->select('public_code', 'status', 'crdate')
+            ->from(self::REPORT)
+            ->where($query->expr()->eq('receipt_digest', $query->createNamedParameter($digest)))
+            ->andWhere($query->expr()->gte('crdate', time() - ReportReceipt::LIFETIME))
+            ->setMaxResults(1)->executeQuery()->fetchAssociative();
+        $status = $report === false ? null : ReportReceipt::citizenStatus((string)$report['status']);
+        return $status === null ? null : [
+            'publicCode' => $report['public_code'],
+            'status' => $status,
+            'receivedOn' => gmdate('Y-m-d', (int)$report['crdate']),
+        ];
+    }
+
+    public function addPrivateClarification(string $token, string $note): ?array
+    {
+        $digest = ReportReceipt::digest($token);
+        if ($digest === null) {
+            return null;
+        }
+        $note = trim($note);
+        if ($note === '' || !mb_check_encoding($note, 'UTF-8') || mb_strlen($note) > 800
+            || preg_match('/[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b\d{8,}\b/iu', $note)
+        ) {
+            throw new WorkflowException('invalid_clarification');
+        }
+        $connection = $this->connectionPool->getConnectionForTable(self::REPORT);
+        return $connection->transactional(function () use ($connection, $token, $digest, $note): ?array {
+            $row = $connection->fetchAssociative(
+                'SELECT uid, status FROM ' . self::REPORT . ' WHERE receipt_digest = ? AND crdate >= ? AND deleted = 0 FOR UPDATE',
+                [$digest, time() - ReportReceipt::LIFETIME],
+            );
+            if ($row === false) {
+                return null;
+            }
+            if ($row['status'] !== ReportStatus::NEEDS_INFORMATION) {
+                throw new WorkflowException('clarification_not_requested');
+            }
+            $uid = (int)$row['uid'];
+            $this->writer->update([self::REPORT => [$uid => ['status' => ReportStatus::PENDING]]]);
+            $this->addEvent($uid, ReportStatus::NEEDS_INFORMATION, ReportStatus::PENDING, 'citizen', $note);
+            return $this->privateStatus($token);
+        });
+    }
+
+    public function transition(string $publicCode, string $action, string $note = '', string $publicSummary = ''): string
+    {
+        return $this->connectionPool->getConnectionForTable(self::REPORT)->transactional(
+            fn (): string => $this->commitTransition($publicCode, $action, mb_substr($note, 0, 2000), mb_substr($publicSummary, 0, 1000)),
+        );
+    }
+
+    private function commitTransition(string $publicCode, string $action, string $note, string $publicSummary): string
+    {
+        $connection = $this->connectionPool->getConnectionForTable(self::REPORT);
+        $connection->fetchOne('SELECT uid FROM ' . self::REPORT . ' WHERE public_code = ? FOR UPDATE', [$publicCode]);
         $report = $this->findReportByCode($publicCode);
         if ($report === null) {
             throw new WorkflowException('unknown_report');
@@ -124,6 +193,8 @@ final class ReportWorkflow
         $target = match ($action) {
             'publish' => ReportStatus::PUBLISHED,
             'reject' => ReportStatus::REJECTED,
+            'request_information' => ReportStatus::NEEDS_INFORMATION,
+            'return_review' => ReportStatus::PENDING,
             'intervene' => ReportStatus::INTERVENTION,
             'resolve' => ReportStatus::RESOLVED,
             default => throw new WorkflowException('invalid_action'),
@@ -145,7 +216,7 @@ final class ReportWorkflow
                         'pid' => self::FOLDER_UID,
                         'report' => (int)$report['uid'],
                         'department' => (int)$report['department'],
-                        'summary' => $note,
+                        'summary' => $publicSummary,
                         'status' => 'active',
                     ],
                 ],
@@ -180,6 +251,7 @@ final class ReportWorkflow
                     'category' => (int)$category['uid'],
                     'department' => (int)$category['department'],
                     'title' => 'Caso simulado · ' . $input['title'],
+                    'provenance' => 'reference',
                     'description' => 'Caso simulado de Cauce. ' . $input['description'],
                     'status' => ReportStatus::PENDING,
                     'latitude' => $input['latitude'],
@@ -204,7 +276,8 @@ final class ReportWorkflow
         $query
             ->select('uid', 'public_code', 'title', 'description', 'scope', 'status', 'latitude', 'longitude', 'category')
             ->from(self::REPORT)
-            ->where($query->expr()->in('status', $query->createNamedParameter(ReportStatus::PUBLIC_STATUSES, Connection::PARAM_STR_ARRAY)));
+            ->where($query->expr()->eq('provenance', $query->createNamedParameter('operational')))
+            ->andWhere($query->expr()->in('status', $query->createNamedParameter(ReportStatus::PUBLIC_STATUSES, Connection::PARAM_STR_ARRAY)));
         if ($scope !== null) {
             $query->andWhere($query->expr()->eq('scope', $query->createNamedParameter($this->requireScope($scope))));
         }
@@ -223,12 +296,12 @@ final class ReportWorkflow
     public function publicDetail(string $publicCode): array
     {
         $report = $this->findReportByCode($publicCode);
-        if ($report === null || !ReportStatus::isPublic((string)$report['status'])) {
+        if ($report === null || $report['provenance'] !== 'operational' || !ReportStatus::isPublic((string)$report['status'])) {
             throw new WorkflowException('unknown_report');
         }
         $category = $this->findByUid('tx_caucereports_category', (int)$report['category']);
         $card = $this->publicCard($report, (string)($category['identifier'] ?? ''));
-        $card['history'] = $this->history((int)$report['uid']);
+        $card['history'] = $this->history((int)$report['uid'], publicOnly: true);
         $card['intervention'] = $this->latestIntervention((int)$report['uid']);
         return $card;
     }
@@ -242,7 +315,7 @@ final class ReportWorkflow
             throw new WorkflowException('unknown_report');
         }
         $report = $this->findReportByCode($publicCode);
-        if ($report === null || !ReportStatus::isPublic((string)$report['status'])) {
+        if ($report === null || $report['provenance'] !== 'operational' || !ReportStatus::isPublic((string)$report['status'])) {
             throw new WorkflowException('unknown_report');
         }
         $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_evidence');
@@ -270,7 +343,7 @@ final class ReportWorkflow
     /**
      * @return list<array<string, mixed>>
      */
-    public function moderationQueue(bool $onlyCommuniqueCandidates = false): array
+    public function moderationQueue(bool $onlyCommuniqueCandidates = false, array $filters = []): array
     {
         $query = $this->connectionPool->getQueryBuilderForTable(self::REPORT);
         if ($onlyCommuniqueCandidates) {
@@ -279,8 +352,14 @@ final class ReportWorkflow
                 Connection::PARAM_STR_ARRAY,
             )));
         }
+        foreach (['scope' => 'scope', 'status' => 'status', 'case' => 'public_code'] as $filter => $column) {
+            $value = $filters[$filter] ?? '';
+            if (is_string($value) && $value !== '' && strlen($value) <= 50) {
+                $query->andWhere($query->expr()->eq($column, $query->createNamedParameter($value)));
+            }
+        }
         $rows = $query
-            ->select('public_code', 'title', 'scope', 'status', 'description')
+            ->select('public_code', 'title', 'scope', 'status', 'description', 'provenance')
             ->from(self::REPORT)
             ->orderBy('crdate', 'DESC')
             ->setMaxResults(40)
@@ -291,8 +370,78 @@ final class ReportWorkflow
             'title' => $row['title'],
             'scope' => $row['scope'],
             'status' => $row['status'],
-            'description' => $row['description'],
+            'description' => $row['description'], 'provenance' => $row['provenance'],
         ], $rows);
+    }
+
+    public function moderationDetail(string $code): ?array
+    {
+        $row = $this->findReportByCode($code);
+        if ($row === null) {
+            return null;
+        }
+        $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_evidence');
+        $evidence = $query->select('uid', 'role', 'publicly_visible')->from('tx_caucereports_evidence')
+            ->where($query->expr()->eq('report', (int)$row['uid']))->orderBy('uid', 'DESC')->executeQuery()->fetchAllAssociative();
+        $category = $this->findByUid('tx_caucereports_category', (int)$row['category']);
+        $status = (string)$row['status'];
+        $actions = [];
+        foreach ([
+            'publish' => [ReportStatus::PUBLISHED, 'Publicar reporte'],
+            'reject' => [ReportStatus::REJECTED, 'Cerrar sin publicar'],
+            'request_information' => [ReportStatus::NEEDS_INFORMATION, 'Solicitar información'],
+            'return_review' => [ReportStatus::PENDING, 'Volver a revisión'],
+            'intervene' => [ReportStatus::INTERVENTION, 'Iniciar intervención'],
+            'resolve' => [ReportStatus::RESOLVED, 'Cerrar intervención'],
+        ] as $id => [$target, $label]) {
+            if (ReportStatus::canTransition($status, $target)) {
+                $actions[$id] = $label;
+            }
+        }
+        return [
+            'publicCode' => $row['public_code'], 'title' => $row['title'], 'description' => $row['description'],
+            'category' => $category['title'] ?? '', 'scope' => $row['scope'], 'status' => $status, 'provenance' => $row['provenance'],
+            'latitude' => $row['latitude'], 'longitude' => $row['longitude'], 'actions' => $actions, 'evidence' => $evidence,
+            'history' => $this->history((int)$row['uid']), 'intervention' => $this->latestIntervention((int)$row['uid']),
+        ];
+    }
+
+    public function moderationEvidence(string $code, int $uid): array
+    {
+        $row = $this->caseEvidence($code, $uid);
+        $file = GeneralUtility::makeInstance(\TYPO3\CMS\Core\Resource\ResourceFactory::class)
+            ->getFileObject((int)$row['file_reference']);
+        if ($file->isMissing() || $file->getMimeType() !== 'image/jpeg') {
+            throw new WorkflowException('unknown_report');
+        }
+        return ['bytes' => $file->getContents(), 'mime' => 'image/jpeg'];
+    }
+
+    public function setEvidenceVisibility(string $code, int $uid, bool $visible): void
+    {
+        $this->caseEvidence($code, $uid);
+        $this->writer->update(['tx_caucereports_evidence' => [$uid => ['publicly_visible' => $visible ? 1 : 0]]]);
+    }
+
+    public function uploadModerationEvidence(string $code, string $role, string $bytes): void
+    {
+        $row = $this->findReportByCode($code);
+        if ($row === null || !in_array($role, ['before', 'after'], true) || $bytes === '') {
+            throw new WorkflowException('invalid_evidence');
+        }
+        $this->storeEvidence((int)$row['uid'], $role, $this->images->reencode(base64_encode($bytes)));
+    }
+
+    private function caseEvidence(string $code, int $uid): array
+    {
+        $case = $this->findReportByCode($code);
+        $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_evidence');
+        $evidence = $case === null ? false : $query->select('*')->from('tx_caucereports_evidence')
+            ->where($query->expr()->eq('report', (int)$case['uid']), $query->expr()->eq('uid', $uid))->executeQuery()->fetchAssociative();
+        if ($evidence === false) {
+            throw new WorkflowException('unknown_report');
+        }
+        return $evidence;
     }
 
     /**
@@ -300,14 +449,13 @@ final class ReportWorkflow
      */
     public function documents(): array
     {
-        return $this->catalogRows('tx_caucereports_document', static function (array $row): array {
+        return $this->catalogRows(EditorialCatalog::DOCUMENT, function (array $row): array {
             $extraction = json_decode((string)$row['extraction_json'], true);
             $summary = $row['summary'];
             if (isset($extraction['fileSha1'], $extraction['fileUid'])) {
                 try {
-                    $file = GeneralUtility::makeInstance(\TYPO3\CMS\Core\Resource\ResourceFactory::class)
-                        ->getFileObject((int)$row['file_reference']);
-                    $current = (int)$extraction['fileUid'] === $file->getUid() && !$file->isMissing()
+                    $file = $this->catalog->documentFile($row);
+                    $current = $file !== null && (int)$extraction['fileUid'] === $file->getUid() && !$file->isMissing()
                         && hash_equals((string)$extraction['fileSha1'], $file->getSha1());
                 } catch (\TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException) {
                     $current = false;
@@ -318,18 +466,36 @@ final class ReportWorkflow
                     $extraction = [];
                 }
             }
+            $findings = is_array($extraction['citations'] ?? null)
+                ? array_values(array_map(
+                    static fn (array $citation): array => $citation + ['claim' => $citation['quote'] ?? ''],
+                    array_filter($extraction['citations'], 'is_array'),
+                ))
+                : [];
+            if ((int)$row['structured_document'] === 1 || (int)$row['findings'] > 0) {
+                $findings = $this->catalog->verifiedFindings($row);
+            }
             return [
                 'identifier' => $row['identifier'],
                 'title' => $row['title'],
                 'summary' => $summary,
                 'simulated' => (int)$row['simulated'] === 1,
-                'fileUrl' => '/cauce/api/documents/' . rawurlencode((string)$row['identifier']) . '/file',
-                'findings' => is_array($extraction['citations'] ?? null)
-                    ? array_values(array_map(
-                        static fn (array $citation): array => $citation + ['claim' => $citation['quote'] ?? ''],
-                        array_filter($extraction['citations'], 'is_array'),
-                    ))
-                    : [],
+                'fileUrl' => (int)$row['pdf'] > 0 || ((int)$row['structured_document'] === 0 && (int)$row['file_reference'] > 0)
+                    ? '/cauce/api/documents/' . rawurlencode((string)$row['identifier']) . '/file'
+                    : null,
+                'findings' => $findings,
+                'issuer' => $row['issuer'],
+                'issuedOn' => $row['issued_on'],
+                'topic' => $row['topic'],
+                'documentKind' => $row['document_kind'],
+                'sourceUrl' => self::httpsUrl($row['source_url']),
+                'annexes' => array_map(
+                    static fn (array $reference): array => [
+                        'title' => $reference['title'] ?: 'Anexo PDF',
+                        'url' => '/cauce/api/documents/' . rawurlencode($row['identifier']) . '/annex/' . (int)$reference['uid'],
+                    ],
+                    $this->catalog->references($row, EditorialCatalog::DOCUMENT, 'annexes'),
+                ),
             ];
         });
     }
@@ -337,21 +503,19 @@ final class ReportWorkflow
     /**
      * @return array{bytes: string, mime: string}
      */
-    public function documentFile(string $identifier): array
+    public function documentFile(string $identifier, int $annex = 0): array
     {
-        $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_document');
-        $row = $query
-            ->select('file_reference')
-            ->from('tx_caucereports_document')
-            ->where($query->expr()->eq('identifier', $query->createNamedParameter($identifier)))
-            ->setMaxResults(1)
-            ->executeQuery()
-            ->fetchAssociative();
-        if ($row === false || (int)$row['file_reference'] === 0) {
+        $row = $this->catalog->liveRecords(EditorialCatalog::DOCUMENT, ['identifier' => $identifier])[0] ?? null;
+        try {
+            $file = $row === null ? null : ($annex > 0
+                ? $this->catalog->publishedFileReference($row, EditorialCatalog::DOCUMENT, 'annexes', $annex)
+                : $this->catalog->documentFile($row));
+        } catch (\TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException) {
+            $file = null;
+        }
+        if ($file === null || $file->isMissing() || $file->getMimeType() !== 'application/pdf') {
             throw new WorkflowException('unknown_report');
         }
-        $file = GeneralUtility::makeInstance(\TYPO3\CMS\Core\Resource\ResourceFactory::class)
-            ->getFileObject((int)$row['file_reference']);
         return ['bytes' => $file->getContents(), 'mime' => 'application/pdf'];
     }
 
@@ -360,14 +524,18 @@ final class ReportWorkflow
      */
     public function procedures(): array
     {
-        return $this->catalogRows('tx_caucereports_procedure', static function (array $row): array {
-            $blocks = json_decode((string)$row['blocks_json'], true);
+        return $this->catalogRows(EditorialCatalog::PROCEDURE, function (array $row): array {
             return [
                 'identifier' => $row['identifier'],
                 'heading' => $row['title'],
                 'keywords' => array_values(array_filter(explode(',', (string)$row['keywords']))),
                 'disclaimer' => $row['disclaimer'],
-                'blocks' => is_array($blocks) ? $blocks : [],
+                'officialUrl' => self::httpsUrl($row['official_url']),
+                'blocks' => $this->catalog->procedureBlocks($row),
+                'responsibleEntity' => $row['responsible_entity'],
+                'sourceUrl' => self::httpsUrl($row['source_url']),
+                'reviewedOn' => $row['reviewed_on'],
+                'restrictions' => $row['restrictions'] ?? '',
             ];
         });
     }
@@ -377,16 +545,33 @@ final class ReportWorkflow
      */
     public function attractions(): array
     {
-        return $this->catalogRows('tx_caucereports_attraction', static function (array $row): array {
+        return $this->catalogRows(EditorialCatalog::ATTRACTION, function (array $row): array {
             return [
                 'id' => $row['identifier'],
                 'name' => $row['title'],
                 'tag' => $row['tag'],
                 'slot' => $row['slot'],
-                'note' => $row['note'],
-                'coords' => [(float)$row['latitude'], (float)$row['longitude']],
+                'note' => !$publicOnly || $row['actor'] === 'editorial' ? (string)$row['note'] : '',
+                'visitDetails' => (string)$row['visit_details'],
+                'photos' => $this->catalog->attractionPhotos($row),
+                'activities' => $row['activities'] ?? '',
+                'accessDetails' => $row['access_details'] ?? '',
+                'accessType' => $row['access_type'] ?: 'unverified',
+                'documentedDuration' => $row['documented_duration'],
+                'durationMinutes' => (int)$row['duration_minutes'],
+                'restrictions' => $row['visit_restrictions'] ?? '',
+                'officialUrl' => self::httpsUrl($row['official_url']),
+                'reviewedOn' => $row['reviewed_on'],
+                'coords' => Geo::insideMadreDeDios((float)$row['latitude'], (float)$row['longitude'])
+                    ? [(float)$row['latitude'], (float)$row['longitude']]
+                    : null,
             ];
         });
+    }
+
+    private static function httpsUrl(string $url): string
+    {
+        return filter_var($url, FILTER_VALIDATE_URL) && parse_url($url, PHP_URL_SCHEME) === 'https' ? $url : '';
     }
 
     /**
@@ -400,7 +585,9 @@ final class ReportWorkflow
             ->executeQuery()
             ->fetchAllKeyValue();
         $query = $this->connectionPool->getQueryBuilderForTable(self::REPORT);
-        $rows = $query->select('status', 'scope', 'category')->from(self::REPORT)->executeQuery()->fetchAllAssociative();
+        $rows = $query->select('status', 'scope', 'category')->from(self::REPORT)
+            ->where($query->expr()->eq('provenance', $query->createNamedParameter('operational')))
+            ->executeQuery()->fetchAllAssociative();
         foreach ($rows as &$row) {
             $row['category'] = $categories[$row['category']] ?? 'sin_categoria';
         }
@@ -435,9 +622,10 @@ final class ReportWorkflow
     {
         $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_evidence');
         $rows = $query
-            ->select('role')
+            ->select('role')->distinct()
             ->from('tx_caucereports_evidence')
             ->where($query->expr()->eq('report', $query->createNamedParameter($reportUid, Connection::PARAM_INT)))
+            ->andWhere($query->expr()->eq('publicly_visible', 1))
             ->executeQuery()
             ->fetchAllAssociative();
         $links = [];
@@ -457,7 +645,7 @@ final class ReportWorkflow
     /**
      * @return list<array{from: string, to: string, actor: string, note: string}>
      */
-    private function history(int $reportUid): array
+    private function history(int $reportUid, bool $publicOnly = false): array
     {
         $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_status_event');
         $rows = $query
@@ -471,7 +659,7 @@ final class ReportWorkflow
             'from' => $row['from_status'],
             'to' => $row['to_status'],
             'actor' => $row['actor'],
-            'note' => $row['note'],
+            'note' => !$publicOnly || $row['actor'] === 'editorial' ? (string)$row['note'] : '',
         ], $rows);
     }
 
@@ -501,9 +689,7 @@ final class ReportWorkflow
      */
     private function catalogRows(string $table, callable $map): array
     {
-        $query = $this->connectionPool->getQueryBuilderForTable($table);
-        $rows = $query->select('*')->from($table)->orderBy('uid', 'ASC')->executeQuery()->fetchAllAssociative();
-        return array_map($map, $rows);
+        return array_map($map, $this->catalog->liveRecords($table));
     }
 
     /**
@@ -520,6 +706,7 @@ final class ReportWorkflow
                     'role' => $role,
                     'sha256' => $image['sha256'],
                     'mime_type' => $image['mime'],
+                    'publicly_visible' => 0,
                     'file_reference' => $fileUid,
                 ],
             ],
@@ -597,7 +784,8 @@ final class ReportWorkflow
         $rows = $query
             ->select('public_code', 'latitude', 'longitude', 'status')
             ->from(self::REPORT)
-            ->where(
+            ->where($query->expr()->eq('provenance', $query->createNamedParameter('operational')))
+            ->andWhere(
                 $query->expr()->eq('scope', $query->createNamedParameter($scope)),
                 $query->expr()->eq('category', $query->createNamedParameter($categoryUid, Connection::PARAM_INT)),
             )

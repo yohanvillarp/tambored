@@ -1,0 +1,47 @@
+<section class="section-band section-band--stone" data-motion-reveal>
+    <div class="wrap">
+        <div class="section-intro">
+            <div>
+                <h2>Selecciona lugares que te gustaría visitar</h2>
+            </div>
+            <p>
+                Elige un interés y, si lo necesitas, limita el tiempo de cada visita. El mapa muestra las ubicaciones conocidas. Consulta los traslados con un operador autorizado.
+            </p>
+        </div>
+
+        <div class="tur-planner" data-tur-planner>
+            <div class="tur-planner__panel">
+                <div class="field-row">
+                    <div class="field">
+                        <label for="tur-duration">Tiempo disponible</label>
+                        <select id="tur-duration" data-tur-duration>
+                            <option value="0" selected>Sin filtro de duración</option>
+                            <option value="120">Hasta 2 horas</option>
+                            <option value="240">Hasta 4 horas</option>
+                            <option value="480">Hasta 8 horas</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="tur-interest">Interés de la visita</label>
+                        <select id="tur-interest" data-tur-interest>
+                            <option value="mixto" selected>Equilibrado (naturaleza y ciudad)</option>
+                            <option value="naturaleza">Naturaleza y agua</option>
+                            <option value="cultura">Cultura y gastronomía</option>
+                        </select>
+                    </div>
+                </div>
+
+                <label class="resource-search__assist"><input type="checkbox" data-tur-land-only /> Solo accesos terrestres documentados</label>
+
+                <div class="tur-route-head">
+                    <f:render partial="Icon" arguments="{name: 'route', size: 22, class: 'tambo-accent-icon'}" />
+                    <strong data-tur-route-title>Lugares sugeridos</strong>
+                </div>
+
+                <ol class="tur-route-list" data-tur-route-list aria-live="polite"></ol>
+            </div>
+
+            <div id="cauce-turismo-map" class="cauce-map cauce-map--tall" role="region" aria-label="Mapa turístico de atractivos curados en Tambopata"></div>
+        </div>
+    </div>
+</section>

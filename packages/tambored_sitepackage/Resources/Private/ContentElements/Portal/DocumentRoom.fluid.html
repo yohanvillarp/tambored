@@ -1,5 +1,5 @@
-<section id="lectura-documental" class="section-band" data-motion-reveal>
-    <div class="wrap">
+<section id="lectura-documental" class="section-band">
+    <div class="wrap" data-trans-doc-room>
         <div class="section-intro">
             <div>
                 <h2>Documentos en lenguaje claro, siempre con citas verificables.</h2>
@@ -9,7 +9,18 @@
             </p>
         </div>
 
-        <div class="doc-room" data-trans-doc-room>
+        <div class="doc-toolbar">
+            <div class="doc-toolbar__search">
+                <label for="trans-doc-search" class="sr-only">Buscar en documentos y hallazgos</label>
+                <input id="trans-doc-search" type="search" placeholder="Filtrar documentos o hallazgos por tema…" data-doc-search />
+            </div>
+            <div class="doc-toolbar__modes" role="tablist" aria-label="Modo de lectura documental" data-doc-mode-tabs hidden>
+                <button type="button" class="eco-tab" role="tab" aria-selected="true" data-doc-mode="single">Lectura detallada</button>
+                <button type="button" class="eco-tab" role="tab" aria-selected="false" data-doc-mode="compare">Comparar dos documentos</button>
+            </div>
+        </div>
+
+        <div class="doc-room" data-doc-single-view>
             <div class="doc-room__sidebar" role="tablist" aria-label="Documentos publicados">
                 <div class="cauce-state-box cauce-state-box--loading" role="status">
                     <strong>Cargando documentos…</strong>
@@ -42,6 +53,21 @@
                     </a>
                 </div>
             </article>
+        </div>
+
+        <!-- Comparador documental lado a lado (disponible cuando hay 2 o más documentos publicados) -->
+        <div class="doc-compare" data-doc-compare-view hidden>
+            <div class="doc-compare__controls">
+                <div class="field">
+                    <label for="doc-compare-a">Documento A</label>
+                    <select id="doc-compare-a" data-doc-select-a></select>
+                </div>
+                <div class="field">
+                    <label for="doc-compare-b">Documento B</label>
+                    <select id="doc-compare-b" data-doc-select-b></select>
+                </div>
+            </div>
+            <div class="doc-compare__grid" data-doc-compare-grid aria-live="polite"></div>
         </div>
     </div>
 </section>

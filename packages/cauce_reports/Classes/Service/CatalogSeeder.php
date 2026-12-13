@@ -7,9 +7,11 @@ namespace Cauce\Reports\Service;
 use Cauce\Ai\Backend\TrustedBackendUser;
 use Cauce\Reports\Domain\CatalogDefinition;
 use Cauce\Reports\Domain\ContentCatalog;
+use Cauce\Reports\Domain\TerritorialCatalog;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\Locking\LockFactory;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -18,6 +20,9 @@ final class CatalogSeeder
     public function __construct(
         private readonly ConnectionPool $connectionPool,
         private readonly TrustedBackendUser $backendUser,
+        private readonly ReferenceDocumentSeeder $documents,
+        private readonly LockFactory $locks,
+        private readonly EditorialCatalog $catalog,
     ) {}
 
     public function ensure(): void
@@ -39,7 +44,6 @@ final class CatalogSeeder
         }
         $this->ensureRows('tx_caucereports_category', $categories);
         $this->ensureContent();
-        $this->grantEditors();
     }
 
     private function ensureFolder(): void
@@ -123,95 +127,58 @@ final class CatalogSeeder
 
     private function ensureContent(): void
     {
-        $this->ensureRows('tx_caucereports_procedure', ContentCatalog::procedures());
-        $this->ensureRows('tx_caucereports_attraction', ContentCatalog::attractions());
-        if ($this->identifierUid('tx_caucereports_document', 'plan-vial') > 0) {
-            return;
-        }
-        $fileUid = $this->storePdf(ContentCatalog::samplePdf(), 'plan-vial-simulado.pdf');
-        $this->ensureRows('tx_caucereports_document', [[
-            'identifier' => 'plan-vial',
-            'title' => 'Plan anual de mantenimiento vial — Tambopata',
-            'summary' => 'Documento de muestra. La extracción está marcada como simulada y no proviene de una lectura real del PDF.',
-            'extraction_json' => json_encode([
-                'simulated' => true,
-                'citations' => [[
-                    'page' => 1,
-                    'quote' => 'SIMULATED: cita de muestra, no extraída del archivo.',
-                    'claim' => 'Priorización basada en reportes ciudadanos verificados',
-                ]],
-            ], JSON_THROW_ON_ERROR),
-            'file_reference' => $fileUid,
-            'simulated' => 1,
-        ]]);
+        $this->ensurePublishedCatalogs();
+        $this->documents->ensure();
     }
 
-    private function storePdf(string $bytes, string $filename): int
+    public function ensurePublishedCatalogs(): void
     {
-        $path = Environment::getProjectPath() . '/var/caucereports/';
-        if (!is_dir($path)) {
-            mkdir($path, 0775, true);
+        $lock = $this->locks->createLocker('cauce:catalogs:ensure');
+        if (!$lock->acquire()) {
+            throw new \RuntimeException('No se pudo bloquear la semilla de catálogos.');
         }
-        $temporary = tempnam(sys_get_temp_dir(), 'caucepdf');
-        if ($temporary === false) {
-            throw new \RuntimeException('No se pudo crear el PDF de muestra.');
+        try {
+            $this->backendUser->authenticate();
+            $this->ensureFolder();
+            $this->ensureCatalogRecords('tx_caucereports_procedure', TerritorialCatalog::procedures(), ContentCatalog::procedures());
+            $this->ensureCatalogRecords('tx_caucereports_attraction', TerritorialCatalog::attractions(), ContentCatalog::attractions());
+        } finally {
+            $lock->release();
         }
-        file_put_contents($temporary, $bytes);
-        $repository = GeneralUtility::makeInstance(StorageRepository::class);
-        $query = $this->connectionPool->getQueryBuilderForTable('sys_file_storage');
-        $storageUid = (int)$query->select('uid')->from('sys_file_storage')
-            ->where($query->expr()->eq('name', $query->createNamedParameter('cauce-reports-private')))
-            ->executeQuery()->fetchOne();
-        $file = $repository->getStorageObject($storageUid)->addFile(
-            $temporary,
-            $repository->getStorageObject($storageUid)->getRootLevelFolder(),
-            $filename,
-            \TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior::RENAME,
-        );
-        @unlink($temporary);
-        return $file->getUid();
     }
 
-    private function grantEditors(): void
+    private function ensureCatalogRecords(string $table, array $records, array $previous): void
     {
-        $tables = 'tx_caucereports_report,tx_caucereports_evidence,tx_caucereports_status_event,tx_caucereports_intervention,tx_caucereports_communique,tx_caucereports_document,tx_caucereports_procedure,tx_caucereports_attraction,tx_caucereports_category,tx_caucereports_department,tx_caucereports_territory';
-        $query = $this->connectionPool->getQueryBuilderForTable('be_groups');
-        $groups = $query->select('uid', 'db_mountpoints', 'tables_modify', 'tables_select', 'groupMods')
-            ->from('be_groups')
-            ->where($query->expr()->or(
-                $query->expr()->eq('uid', $query->createNamedParameter(1, \TYPO3\CMS\Core\Database\Connection::PARAM_INT)),
-                $query->expr()->eq('uid', $query->createNamedParameter(2, \TYPO3\CMS\Core\Database\Connection::PARAM_INT)),
-            ))
-            ->executeQuery()
-            ->fetchAllAssociative();
-        $data = [];
-        foreach ($groups as $group) {
-            $data[(int)$group['uid']] = [
-                'db_mountpoints' => $this->appendList((string)$group['db_mountpoints'], (string)ReportWorkflow::FOLDER_UID),
-                'tables_modify' => $this->appendList((string)$group['tables_modify'], $tables),
-                'tables_select' => $this->appendList((string)$group['tables_select'], $tables),
-                'groupMods' => $this->appendList((string)$group['groupMods'], 'web_cauce_reports'),
-            ];
+        $original = array_column($previous, null, 'identifier');
+        $connection = $this->connectionPool->getConnectionForTable($table);
+        $changes = [];
+        foreach ($records as $fields) {
+            $id = $fields['identifier'];
+            $row = $connection->select(['*'], $table, ['identifier' => $id, 't3ver_wsid' => 0])->fetchAssociative();
+            if ($row === false) {
+                $changes['NEW' . str_replace('-', '', $id)] = ['pid' => $this->catalog->folder($table)] + $fields;
+                continue;
+            }
+            if ((int)$row['deleted'] !== 0 || !in_array((int)$row['pid'], [ReportWorkflow::FOLDER_UID, $this->catalog->folder($table)], true) || !isset($original[$id]) || $row['official_url'] !== '') {
+                continue;
+            }
+            // Update the stock seed only. Preserve any editor-authored version.
+            foreach ($original[$id] as $field => $value) {
+                $existing = is_float($value) ? (float)$row[$field] : $row[$field];
+                if ($existing !== $value) {
+                    continue 2;
+                }
+            }
+            $changes[(int)$row['uid']] = $fields;
         }
-        if ($data !== []) {
-            $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-            $dataHandler->start(['be_groups' => $data], []);
-            $dataHandler->process_datamap();
-        }
-        $pages = GeneralUtility::makeInstance(DataHandler::class);
-        $pages->start(['pages' => [ReportWorkflow::FOLDER_UID => ['perms_everybody' => 1]]], []);
-        $pages->process_datamap();
-    }
-
-    private function appendList(string $current, string $items): string
-    {
-        $parts = array_values(array_filter(array_map('trim', explode(',', $current)), static fn (string $part): bool => $part !== ''));
-        foreach (explode(',', $items) as $item) {
-            if (!in_array($item, $parts, true)) {
-                $parts[] = $item;
+        if ($changes !== []) {
+            $handler = GeneralUtility::makeInstance(DataHandler::class);
+            $handler->start([$table => $changes], []);
+            $handler->process_datamap();
+            if ($handler->errorLog !== []) {
+                throw new \RuntimeException('DataHandler: ' . implode(' | ', $handler->errorLog));
             }
         }
-        return implode(',', $parts);
     }
 
     private function identifierUid(string $table, string $identifier): int

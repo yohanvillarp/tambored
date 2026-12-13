@@ -52,8 +52,7 @@ final class SelfCheckCommand extends Command
             'longitude' => -69.189,
             'locationConsent' => true,
             'imageBase64' => $image,
-            'selfCheck' => true,
-        ]);
+        ], selfCheck: true);
         $published = $this->workflow->transition($created['publicCode'], 'publish', 'Comprobación');
         $intervention = $this->workflow->transition($created['publicCode'], 'intervene', 'Cuadrilla ficticia');
         $resolved = $this->workflow->transition($created['publicCode'], 'resolve', 'Cierre de comprobación');
@@ -63,8 +62,8 @@ final class SelfCheckCommand extends Command
             $output->writeln('La transición de estados no siguió el recorrido esperado.');
             return Command::FAILURE;
         }
-        if (($indicators['generatedBy'] ?? '') !== 'code' || (int)$indicators['publicTotal'] < 1 || !in_array($created['publicCode'], $visible, true)) {
-            $output->writeln('El indicador o el listado público no reflejan el reporte.');
+        if (($indicators['generatedBy'] ?? '') !== 'code' || in_array($created['publicCode'], $visible, true)) {
+            $output->writeln('El listado público debe excluir la comprobación interna.');
             return Command::FAILURE;
         }
         $tools = $this->operations->run('tools.call', ['purpose' => 'self-check']);

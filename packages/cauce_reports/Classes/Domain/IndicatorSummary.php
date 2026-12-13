@@ -20,7 +20,7 @@ final class IndicatorSummary
             ReportStatus::REJECTED => 0,
         ];
         $byScope = ['participacion' => 0, 'ambiente' => 0];
-        $environmentByStatus = array_fill_keys(ReportStatus::PUBLIC_STATUSES, 0);
+        $publicByScopeStatus = array_fill_keys(array_keys($byScope), array_fill_keys(ReportStatus::PUBLIC_STATUSES, 0));
         $environmentByCategory = [];
         foreach ($rows as $row) {
             $status = $row['status'];
@@ -29,8 +29,8 @@ final class IndicatorSummary
             }
             if (ReportStatus::isPublic($status) && isset($byScope[$row['scope']])) {
                 $byScope[$row['scope']]++;
+                $publicByScopeStatus[$row['scope']][$status]++;
                 if ($row['scope'] === 'ambiente') {
-                    $environmentByStatus[$status]++;
                     $category = ($row['category'] ?? '') ?: 'sin_categoria';
                     $environmentByCategory[$category] = ($environmentByCategory[$category] ?? 0) + 1;
                 }
@@ -42,9 +42,10 @@ final class IndicatorSummary
             'generatedBy' => 'code',
             'countsByStatus' => $byStatus,
             'countsByScope' => $byScope,
+            'publicByScopeStatus' => $publicByScopeStatus,
             'publicTotal' => $byStatus[ReportStatus::PUBLISHED] + $byStatus[ReportStatus::INTERVENTION] + $byStatus[ReportStatus::RESOLVED],
             'ambiente' => ['total' => $byScope['ambiente']]
-                + $environmentByStatus
+                + $publicByScopeStatus['ambiente']
                 + ['byCategory' => (object)$environmentByCategory],
         ];
     }

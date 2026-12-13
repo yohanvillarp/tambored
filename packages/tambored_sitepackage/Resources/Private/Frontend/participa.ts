@@ -91,7 +91,102 @@ function renderFeedback(container: HTMLElement, message: string, kind: 'warn' | 
   animateFeedbackReveal(div);
 }
 
+const receiptStatuses: Record<string, string> = {
+  in_review: 'Recibimos tu reporte. Está en revisión.',
+  action_needed: 'Se necesita información adicional para continuar la revisión. Puedes aclarar la situación o su ubicación desde aquí.',
+  published: 'El reporte está publicado. Puedes consultar su ficha con el código CAU.',
+  in_intervention: 'Se registró una intervención para este caso.',
+  resolved: 'El caso figura como resuelto.',
+  closed_without_publication: 'La revisión cerró y el caso quedó sin publicación.',
+};
+
+function initPrivateReceipt(): HTMLInputElement | null {
+  const form = document.querySelector<HTMLFormElement>('[data-receipt-form]');
+  const input = form?.querySelector<HTMLInputElement>('#cauce-receipt-token');
+  const status = form?.querySelector<HTMLElement>('[role="status"]');
+  const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  if (!form || !input || !status || !submit) return null;
+  submit.disabled = false;
+  const clarification = document.querySelector<HTMLFormElement>('[data-receipt-clarification]');
+  const note = clarification?.querySelector<HTMLTextAreaElement>('textarea');
+  const noteSubmit = clarification?.querySelector<HTMLButtonElement>('button');
+  let confirmedReceipt = '';
+  input.addEventListener('input', () => {
+    confirmedReceipt = '';
+    if (clarification) clarification.hidden = true;
+  });
+  clarification?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!note?.value.trim() || !noteSubmit || noteSubmit.disabled || !confirmedReceipt) return;
+    noteSubmit.disabled = true;
+    status.textContent = 'Guardando la aclaración…';
+    try {
+      const response = await fetch(clarification.action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ receiptToken: confirmedReceipt, note: note.value.trim() }),
+      });
+      if (!response.ok) {
+        status.textContent = response.status === 400
+          ? 'Revisa el texto y retira cualquier dato personal.'
+          : 'No se pudo guardar la aclaración. Consulta de nuevo el comprobante.';
+        return;
+      }
+      clarification.hidden = true;
+      note.value = '';
+      status.textContent = 'Guardamos tu aclaración. El reporte volvió a revisión.';
+    } catch {
+      status.textContent = 'No se pudo conectar. Intenta enviar la aclaración nuevamente.';
+    } finally {
+      noteSubmit.disabled = false;
+    }
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    const receiptToken = input.value.trim();
+    if (!/^[A-Za-z0-9_-]{43}$/.test(receiptToken)) {
+      status.textContent = 'Copia el comprobante privado completo.';
+      return;
+    }
+
+    submit.disabled = true;
+    if (clarification) clarification.hidden = true;
+    confirmedReceipt = '';
+    status.textContent = 'Consultando el comprobante…';
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ receiptToken }),
+      });
+      if (response.status === 404) {
+        status.textContent = 'El comprobante es incorrecto o ya caducó.';
+        return;
+      }
+      if (response.status === 429) {
+        status.textContent = 'Espera un minuto antes de volver a consultar.';
+        return;
+      }
+      if (!response.ok) throw new Error('receipt');
+      const result = await response.json();
+      if (clarification && result.status === 'action_needed' && input.value.trim() === receiptToken) {
+        confirmedReceipt = receiptToken;
+        clarification.hidden = false;
+      }
+      status.textContent = `${result.publicCode} · ${receiptStatuses[result.status] || 'Estado no disponible.'}`;
+    } catch {
+      status.textContent = 'No se pudo consultar el comprobante. Inténtalo nuevamente.';
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  return input;
+}
+
 export function initReportStudio(): void {
+  const receiptInput = initPrivateReceipt();
   const studio = document.querySelector<HTMLElement>('[data-cauce-report-studio]');
   if (!studio) return;
 
@@ -133,6 +228,11 @@ export function initReportStudio(): void {
   }
 
   const scopeSelect = form.querySelector<HTMLSelectElement>('#cauce-scope')!;
+  if (new URLSearchParams(window.location.search).get('ambito') === 'ambiente') {
+    scopeSelect.value = 'ambiente';
+    const option = scopeSelect.querySelector<HTMLOptionElement>('option[value="ambiente"]');
+    if (option) option.defaultSelected = true;
+  }
   const categorySelect = form.querySelector<HTMLSelectElement>('#cauce-category')!;
   const deptSelect = form.querySelector<HTMLSelectElement>('#cauce-department')!;
   const titleInput = form.querySelector<HTMLInputElement>('#cauce-title')!;
@@ -269,6 +369,14 @@ export function initReportStudio(): void {
     });
   };
 
+  const requestedCategory = new URLSearchParams(window.location.search).get('categoria');
+  if (scopeSelect.value === 'ambiente' && requestedCategory && ['residuos', 'inundacion', 'espacio_publico'].includes(requestedCategory)) {
+    categorySelect.value = requestedCategory;
+    syncCategoryChips(categorySelect.value);
+  } else if (scopeSelect.value === 'ambiente') {
+    categorySelect.value = 'residuos';
+    syncCategoryChips(categorySelect.value);
+  }
   syncSamPromptSuggestions(categorySelect.value, true);
 
   categorySelect.addEventListener('change', () => {
@@ -952,6 +1060,9 @@ export function initReportStudio(): void {
       }
 
       const duplicates = Array.isArray(data.possibleDuplicates) ? data.possibleDuplicates : [];
+      if (receiptInput && typeof data.receiptToken === 'string') {
+        receiptInput.value = data.receiptToken;
+      }
 
       form.reset();
       noteInput.value = '';
@@ -966,7 +1077,7 @@ export function initReportStudio(): void {
         eyebrow: 'Reporte registrado · En revisión',
         title: 'Tu reporte fue recibido correctamente',
         message:
-          'Queda en revisión humana antes de aparecer en el mapa público. Conserva tu código para darle seguimiento.',
+          'Queda en revisión humana. Abre el seguimiento privado y guarda el comprobante. El código CAU identifica el caso cuando sea público.',
         code: String(data.publicCode || ''),
         detailsTitle: duplicates.length > 0 ? 'Reportes cercanos detectados (≤ 80 m)' : undefined,
         details: duplicates.map((d: any) => ({
@@ -975,8 +1086,8 @@ export function initReportStudio(): void {
         })),
         confirmLabel: 'Registrar otro reporte',
         secondaryAction: {
-          label: 'Ver mapa público',
-          href: '#mapa-publico',
+          label: 'Ver comprobante privado',
+          href: '#seguimiento-privado',
         },
       });
       refreshLiveIndicators();

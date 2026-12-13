@@ -1,3 +1,7 @@
+<f:if condition="{data.tx_tambored_show_masthead}">
+    <f:render partial="Portals/ServicesHeading" arguments="{_all}" />
+</f:if>
+
 <!-- Navegación por intención + Orientación guiada -->
 <section class="section-band" data-motion-reveal>
     <div class="wrap" data-cauce-servicios>
@@ -7,12 +11,7 @@
                 <span>Orientación guiada · Consulta en lenguaje natural</span>
             </div>
 
-            <div class="srv-quick-intents" aria-label="Consultas frecuentes">
-                <button type="button" class="eco-tab" data-intent-preset="abrir un negocio o bodega">Abrir una bodega o negocio</button>
-                <button type="button" class="eco-tab" data-intent-preset="recojo de residuos o limpieza">Recojo de residuos o limpieza</button>
-                <button type="button" class="eco-tab" data-intent-preset="constancia domiciliaria">Constancia o certificado</button>
-                <button type="button" class="eco-tab" data-intent-preset="reportar un bache en mi calle">Reportar daño en vía pública</button>
-            </div>
+            <div class="srv-quick-intents" aria-label="Consultas frecuentes" data-srv-presets></div>
 
             <!-- Escenario de orientación guiada (lista blanca estricta en TypeScript) -->
             <div class="srv-gen-stage" data-srv-gen-stage aria-live="polite" hidden></div>
@@ -31,6 +30,8 @@
             </div>
         </div>
 
+        <label for="srv-catalog-query">Buscar en el catálogo</label>
+        <input id="srv-catalog-query" type="search" autocomplete="off" data-srv-catalog-query />
         <div class="srv-catalog" data-srv-catalog aria-live="polite">
             <div class="cauce-state-box cauce-state-box--loading" role="status">
                 <strong>Cargando catálogo de trámites…</strong>

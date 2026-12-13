@@ -10,7 +10,7 @@ namespace Cauce\Ai\Runtime;
  */
 final class EnvFile
 {
-    private const NAMES = ['CAUCE_AI_MODE', 'CAUCE_META_API_KEY', 'CAUCE_AI_DAILY_LIMIT'];
+    private const NAMES = ['CAUCE_AI_MODE', 'CAUCE_META_API_KEY', 'CAUCE_AI_DAILY_LIMIT', 'CAUCE_EDITORIAL_AI_MODE', 'CAUCE_OPENAI_API_KEY', 'CAUCE_OPENAI_MODEL', 'CAUCE_OPENAI_DAILY_REQUESTS', 'CAUCE_PUBLIC_ASSIST_MODE'];
 
     public static function loadMissing(string $path): void
     {

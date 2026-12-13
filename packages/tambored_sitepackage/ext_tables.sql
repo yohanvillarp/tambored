@@ -13,7 +13,8 @@ CREATE TABLE tt_content (
     tx_tambored_place varchar(160) DEFAULT '' NOT NULL,
     tx_tambored_anchor varchar(64) DEFAULT '' NOT NULL,
     tx_tambored_surface varchar(24) DEFAULT 'paper' NOT NULL,
-    tx_tambored_items int(11) unsigned DEFAULT '0' NOT NULL
+    tx_tambored_items int(11) unsigned DEFAULT '0' NOT NULL,
+    tx_tambored_show_masthead smallint(5) unsigned DEFAULT '0' NOT NULL
 );
 
 CREATE TABLE tx_tamboredsitepackage_item (

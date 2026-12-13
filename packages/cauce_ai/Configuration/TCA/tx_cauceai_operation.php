@@ -16,6 +16,9 @@ return [
         ],
     ],
     'columns' => [
+        'provider_requests' => ['config' => ['type' => 'passthrough']],
+        'input_tokens' => ['config' => ['type' => 'passthrough']],
+        'output_tokens' => ['config' => ['type' => 'passthrough']],
         'operation' => [
             'label' => 'Operación',
             'config' => ['type' => 'input', 'required' => true],

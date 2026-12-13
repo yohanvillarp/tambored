@@ -72,7 +72,7 @@ $ledger = 'tx_tamboredsitepackage_seed';
 foreach ([
     'cauce' => [200, 201, 202, 203],
     'tambopata' => [9, 10, 11, 12],
-    'ambiente' => [13],
+    'ambiente' => [13, 14, 15],
     'participa' => [210, 211],
     'transparencia' => [220],
     'servicios' => [230],
@@ -107,15 +107,15 @@ file_put_contents($adoptions, json_encode(['cauce/home/principios' => $legacyUid
 if ($seed->execute(['--adopt' => $adoptions]) !== 0) {
     throw new RuntimeException($seed->getDisplay());
 }
-check((int)$db->count('seed_key', $ledger, []) === 17
-    && (int)$db->fetchOne('SELECT COUNT(*) FROM tt_content WHERE deleted = 0') === 17,
+check((int)$db->count('seed_key', $ledger, []) === 23
+    && (int)$db->fetchOne('SELECT COUNT(*) FROM tt_content WHERE deleted = 0') === 23,
     'Retry resumes a partial installation and adopts the legacy record');
 $legacyRow = BackendUtility::getRecord('tt_content', $legacyUid);
 check($legacyRow['header'] === 'Edited legacy block' && (int)$legacyRow['hidden'] === 1,
     'Adoption preserves the existing edits and visibility');
 handle(commands: ['tt_content' => [$legacyUid => ['delete' => 1]]]);
 check($seed->execute([]) === 0
-    && (int)$db->fetchOne('SELECT COUNT(*) FROM tt_content WHERE deleted = 0') === 16,
+    && (int)$db->fetchOne('SELECT COUNT(*) FROM tt_content WHERE deleted = 0') === 22,
     'A repeated seed preserves intentional deletions');
 $hero = (int)$db->select(['content_uid'], $ledger, ['seed_key' => 'cauce/home/hero'])->fetchOne();
 

@@ -31,3 +31,5 @@
 `publicTotal` suma `published`, `in_intervention` y `resolved`. `countsByScope` y `ambiente` cuentan solo esos mismos estados. `ambiente.byCategory` usa los identificadores de categoría y agrupa las referencias ausentes en `sin_categoria`. Los reportes borrados quedan fuera. Los casos simulados publicados cuentan como registros del sistema.
 
 Cada cifra se puede contrastar con `GET /cauce/api/reports/public` para los estados públicos y con el módulo Lista para el resto.
+
+`publicByScopeStatus` cruza ámbito y estado visible para el filtro de Indicadores. Las claves son `participacion` y `ambiente`. Cada ámbito devuelve `published`, `in_intervention` y `resolved`, con ceros si no existen registros. El desglose general del portal permanece disponible.

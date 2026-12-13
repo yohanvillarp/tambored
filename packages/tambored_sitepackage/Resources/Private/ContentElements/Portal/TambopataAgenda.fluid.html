@@ -1,0 +1,47 @@
+<section class="section-band">
+    <div class="wrap tambo-dual-grid">
+        <div>
+            <div class="tambo-col-head">
+                <h2>Últimos casos públicos en Tambopata</h2>
+            </div>
+            <div class="report-feed" data-tambo-recent-reports aria-live="polite" style="max-height:none;">
+                <div class="cauce-state-box cauce-state-box--loading" role="status">
+                    <strong>Cargando casos públicos…</strong>
+                    <p>Consultando reportes verificados de Tambopata.</p>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="tambo-col-head">
+                <h2>Próximas actividades</h2>
+            </div>
+            <f:if condition="{tambopataAgenda}">
+                <f:then>
+                    <f:render partial="Portals/TambopataAgendaList" arguments="{events: tambopataAgenda}" />
+                </f:then>
+                <f:else>
+                    <div class="cauce-state-box cauce-state-box--empty" role="status">
+                        <strong>Sin jornadas programadas en el calendario público</strong>
+                        <p>Las actividades institucionales programadas aparecerán aquí ordenadas por fecha de inicio.</p>
+                        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
+                            <f:link.page pageUid="210" section="estudio-reporte" class="cta cta--solid">
+                                <span>Reportar una incidencia</span>
+                                <f:render partial="Icon" arguments="{name: 'arrow-right', size: 16}" />
+                            </f:link.page>
+                            <f:link.page pageUid="220" class="cta cta--outline">
+                                Consultar indicadores
+                            </f:link.page>
+                        </div>
+                    </div>
+                </f:else>
+            </f:if>
+            <f:if condition="{tambopataAgendaArchive}">
+                <details class="tambo-pub-card__detail">
+                    <summary>Archivo de actividades</summary>
+                    <f:render partial="Portals/TambopataAgendaList" arguments="{events: tambopataAgendaArchive}" />
+                </details>
+            </f:if>
+        </div>
+    </div>
+</section>

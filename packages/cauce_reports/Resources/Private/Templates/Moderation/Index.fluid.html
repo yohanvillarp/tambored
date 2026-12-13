@@ -5,6 +5,90 @@
     <f:if condition="{message}">
         <p>{message}</p>
     </f:if>
+    <form method="get" action="{filterAction}" class="mb-4">
+        <input type="hidden" name="token" value="{filterToken}" />
+        <label>Ámbito
+            <select name="scope" class="form-select">
+                <option value="">Todos</option>
+                <option value="participacion" selected="{scopeFilter == 'participacion'}">Participación</option>
+                <option value="ambiente" selected="{scopeFilter == 'ambiente'}">Ambiente</option>
+            </select>
+        </label>
+        <label>Estado
+            <select name="status" class="form-select">
+                <option value="">Todos</option>
+                <option value="pending_moderation" selected="{statusFilter == 'pending_moderation'}">En revisión</option>
+                <option value="needs_information" selected="{statusFilter == 'needs_information'}">Requiere información</option>
+                <option value="published" selected="{statusFilter == 'published'}">Publicado</option>
+                <option value="in_intervention" selected="{statusFilter == 'in_intervention'}">En intervención</option>
+                <option value="resolved" selected="{statusFilter == 'resolved'}">Resuelto</option>
+                <option value="rejected" selected="{statusFilter == 'rejected'}">Cerrado sin publicación</option>
+            </select>
+        </label>
+        <label>Código del caso <input class="form-control" name="case" value="{caseFilter}" maxlength="32" /></label>
+        <button class="btn btn-default" type="submit">Filtrar</button>
+    </form>
+    <f:if condition="{detail}">
+        <section class="panel panel-default mb-4">
+            <div class="panel-body">
+                <h2>{detail.publicCode} · {detail.title}</h2>
+                <p>{detail.description}</p>
+                <p>{detail.scope} · {detail.category} · {detail.status} · Procedencia: {detail.provenance}</p>
+                <p>Coordenadas {detail.latitude}, {detail.longitude}</p>
+                <f:if condition="{detail.intervention}">
+                    <h3>Intervención</h3>
+                    <p>{detail.intervention.status} · {detail.intervention.summary}</p>
+                </f:if>
+                <h3>Historial interno</h3>
+                <ol>
+                    <f:for each="{detail.history}" as="event">
+                        <li>{event.from} → {event.to} · {event.actor}<f:if condition="{event.note}"><p>{event.note}</p></f:if></li>
+                    </f:for>
+                </ol>
+                <f:if condition="{detail.actions}">
+                    <form method="post" class="mb-4">
+                        <input type="hidden" name="token" value="{token}" />
+                        <input type="hidden" name="publicCode" value="{detail.publicCode}" />
+                        <label class="d-block mb-2">Observación interna <textarea class="form-control" name="note" rows="2" maxlength="2000"></textarea></label>
+                        <f:if condition="{detail.status} == 'published'">
+                            <label class="d-block mb-2">Resumen público de la intervención <textarea class="form-control" name="publicSummary" rows="2" maxlength="1000"></textarea></label>
+                        </f:if>
+                        <f:for each="{detail.actions}" as="label" key="action">
+                            <button class="btn btn-default" type="submit" name="action" value="{action}">{label}</button>
+                        </f:for>
+                    </form>
+                </f:if>
+                <h3>Evidencias</h3>
+                <div class="d-flex flex-wrap gap-3">
+                    <f:for each="{detail.evidence}" as="photo">
+                        <figure>
+                            <img src="{photo.url}" alt="Evidencia {photo.role} del caso" width="220" loading="lazy" />
+                            <figcaption>
+                                <f:if condition="{photo.role} == 'before'"><f:then>Antes</f:then><f:else>Después</f:else></f:if>
+                                · <f:if condition="{photo.publicly_visible}"><f:then>Autorizada en casos públicos</f:then><f:else>Interna</f:else></f:if>
+                            </figcaption>
+                            <form method="post">
+                                <input type="hidden" name="token" value="{token}" />
+                                <input type="hidden" name="publicCode" value="{detail.publicCode}" />
+                                <input type="hidden" name="evidenceUid" value="{photo.uid}" />
+                                <f:if condition="{photo.publicly_visible}">
+                                    <f:then><button class="btn btn-default" name="action" value="hide_evidence">Retirar de la vista pública</button></f:then>
+                                    <f:else><button class="btn btn-default" name="action" value="share_evidence">Autorizar publicación de esta foto</button></f:else>
+                                </f:if>
+                            </form>
+                        </figure>
+                    </f:for>
+                </div>
+                <form method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="token" value="{token}" />
+                    <input type="hidden" name="publicCode" value="{detail.publicCode}" />
+                    <label>Momento <select name="role" class="form-select"><option value="before">Antes</option><option value="after">Después</option></select></label>
+                    <label>Fotografía interna <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required="required" /></label>
+                    <button class="btn btn-default" name="action" value="upload">Añadir evidencia</button>
+                </form>
+            </div>
+        </section>
+    </f:if>
     <table class="table table-striped">
         <thead>
             <tr>
@@ -21,17 +105,7 @@
                     <td>{report.status}</td>
                     <td>{report.title}</td>
                     <td>
-                        <f:if condition="{canModerate}">
-                        <form method="post">
-                            <input type="hidden" name="token" value="{token}" />
-                            <input type="hidden" name="publicCode" value="{report.publicCode}" />
-                            <input type="text" name="note" value="" placeholder="Nota" />
-                            <button type="submit" name="action" value="publish">Publicar</button>
-                            <button type="submit" name="action" value="reject">Rechazar</button>
-                            <button type="submit" name="action" value="intervene">Intervenir</button>
-                            <button type="submit" name="action" value="resolve">Resolver</button>
-                        </form>
-                        </f:if>
+                        <f:if condition="{report.detailUrl}"><a href="{report.detailUrl}">Abrir ficha</a></f:if>
                     </td>
                 </tr>
                 <f:if condition="{report.canDraft}">

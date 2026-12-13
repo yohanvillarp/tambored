@@ -1,0 +1,179 @@
+<html
+    xmlns:core="http://typo3.org/ns/TYPO3/CMS/Core/ViewHelpers"
+    xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+    data-namespace-typo3-fluid="true"
+>
+
+<f:asset.module identifier="bootstrap"/>
+<f:asset.module identifier="@typo3/backend/login.js"/>
+
+<div class="cauce-login">
+    <div class="cauce-login__backdrop" aria-hidden="true">
+        <img
+            src="{cauceLoginPhoto}"
+            alt=""
+            class="cauce-login__photo"
+            decoding="async"
+            fetchpriority="high"
+        />
+        <div class="cauce-login__vignette"></div>
+    </div>
+
+    <div class="cauce-login__grid">
+        <div class="cauce-login__editorial" aria-hidden="true">
+            <div class="cauce-login__brand-top">
+                <img
+                    src="{f:uri.resource(path: 'Brand/cauce-logo-dark.svg', extensionName: 'tambored_sitepackage')}"
+                    alt="Cauce"
+                    class="cauce-login__logo-dark"
+                    width="164"
+                    height="42"
+                />
+            </div>
+
+            <div class="cauce-login__statement">
+                <p class="cauce-login__headline">
+                    <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang_backend_login.xlf:login.territory.region" />
+                </p>
+                <p class="cauce-login__lead">
+                    <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang_backend_login.xlf:login.territory.caption" />
+                </p>
+                <p class="cauce-login__credit">
+                    <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang_backend_login.xlf:login.photo.credit" />
+                </p>
+            </div>
+        </div>
+
+        <section class="cauce-login__sheet-wrap">
+            <div class="cauce-login__sheet">
+                <header class="cauce-login__header">
+                    <img
+                        src="{f:uri.resource(path: 'Brand/cauce-logo-light.svg', extensionName: 'tambored_sitepackage')}"
+                        alt="Cauce"
+                        class="cauce-login__logo-mobile"
+                        width="136"
+                        height="35"
+                    />
+                    <h1 class="cauce-login__title">
+                        <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang_backend_login.xlf:login.title" />
+                    </h1>
+                    <p class="cauce-login__subtitle">
+                        <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang_backend_login.xlf:login.description" />
+                    </p>
+                </header>
+
+                <main class="cauce-login__main">
+                    <f:if condition="{action} == 'login'">
+                        <f:then>
+                            <f:if condition="{hasLoginError}">
+                                <div class="t3js-login-error cauce-login__error" id="t3-login-error" role="alert" aria-live="assertive">
+                                    <svg class="cauce-login__error-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                                        <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.6"/>
+                                        <path d="M10 6.2V10.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                                        <circle cx="10" cy="13.5" r="0.9" fill="currentColor"/>
+                                    </svg>
+                                    <p class="cauce-login__error-text">
+                                        <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang_backend_login.xlf:login.error.description" />
+                                    </p>
+                                </div>
+                            </f:if>
+                            <noscript>
+                                <f:be.infobox message="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang.xlf:login.error.javascript')}" state="{f:constant(name: 'TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::ERROR')}" />
+                            </noscript>
+                            <div class="hidden t3js-login-error-nocookies">
+                                <f:be.infobox message="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang.xlf:login.error.cookies')}" state="{f:constant(name: 'TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::ERROR')}" />
+                            </div>
+                            <div class="hidden t3js-login-error-noreferrer">
+                                <f:be.infobox message="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang.xlf:login.error.referrer')}" state="{f:constant(name: 'TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::ERROR')}" />
+                            </div>
+                            <div class="hidden t3js-login-warning-password-whitespace">
+                                <f:be.infobox state="{f:constant(name: 'TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::WARNING')}">
+                                    <f:translate key="LLL:EXT:backend/Resources/Private/Language/locallang.xlf:login.warning.whitespace-around-password" />
+                                    <button class="btn btn-link text-decoration-underline t3js-login-warning-password-whitespace-action" role="button">
+                                        <f:translate key="LLL:EXT:backend/Resources/Private/Language/locallang.xlf:login.warning.whitespace-around-password.action-link" />
+                                    </button>
+                                </f:be.infobox>
+                            </div>
+
+                            <div class="typo3-login-form t3js-login-formfields">
+                                <form action="{formActionUrl}" method="post" name="loginform" id="typo3-login-form" spellcheck="false" class="cauce-login__form">
+                                    <input type="hidden" name="login_status" value="login" />
+                                    <input type="hidden" name="userident" id="t3-field-userident" class="t3js-login-userident-field" value="" />
+                                    <input type="hidden" name="loginRefresh" value="{loginRefresh}" />
+                                    <input type="hidden" name="{requestTokenName}" value="{requestTokenValue}" />
+
+                                    <f:render section="loginFormFields" />
+
+                                    <div class="cauce-login__submit-wrap" id="t3-login-submit-section">
+                                        <button
+                                            class="cauce-login__submit t3js-login-submit"
+                                            id="t3-login-submit"
+                                            type="submit"
+                                            name="commandLI"
+                                            data-loading-text="{core:icon(identifier: 'spinner-circle', size: 'small')->f:format.htmlspecialchars()} {f:translate(key: 'LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang_backend_login.xlf:login.process')}"
+                                            autocomplete="off"
+                                        >
+                                            <span><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang_backend_login.xlf:login.submit" /></span>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <f:if condition="{enablePasswordReset}">
+                                <f:render section="ResetPassword" arguments="{_all}" optional="true" />
+                            </f:if>
+                        </f:then>
+                        <f:else if="{enablePasswordReset}">
+                            <f:render section="ResetPassword" arguments="{_all}" />
+                        </f:else>
+                        <f:else>
+                            <form action="{formActionUrl}" method="post" name="loginform" class="cauce-login__form">
+                                <input type="hidden" name="login_status" value="logout" />
+                                <div class="cauce-login__field">
+                                    <span class="cauce-login__label">
+                                        <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang_backend_login.xlf:login.username" />
+                                    </span>
+                                    <div class="cauce-login__current-user">{backendUser.username}</div>
+                                </div>
+                                <input type="hidden" name="p_field" value="" />
+                                <div class="cauce-login__submit-wrap">
+                                    <input
+                                        class="cauce-login__submit"
+                                        type="submit"
+                                        name="commandLO"
+                                        value="{f:translate(key: 'LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang_backend_login.xlf:login.logout')}"
+                                        id="t3-login-submit"
+                                    />
+                                </div>
+                            </form>
+                        </f:else>
+                    </f:if>
+
+                    <f:render partial="Login/LoginNews" arguments="{_all}" />
+                </main>
+
+                <footer class="cauce-login__footer">
+                    <button
+                        type="button"
+                        class="cauce-login__typo3-btn t3js-login-copyright-link collapsed"
+                        data-bs-target="#loginCopyright"
+                        data-bs-toggle="collapse"
+                        aria-expanded="false"
+                        aria-controls="loginCopyright"
+                    >
+                        <span>TYPO3 CMS</span>
+                    </button>
+                    <div id="loginCopyright" class="collapse">
+                        <div class="cauce-login__copyright">
+                            <p><f:format.raw>{copyright}</f:format.raw></p>
+                        </div>
+                    </div>
+                </footer>
+            </div>
+        </section>
+    </div>
+
+    <a href="{loginUrl}" id="t3js-login-url" data-referrer-check-enabled="{f:if(condition: '{referrerCheckEnabled}', then: '1', else: '0')}" aria-hidden="true" tabindex="-1"></a>
+</div>
+
+</html>

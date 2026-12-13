@@ -6,7 +6,17 @@ interface Attraction {
   tag: 'naturaleza' | 'cultura' | 'gastronomia' | string;
   slot: string;
   note: string;
-  coords: [number, number];
+  coords: [number, number] | null;
+  visitDetails: string;
+  officialUrl: string;
+  reviewedOn: string;
+  photos?: Array<{ url: string; alt: string; credit: string; creditUrl?: string }>;
+  activities?: string;
+  accessDetails?: string;
+  documentedDuration?: string;
+  durationMinutes?: number;
+  accessType?: string;
+  restrictions?: string;
 }
 
 const TAG_LABELS: Record<string, string> = {
@@ -23,23 +33,14 @@ function formatCoords(coords: [number, number]): string {
   return `${Math.abs(lat).toFixed(2)}°${lat < 0 ? 'S' : 'N'} · ${Math.abs(lon).toFixed(2)}°${lon < 0 ? 'W' : 'E'}`;
 }
 
-function buildItinerary(attractions: Attraction[], duration: string, interest: string): Attraction[] {
-  if (attractions.length === 0) return [];
-
-  const maxStops = duration === 'half' ? 2 : duration === 'one' ? 3 : 4;
-  let pool = attractions;
-
-  if (interest === 'naturaleza') {
-    const preferred = attractions.filter((a) => a.tag === 'naturaleza');
-    const rest = attractions.filter((a) => a.tag !== 'naturaleza');
-    pool = [...preferred, ...rest];
-  } else if (interest === 'cultura') {
-    const preferred = attractions.filter((a) => a.tag === 'cultura' || a.tag === 'gastronomia');
-    const rest = attractions.filter((a) => a.tag !== 'cultura' && a.tag !== 'gastronomia');
-    pool = [...preferred, ...rest];
-  }
-
-  return pool.slice(0, Math.min(maxStops, pool.length));
+function selectVisitOptions(attractions: Attraction[], minutes: number, interest: string, landOnly: boolean): Attraction[] {
+  return attractions.filter((attraction) => {
+    if (landOnly && attraction.accessType !== 'land') return false;
+    if (minutes > 0 && (!attraction.durationMinutes || attraction.durationMinutes > minutes)) return false;
+    if (interest === 'naturaleza') return attraction.tag === 'naturaleza';
+    if (interest === 'cultura') return attraction.tag === 'cultura' || attraction.tag === 'gastronomia';
+    return true;
+  }).slice(0, 4);
 }
 
 function renderTurismoState(
@@ -83,6 +84,7 @@ export function initTurismoPortal(): void {
   const list = root?.querySelector<HTMLElement>('[data-tur-list]') || null;
   const tablist = root?.querySelector<HTMLElement>('[data-tur-filters]') || null;
   const durationSel = planner?.querySelector<HTMLSelectElement>('[data-tur-duration]') || null;
+  const landOnly = planner?.querySelector<HTMLInputElement>('[data-tur-land-only]');
   const interestSel = planner?.querySelector<HTMLSelectElement>('[data-tur-interest]') || null;
   const routeTitle = planner?.querySelector<HTMLElement>('[data-tur-route-title]') || null;
   const routeList = planner?.querySelector<HTMLElement>('[data-tur-route-list]') || null;
@@ -123,6 +125,7 @@ export function initTurismoPortal(): void {
     filtered.forEach((item) => {
       const li = document.createElement('li');
       li.className = 'tur-item';
+      li.id = `atractivo-${item.id}`;
       li.setAttribute('data-motion-item', '');
       li.setAttribute('data-tur-tag', item.tag);
 
@@ -141,19 +144,82 @@ export function initTurismoPortal(): void {
       body.appendChild(h3);
       body.appendChild(p);
 
-      const coords = document.createElement('button');
-      coords.type = 'button';
-      coords.className = 'tur-item__coords tur-item__locate';
-      coords.textContent = `${formatCoords(item.coords)} · Ver en mapa`;
-      coords.addEventListener('click', () => {
-        if (map && Array.isArray(item.coords) && item.coords.length >= 2) {
-          document.getElementById('cauce-turismo-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          map.flyTo(item.coords, 13, { duration: 0.85 });
+      if (item.visitDetails || item.officialUrl || item.reviewedOn || item.accessDetails || item.activities || item.documentedDuration || item.restrictions) {
+        const details = document.createElement('details');
+        details.className = 'tur-item__visit';
+        const toggle = document.createElement('summary');
+        toggle.textContent = 'Preparar la visita';
+        details.appendChild(toggle);
+        let more = item.visitDetails || '';
+        if (item.accessDetails && more.startsWith(item.accessDetails)) more = more.slice(item.accessDetails.length).trim();
+        if (item.restrictions && more.endsWith(item.restrictions)) more = more.slice(0, -item.restrictions.length).trim();
+        if (more) {
+          const conditions = document.createElement('p');
+          conditions.textContent = more;
+          details.appendChild(conditions);
         }
-      });
-
+        for (const [label, value] of [
+          ['Actividades', item.activities],
+          ['Acceso', item.accessDetails],
+          ['Duración documentada', item.documentedDuration],
+          ['Restricciones', item.restrictions],
+        ]) {
+          if (!value) continue;
+          const detail = document.createElement('p');
+          detail.textContent = `${label} · ${value}`;
+          details.appendChild(detail);
+        }
+        if (item.officialUrl?.startsWith('https://')) {
+          const source = document.createElement('a');
+          source.href = item.officialUrl;
+          source.textContent = 'Consultar la fuente';
+          details.appendChild(source);
+        }
+        if (item.reviewedOn) {
+          const date = document.createElement('small');
+          date.textContent = `Revisión de la ficha: ${item.reviewedOn.split('-').reverse().join('/')}`;
+          details.appendChild(date);
+        }
+        body.appendChild(details);
+      }
+      for (const photo of item.photos || []) {
+        const src = new URL(photo.url, document.baseURI);
+        if (src.origin !== location.origin) continue;
+        const figure = document.createElement('figure');
+        const image = document.createElement('img');
+        image.src = src.href;
+        image.alt = photo.alt;
+        image.loading = 'lazy';
+        figure.appendChild(image);
+        if (photo.credit) {
+          const credit = document.createElement('figcaption');
+          if (photo.creditUrl?.startsWith('https://')) {
+            const attribution = document.createElement('a');
+            attribution.href = photo.creditUrl;
+            attribution.textContent = photo.credit;
+            credit.appendChild(attribution);
+          } else {
+            credit.textContent = photo.credit;
+          }
+          figure.appendChild(credit);
+        }
+        body.appendChild(figure);
+      }
       li.appendChild(body);
-      li.appendChild(coords);
+      const point = item.coords;
+      if (point) {
+        const locate = document.createElement('button');
+        locate.type = 'button';
+        locate.className = 'tur-item__coords tur-item__locate';
+        locate.textContent = `${formatCoords(point)} · Ver en mapa`;
+        locate.addEventListener('click', () => {
+          const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          document.getElementById('cauce-turismo-map')?.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth', block: 'center' });
+          if (reduceMotion) map?.setView(point, 13);
+          else map?.flyTo(point, 13, { duration: 0.85 });
+        });
+        li.appendChild(locate);
+      }
       list.appendChild(li);
       animateFeedbackReveal(li);
     });
@@ -181,7 +247,7 @@ export function initTurismoPortal(): void {
       return;
     }
 
-    const stops = buildItinerary(attractions, durationSel.value, interestSel.value);
+    const stops = selectVisitOptions(attractions, Number(durationSel.value), interestSel.value, landOnly?.checked ?? false);
     const durLabel = durationSel.options[durationSel.selectedIndex]?.text || '';
 
     if (stops.length === 0) {
@@ -189,16 +255,15 @@ export function initTurismoPortal(): void {
       renderTurismoState(
         routeList,
         'empty',
-        'Aún no hay atractivos publicados',
-        'Cuando se publiquen atractivos aparecerán aquí y en el mapa.'
+        'No hay lugares que cumplan los filtros',
+        'Cambia la duración, el interés o el tipo de acceso. Los lugares sin datos de duración no aparecen al filtrar por tiempo.'
       );
       return;
     }
 
-    if (routeTitle) routeTitle.textContent = `Recorrido sugerido · ${durLabel} (${stops.length} paradas)`;
+    if (routeTitle) routeTitle.textContent = `Selección orientativa · ${durLabel} (${stops.length} lugares)`;
     routeList.innerHTML = '';
 
-    const latlngs: [number, number][] = [];
 
     stops.forEach((stop, idx) => {
       const li = document.createElement('li');
@@ -221,7 +286,6 @@ export function initTurismoPortal(): void {
       routeList.appendChild(li);
 
       if (Array.isArray(stop.coords) && stop.coords.length >= 2) {
-        latlngs.push(stop.coords);
 
         if (routeLayer && typeof window.L !== 'undefined') {
           const popup = document.createElement('div');
@@ -246,12 +310,6 @@ export function initTurismoPortal(): void {
       }
     });
 
-    if (routeLayer && latlngs.length > 1 && typeof window.L !== 'undefined') {
-      window.L.polyline(latlngs, { color: '#0d6b73', weight: 2.8, dashArray: '6 6' }).addTo(routeLayer);
-      map?.fitBounds(latlngs, { padding: [36, 36], maxZoom: 13 });
-    } else if (map && latlngs.length === 1) {
-      map.setView(latlngs[0], 12);
-    }
 
     animateStageSwap(routeList);
   };
@@ -302,6 +360,7 @@ export function initTurismoPortal(): void {
   }
 
   durationSel?.addEventListener('change', updateRoute);
+  landOnly?.addEventListener('change', updateRoute);
   interestSel?.addEventListener('change', updateRoute);
 
   loadAttractions();

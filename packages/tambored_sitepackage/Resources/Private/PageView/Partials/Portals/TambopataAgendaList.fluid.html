@@ -1,0 +1,39 @@
+<ol class="tambo-agenda">
+    <f:for each="{events}" as="ev">
+        <li id="actividad-{ev.data.uid}" class="tambo-agenda__item" data-motion-item>
+            <span class="mono tambo-agenda__date">
+                <f:if condition="{ev.data.activity_date}">
+                    <time datetime="{ev.data.activity_date -> f:format.date(format: 'c')}">
+                        {ev.data.activity_date -> f:format.date(format: 'd/m/Y · H:i')}
+                    </time>
+                </f:if>
+                <f:if condition="{ev.categories.0.data.title}">
+                    <span class="tambo-agenda__cat"> · {ev.categories.0.data.title}</span>
+                </f:if>
+            </span>
+            <div>
+                <h3>{ev.data.title}</h3>
+                <a href="#actividad-{ev.data.uid}" class="ed-text-link">Enlace a esta actividad</a>
+                <f:if condition="{ev.images.0}">
+                    <figure class="tambo-pub-card__media" style="margin:10px 0;max-height:150px;">
+                        <f:image image="{ev.images.0}" alt="{ev.images.0.alternative}" title="{ev.images.0.title}" loading="lazy" />
+                    </figure>
+                </f:if>
+                <f:if condition="{ev.data.summary}">
+                    <p>{ev.data.summary}</p>
+                </f:if>
+                <f:if condition="{ev.data.author}">
+                    <span class="tambo-pub-card__author">Convoca: {ev.data.author}</span>
+                </f:if>
+                <f:if condition="{ev.data.bodytext}">
+                    <details class="tambo-pub-card__detail">
+                        <summary class="mono">Ver detalles de la actividad</summary>
+                        <div class="tambo-pub-card__richtext">
+                            <f:format.html>{ev.data.bodytext}</f:format.html>
+                        </div>
+                    </details>
+                </f:if>
+            </div>
+        </li>
+    </f:for>
+</ol>

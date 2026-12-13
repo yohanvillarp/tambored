@@ -1,0 +1,71 @@
+<html
+    xmlns:core="http://typo3.org/ns/TYPO3/CMS/Core/ViewHelpers"
+    xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+    data-namespace-typo3-fluid="true"
+>
+
+<f:layout name="CauceLogin" />
+
+<f:section name="loginFormFields">
+    <f:asset.module identifier="@typo3/backend/user-pass-login.js"/>
+
+    <div class="cauce-login__field t3js-login-username-section" id="t3-login-username-section">
+        <div class="form-control-wrap">
+            <div class="form-control-holder">
+                <label class="cauce-login__label" for="t3-username">
+                    <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang_backend_login.xlf:login.username" />
+                </label>
+                <div class="input-group cauce-login__control">
+                    <input
+                        type="text"
+                        id="t3-username"
+                        name="username"
+                        value="{presetUsername}"
+                        class="form-control cauce-login__input input-login t3js-capslockwarning t3js-login-username-field"
+                        autofocus="autofocus"
+                        autocomplete="username"
+                        required="required"
+                        spellcheck="false"
+                        data-capslockwarning-title="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang.xlf:login.error.capslock')}"
+                        data-capslockwarning-message="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang.xlf:login.error.capslockStatus')}"
+                    />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="cauce-login__field t3js-login-password-section" id="t3-login-password-section">
+        <div class="form-control-wrap">
+            <div class="form-control-holder">
+                <label class="cauce-login__label" for="t3-password">
+                    <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang_backend_login.xlf:login.password" />
+                </label>
+                <div class="input-group cauce-login__control">
+                    <input
+                        type="password"
+                        id="t3-password"
+                        name="p_field"
+                        value="{presetPassword}"
+                        class="form-control cauce-login__input input-login t3js-capslockwarning t3js-login-password-field"
+                        autocomplete="current-password"
+                        required="required"
+                        spellcheck="false"
+                        data-capslockwarning-title="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang.xlf:login.error.capslock')}"
+                        data-capslockwarning-message="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang.xlf:login.error.capslockStatus')}"
+                        data-passwordtoggle-label="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang.xlf:login.togglePassword')}"
+                    />
+                </div>
+            </div>
+        </div>
+    </div>
+</f:section>
+
+<f:section name="ResetPassword">
+    <div class="cauce-login__forgot">
+        <a href="{forgetPasswordUrl}" class="cauce-login__forgot-link">
+            <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang_backend_login.xlf:login.password_forget" />
+        </a>
+    </div>
+</f:section>
+
+</html>

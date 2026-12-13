@@ -1,0 +1,75 @@
+{
+  "plan-vial": {
+    "title": "Plan anual de mantenimiento vial — Tambopata",
+    "summary": "Plan simulado de Cauce para priorizar el mantenimiento vial en Puerto Maldonado, programar las intervenciones y registrar el cierre de cada caso.",
+    "citations": [
+      {
+        "claim": "La seguridad peatonal encabeza la priorización.",
+        "page": 1,
+        "quote": "La programación prioriza los cruces peatonales y accesos a equipamientos de uso frecuente."
+      },
+      {
+        "claim": "La verificación precede a la programación.",
+        "page": 1,
+        "quote": "Los reportes se verifican en campo antes de incorporar un tramo a la programación."
+      },
+      {
+        "claim": "El cierre exige una revisión del tramo.",
+        "page": 2,
+        "quote": "El cierre requiere una revisión posterior del tramo y un registro de las acciones ejecutadas."
+      }
+    ]
+  },
+  "residuos-drenajes-tambopata": {
+    "title": "Informe operativo de gestión de residuos y drenajes — Tambopata",
+    "summary": "Informe simulado de Cauce sobre el seguimiento de puntos de acumulación de residuos, la revisión de drenajes y los criterios para cerrar una intervención ambiental.",
+    "citations": [
+      {
+        "claim": "La ficha separa retiro y seguimiento.",
+        "page": 1,
+        "quote": "Cada punto de acumulación cuenta con una ficha de ubicación y un estado de seguimiento."
+      },
+      {
+        "claim": "Los accesos peatonales orientan el orden de atención.",
+        "page": 1,
+        "quote": "Se priorizan los puntos donde los residuos bloquean el paso peatonal o una rejilla de drenaje."
+      },
+      {
+        "claim": "El avance de limpieza se registra por punto.",
+        "page": 2,
+        "quote": "La revisión distingue las rejillas despejadas de los puntos que aún requieren inspección."
+      },
+      {
+        "claim": "La revisión posterior a la lluvia precede al cierre.",
+        "page": 2,
+        "quote": "El cierre se registra después de comprobar la evacuación de agua tras una nueva lluvia."
+      }
+    ]
+  },
+  "ejecucion-presupuestal-tambopata": {
+    "title": "Resumen de ejecución presupuestal operativa — Tambopata",
+    "summary": "Escenario presupuestal simulado de Cauce con S/ 200 000 programados y S/ 160 000 ejecutados, distribuidos entre mantenimiento vial, residuos y drenajes.",
+    "citations": [
+      {
+        "claim": "El escenario registra 80 % de ejecución.",
+        "page": 1,
+        "quote": "La ejecución simulada asciende a S/ 160 000 sobre S/ 200 000 programados, equivalente al 80 %."
+      },
+      {
+        "claim": "Mantenimiento vial concentra S/ 75 000 ejecutados.",
+        "page": 1,
+        "quote": "Mantenimiento vial registra S/ 75 000 ejecutados de S/ 90 000 programados."
+      },
+      {
+        "claim": "La ejecución en residuos suma S/ 50 000.",
+        "page": 2,
+        "quote": "Gestión de residuos registra S/ 50 000 ejecutados de S/ 70 000 programados."
+      },
+      {
+        "claim": "La ejecución en drenajes suma S/ 35 000.",
+        "page": 2,
+        "quote": "Drenajes registra S/ 35 000 ejecutados de S/ 40 000 programados."
+      }
+    ]
+  }
+}

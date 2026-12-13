@@ -10,6 +10,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use TamboRed\Sitepackage\Editorial\PortalComponents;
 use TYPO3\CMS\Core\Core\Bootstrap;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Database\Connection;
@@ -18,6 +19,7 @@ use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\StringUtility;
 
 #[AsCommand(
     name: 'tambored:editorial:seed',
@@ -37,7 +39,9 @@ final class SeedCauceEditorialCommand extends Command
 
     protected function configure(): void
     {
-        $this->addOption('adopt', null, InputOption::VALUE_REQUIRED, 'JSON revisado: clave de semilla a UID existente (o null para omitir)');
+        $this->addOption('adopt', null, InputOption::VALUE_REQUIRED, 'JSON revisado: clave de semilla a UID existente (o null para omitir)')
+            ->addOption('territorial', null, InputOption::VALUE_NONE, 'Instala las páginas de Tambopata y Ambiente')
+            ->addOption('composition', null, InputOption::VALUE_NONE, 'Migra únicamente los componentes de Layout y habilita su edición por portal');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -48,7 +52,17 @@ final class SeedCauceEditorialCommand extends Command
             throw new \RuntimeException('La semilla inicial debe ejecutarse en LIVE.');
         }
 
-        $blueprint = $this->editorialBlueprint();
+        $onlyComposition = $input->getOption('composition');
+        $onlyTerritorial = $input->getOption('territorial');
+        if ($onlyComposition && $onlyTerritorial) {
+            throw new \InvalidArgumentException('Selecciona una sola opción de inicialización.');
+        }
+        $blueprint = $onlyComposition
+            ? require __DIR__ . '/../../Configuration/Seed/PortalComposition.php'
+            : require __DIR__ . '/../../Configuration/Seed/TerritorialEditorial.php';
+        if (!$onlyComposition && !$onlyTerritorial) {
+            $blueprint = $this->editorialBlueprint() + $blueprint;
+        }
         $adoptions = $this->readAdoptions($input->getOption('adopt'), $blueprint);
         $connection = $this->connectionPool->getConnectionForTable(self::LEDGER);
         foreach (['pages', 'tt_content', self::ITEMS, 'sys_file_reference'] as $table) {
@@ -57,6 +71,19 @@ final class SeedCauceEditorialCommand extends Command
             }
         }
 
+        $failures = $this->seedPages($connection, $blueprint, $adoptions, $io);
+        if ($failures === 0) {
+            if ($onlyComposition) {
+                $this->grantCompositionPermissions();
+            } else {
+                $this->retireTerritorialPlaceholders($connection, $io);
+            }
+        }
+        return $failures === 0 ? Command::SUCCESS : Command::FAILURE;
+    }
+
+    private function seedPages(Connection $connection, array $blueprint, array $adoptions, SymfonyStyle $io): int
+    {
         $failures = 0;
         foreach ($blueprint as $pid => $blocks) {
             $previousUid = 0;
@@ -78,7 +105,84 @@ final class SeedCauceEditorialCommand extends Command
             }
         }
 
-        return $failures === 0 ? Command::SUCCESS : Command::FAILURE;
+        return $failures;
+    }
+
+    private function grantCompositionPermissions(): void
+    {
+        $connection = $this->connectionPool->getConnectionForTable('be_groups');
+        $data = [];
+        foreach ($connection->select(['uid', 'title', 'explicit_allowdeny', 'non_exclude_fields'], 'be_groups', ['deleted' => 0])->fetchAllAssociative() as $group) {
+            if (!preg_match('/^Cauce ([a-z]+) · Edición$/u', $group['title'], $match)) {
+                continue;
+            }
+            $types = PortalComponents::forPortal($match[1]);
+            if ($types === []) {
+                continue;
+            }
+            $ctypePermissions = array_map(static fn (string $type): string => 'tt_content:CType:' . $type, $types);
+            $updated = StringUtility::uniqueList(implode(',', [$group['explicit_allowdeny'], ...$ctypePermissions]));
+            if ($updated !== $group['explicit_allowdeny']) {
+                $data[$group['uid']]['explicit_allowdeny'] = $updated;
+            }
+            if (in_array('cauce_resource_search', $types, true)) {
+                $updated = StringUtility::uniqueList($group['non_exclude_fields'] . ',tt_content:subheader');
+                if ($updated !== $group['non_exclude_fields']) {
+                    $data[$group['uid']]['non_exclude_fields'] = $updated;
+                }
+            }
+        }
+        if ($data !== []) {
+            $handler = GeneralUtility::makeInstance(DataHandler::class);
+            $handler->start(['be_groups' => $data], []);
+            $handler->process_datamap();
+            if ($handler->errorLog !== []) {
+                throw new \RuntimeException('DataHandler: ' . implode(' | ', $handler->errorLog));
+            }
+        }
+    }
+
+    private function retireTerritorialPlaceholders(Connection $connection, SymfonyStyle $io): void
+    {
+        $placeholders = [
+            52 => [12, 'Seguridad Ciudadana', '', ''],
+            54 => [15, 'Programas ambientales', '<p>Consulta las líneas de trabajo ambiental de Cauce. Los programas de muestra identificados como simulados no corresponden a intervenciones gubernamentales.</p>', ''],
+            55 => [14, 'Publicaciones ambientales', '<p>Consulta publicaciones de Cauce sobre conservación y cuidado ambiental. Las publicaciones de muestra se identifican como tales.</p>', ''],
+            83 => [10, 'Gestión ambiental, limpieza pública y cuidado de cuencas.', 'Reúne programas de recolección de residuos, sensibilización ambiental y seguimiento de alertas ciudadanas en coordinación con el portal de Ambiente.', 't3://page?uid=13'],
+            84 => [11, 'Desarrollo social, inclusión y acompañamiento vecinal.', 'Espacio editorial para programas comunitarios, jornadas de atención y articulación con organizaciones vecinales de Puerto Maldonado y Tambopata.', 't3://page?uid=230'],
+            85 => [12, 'Seguridad ciudadana, iluminación y prevención barrial.', 'Coordina reportes de alumbrado público, señalización vial y puntos críticos urbanos para mejorar la seguridad cotidiana en los barrios.', 't3://page?uid=210'],
+        ];
+        $updates = [];
+        $deletions = [];
+        foreach ($placeholders as $uid => [$pid, $title, $body, $link]) {
+            $record = $connection->select(['*'], 'tt_content', ['uid' => $uid, 'pid' => $pid, 'deleted' => 0, 'hidden' => 0, 't3ver_wsid' => 0])->fetchAssociative();
+            if ($record === false || $record['header'] !== $title || (string)$record['bodytext'] !== $body || $record['tx_tambored_primary_link'] !== $link
+                || array_filter(array_intersect_key($record, array_flip(['image', 'assets', 'media', 'tx_tambored_items', 'header_link', 'subheader', 'pi_flexform', 'tx_tambored_secondary_link']))) !== []
+                || $connection->count('uid', 'tt_content', ['t3ver_oid' => $uid, 'deleted' => 0]) > 0
+                || $connection->count('uid', 'sys_file_reference', ['tablenames' => 'tt_content', 'uid_foreign' => $uid, 'deleted' => 0]) > 0
+                || $connection->count('recuid', 'sys_refindex', ['ref_table' => 'tt_content', 'ref_uid' => $uid]) > 0
+            ) {
+                continue;
+            }
+            if ($uid === 52) {
+                if ($record['CType'] === 'text' && !$connection->count('recuid', 'sys_refindex', ['tablename' => 'tt_content', 'recuid' => $uid])) {
+                    $deletions[$uid] = ['delete' => 1];
+                }
+                continue;
+            }
+            $updates[$uid] = ['hidden' => 1];
+        }
+        if ($updates === [] && $deletions === []) {
+            return;
+        }
+        $handler = GeneralUtility::makeInstance(DataHandler::class);
+        $handler->start(['tt_content' => $updates], ['tt_content' => $deletions]);
+        $handler->process_datamap();
+        $handler->process_cmdmap();
+        if ($handler->errorLog !== []) {
+            throw new \RuntimeException('DataHandler: ' . implode(' | ', $handler->errorLog));
+        }
+        $io->writeln(sprintf('Marcadores anteriores ocultados: %d. Elementos vacíos retirados: %d.', count($updates), count($deletions)));
     }
 
     private function readAdoptions(?string $path, array $blueprint): array
@@ -161,6 +265,11 @@ final class SeedCauceEditorialCommand extends Command
             throw new \RuntimeException(sprintf('UID %d sin registrar. Revisa su origen y usa --adopt.', $untracked));
         }
 
+        if ($previousUid === 0 && ($block['append'] ?? false)) {
+            $previousUid = (int)$connection->select(['uid'], 'tt_content', [
+                'pid' => $pid, 'colPos' => 0, 'deleted' => 0, 't3ver_wsid' => 0, 't3ver_state' => 0, 'sys_language_uid' => 0,
+            ], orderBy: ['sorting' => 'DESC', 'uid' => 'DESC'], limit: 1)->fetchOne();
+        }
         $uid = $this->insertBlock($connection, $pid, $previousUid, $block);
         $connection->update(self::LEDGER, ['content_uid' => $uid], ['seed_key' => $key]);
 
@@ -219,7 +328,11 @@ final class SeedCauceEditorialCommand extends Command
             'CType' => $block['CType'],
             'header' => $block['header'],
             'bodytext' => $block['bodytext'] ?? '',
+            'subheader' => $block['subheader'] ?? '',
         ];
+        if (isset($block['masthead'])) {
+            $content['tx_tambored_show_masthead'] = $block['masthead'];
+        }
         foreach (['kicker', 'headline_accent', 'primary_label', 'primary_link', 'secondary_label', 'secondary_link',
             'coords', 'place', 'anchor', 'surface'] as $field) {
             $content['tx_tambored_' . $field] = $block[$field] ?? ($field === 'surface' ? 'paper' : '');
@@ -238,10 +351,28 @@ final class SeedCauceEditorialCommand extends Command
         }
 
         $fileUid = null;
+        $image = [];
         if (isset($block['image'])) {
             $image = $block['image'];
             $fileUid = $this->ensureFalImage($image['file']);
             unset($image['file']);
+        } elseif (isset($block['photo_from'])) {
+            $sourceUid = $connection->select(['content_uid'], self::LEDGER, ['seed_key' => $block['photo_from']])->fetchOne();
+            $reference = $sourceUid ? $connection->select(
+                ['uid_local', 'alternative', 'title', 'description', 'crop', 'link'],
+                'sys_file_reference',
+                ['tablenames' => 'tt_content', 'fieldname' => 'image', 'uid_foreign' => $sourceUid, 'deleted' => 0, 'hidden' => 0, 't3ver_wsid' => 0],
+                orderBy: ['sorting_foreign' => 'ASC', 'uid' => 'ASC'],
+                limit: 1,
+                offset: 5,
+            )->fetchAssociative() : false;
+            if ($reference !== false) {
+                $fileUid = (int)$reference['uid_local'];
+                unset($reference['uid_local']);
+                $image = $reference;
+            }
+        }
+        if ($fileUid !== null) {
             $datamap['sys_file_reference']['NEWimage'] = [
                 'pid' => $pid,
                 'uid_local' => $fileUid,
@@ -262,13 +393,18 @@ final class SeedCauceEditorialCommand extends Command
 
         $ids = $dataHandler->substNEWwithIDs;
         $uid = (int)($ids[$parentKey] ?? 0);
-        $saved = $connection->select(['tx_tambored_items', 'image'], 'tt_content', ['uid' => $uid])->fetchAssociative();
+        $fields = ['tx_tambored_items', 'image'];
+        if (isset($block['masthead'])) {
+            $fields[] = 'tx_tambored_show_masthead';
+        }
+        $saved = $connection->select($fields, 'tt_content', ['uid' => $uid])->fetchAssociative();
         $items = $connection->select(['uid'], self::ITEMS, [
             'pid' => $pid, 'parent_uid' => $uid, 'parent_table' => 'tt_content',
             'parent_field' => 'tx_tambored_items', 'deleted' => 0, 't3ver_wsid' => 0,
         ], orderBy: ['sorting' => 'ASC'])->fetchFirstColumn();
         $expectedItems = array_map(static fn (string $id): int => (int)($ids[$id] ?? 0), $itemKeys);
         if ($saved === false || (int)$saved['tx_tambored_items'] !== count($itemKeys)
+            || (isset($block['masthead']) && (int)$saved['tx_tambored_show_masthead'] !== $block['masthead'])
             || array_map('intval', $items) !== $expectedItems
             || (int)$saved['image'] !== (int)($fileUid !== null)
             || ($fileUid !== null && $connection->select(['uid'], 'sys_file_reference', [
@@ -277,7 +413,7 @@ final class SeedCauceEditorialCommand extends Command
                 'pid' => $pid, 'deleted' => 0, 't3ver_wsid' => 0,
             ])->fetchOne() === false)
         ) {
-            throw new \RuntimeException('DataHandler guardó una relación editorial incompleta.');
+            throw new \RuntimeException('DataHandler guardó un registro editorial incompleto.');
         }
 
         return $uid;
@@ -550,40 +686,6 @@ final class SeedCauceEditorialCommand extends Command
                     'secondary_link' => 't3://page?uid=220',
                 ],
             ],
-            10 => [
-                'tambopata/gestion-ambiental/intro' => [
-                    'CType' => 'cauce_editorial_band',
-                    'surface' => 'paper',
-                    'kicker' => 'Área de gestión · Tambopata',
-                    'header' => 'Gestión ambiental, limpieza pública y cuidado de cuencas.',
-                    'bodytext' => 'Reúne programas de recolección de residuos, sensibilización ambiental y seguimiento de alertas ciudadanas en coordinación con el portal de Ambiente.',
-                    'primary_label' => 'Ir al mapa ambiental',
-                    'primary_link' => 't3://page?uid=13',
-                ],
-            ],
-            11 => [
-                'tambopata/desarrollo-social/intro' => [
-                    'CType' => 'cauce_editorial_band',
-                    'surface' => 'paper',
-                    'kicker' => 'Área de gestión · Tambopata',
-                    'header' => 'Desarrollo social, inclusión y acompañamiento vecinal.',
-                    'bodytext' => 'Espacio editorial para programas comunitarios, jornadas de atención y articulación con organizaciones vecinales de Puerto Maldonado y Tambopata.',
-                    'primary_label' => 'Consultar trámites y servicios',
-                    'primary_link' => 't3://page?uid=230',
-                ],
-            ],
-            12 => [
-                'tambopata/seguridad-ciudadana/intro' => [
-                    'CType' => 'cauce_editorial_band',
-                    'surface' => 'paper',
-                    'kicker' => 'Área de gestión · Tambopata',
-                    'header' => 'Seguridad ciudadana, iluminación y prevención barrial.',
-                    'bodytext' => 'Coordina reportes de alumbrado público, señalización vial y puntos críticos urbanos para mejorar la seguridad cotidiana en los barrios.',
-                    'primary_label' => 'Reportar un punto crítico',
-                    'primary_link' => 't3://page?uid=210',
-                ],
-            ],
-
             // Participación (UID 210) y su guía interior (UID 211)
             210 => [
                 'participa/home/intro' => [
@@ -624,8 +726,8 @@ final class SeedCauceEditorialCommand extends Command
                             'icon' => 'map-pin',
                         ],
                         [
-                            'title' => '4. Conserva tu código CAU',
-                            'body' => 'Tras la revisión humana podrás ver tu caso en el mapa, las intervenciones y las cifras públicas.',
+                            'title' => '4. Guarda tu comprobante privado',
+                            'body' => 'Usa el comprobante para saber si el reporte sigue en revisión o requiere información. El código CAU sirve para consultar el caso cuando se publique.',
                             'icon' => 'shield-check',
                         ],
                     ],

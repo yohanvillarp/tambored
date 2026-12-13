@@ -102,6 +102,7 @@ final class CommuniqueService
                 $query->expr()->eq('r.uid', $query->quoteIdentifier('c.report')),
             )
             ->where($query->expr()->eq('c.status', $query->createNamedParameter('published')))
+            ->andWhere($query->expr()->eq('r.provenance', $query->createNamedParameter('operational')))
             ->andWhere($query->expr()->in('r.status', $query->createNamedParameter(ReportStatus::PUBLIC_STATUSES, Connection::PARAM_STR_ARRAY)))
             ->orderBy('c.tstamp', 'DESC')
             ->addOrderBy('c.uid', 'DESC')

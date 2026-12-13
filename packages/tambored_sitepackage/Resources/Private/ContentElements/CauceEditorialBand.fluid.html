@@ -192,31 +192,56 @@
             </div>
 
             <f:if condition="{items}">
-                <ol class="ed-ledger" data-motion-ledger>
-                    <f:for each="{items}" as="item">
-                        <li class="ed-ledger__row" data-motion-row>
-                            <div class="ed-ledger__title">
-                                <h3>{item.data.title}</h3>
-                                <f:if condition="{item.data.subtitle}">
-                                    <span class="ed-ledger__tag">{item.data.subtitle}</span>
-                                </f:if>
-                            </div>
-                            <div class="ed-ledger__body">
-                                <f:if condition="{item.data.body}">
-                                    <p>{item.data.body}</p>
-                                </f:if>
-                                <f:if condition="{item.data.link}">
-                                    <div class="ed-axis__channel">
-                                        <f:link.typolink parameter="{item.data.link}" class="ed-text-link">
-                                            <span>{item.data.link_label -> f:or(alternative: 'Explorar')}</span>
-                                            <f:render partial="Icon" arguments="{name: 'arrow-right', size: 15}" />
-                                        </f:link.typolink>
-                                    </div>
-                                </f:if>
-                            </div>
-                        </li>
-                    </f:for>
-                </ol>
+                <f:if condition="{data.tx_tambored_anchor} == 'organizacion'">
+                    <div class="ed-org-chart" role="region" aria-label="Estructura organizacional de Cauce">
+                        <div class="ed-org-root">
+                            <strong>Dirección General</strong>
+                            <span>Coordinación estratégica y representación institucional en Madre de Dios</span>
+                        </div>
+                        <div class="ed-org-stem" aria-hidden="true"></div>
+                        <ol class="ed-org-branches">
+                            <f:for each="{items}" as="item">
+                                <li class="ed-org-node">
+                                    <f:if condition="{item.data.subtitle}">
+                                        <span class="ed-org-node__scope">{item.data.subtitle}</span>
+                                    </f:if>
+                                    <h3>{item.data.title}</h3>
+                                    <f:if condition="{item.data.body}">
+                                        <p>{item.data.body}</p>
+                                    </f:if>
+                                </li>
+                            </f:for>
+                        </ol>
+                    </div>
+                </f:if>
+
+                <f:if condition="{data.tx_tambored_anchor} != 'organizacion'">
+                    <ol class="ed-ledger" data-motion-ledger>
+                        <f:for each="{items}" as="item">
+                            <li class="ed-ledger__row" data-motion-row>
+                                <div class="ed-ledger__title">
+                                    <h3>{item.data.title}</h3>
+                                    <f:if condition="{item.data.subtitle}">
+                                        <span class="ed-ledger__tag">{item.data.subtitle}</span>
+                                    </f:if>
+                                </div>
+                                <div class="ed-ledger__body">
+                                    <f:if condition="{item.data.body}">
+                                        <p>{item.data.body}</p>
+                                    </f:if>
+                                    <f:if condition="{item.data.link}">
+                                        <div class="ed-axis__channel">
+                                            <f:link.typolink parameter="{item.data.link}" class="ed-text-link">
+                                                <span>{item.data.link_label -> f:or(alternative: 'Explorar')}</span>
+                                                <f:render partial="Icon" arguments="{name: 'arrow-right', size: 15}" />
+                                            </f:link.typolink>
+                                        </div>
+                                    </f:if>
+                                </div>
+                            </li>
+                        </f:for>
+                    </ol>
+                </f:if>
             </f:if>
 
             <f:if condition="{data.tx_tambored_primary_label} || {data.tx_tambored_secondary_label}">
@@ -317,9 +342,15 @@
                         <li class="ed-flow-step" data-motion-row>
                             <span class="ed-flow-step__dot" aria-hidden="true"></span>
                             <div>
+                                <f:if condition="{item.data.subtitle}">
+                                    <span class="ed-ledger__tag">{item.data.subtitle}</span>
+                                </f:if>
                                 <h3>{item.data.title}</h3>
                                 <f:if condition="{item.data.body}">
                                     <p>{item.data.body}</p>
+                                </f:if>
+                                <f:if condition="{item.data.link} && {item.data.link_label}">
+                                    <f:link.typolink parameter="{item.data.link}" class="ed-text-link">{item.data.link_label}</f:link.typolink>
                                 </f:if>
                             </div>
                         </li>

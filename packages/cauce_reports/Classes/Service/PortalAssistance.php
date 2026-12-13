@@ -36,6 +36,7 @@ final class PortalAssistance
                     'identifier' => $row['identifier'],
                     'summary' => $row['heading'],
                     'blocks' => $this->guideBlocks($row['blocks']),
+                    'officialUrl' => $row['officialUrl'],
                     'disclaimer' => $row['disclaimer'] ?: 'Orientación general. Confirma la información con la entidad competente.',
                 ];
                 return $result;

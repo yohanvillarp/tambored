@@ -1,0 +1,26 @@
+<section class="doc-hero doc-hero--portal" data-scroll-hero>
+    <div class="doc-hero__media" aria-hidden="true">
+        <f:if condition="{images.0}">
+            <f:image image="{images.0}" alt="{images.0.alternative}" loading="eager" additionalAttributes="{data-scroll-hero-img: ''}" />
+        </f:if>
+        <div class="doc-hero__scrim"></div>
+    </div>
+    <div class="wrap doc-hero__body">
+        <div class="doc-hero__copy" data-scroll-hero-copy>
+            <h1>{data.header -> f:or(alternative: settings.cauce.portalHeadline)}</h1>
+            <p class="doc-hero__lead">{data.bodytext -> f:or(alternative: settings.cauce.portalLead)}</p>
+            <div class="doc-hero__actions">
+                <f:link.page pageUid="210" additionalParams="{ambito: 'ambiente'}" section="estudio-reporte" class="cta cta--light">Reportar alerta ambiental</f:link.page>
+                <a class="cta cta--outline-dark" href="#mapa-publico">Explorar mapa ambiental</a>
+            </div>
+        </div>
+    </div>
+    <f:if condition="{images.0.description}">
+        <div class="doc-hero__footer">
+            <div class="wrap doc-hero__meta">
+                <span class="doc-hero__loc">Madre de Dios · Monitoreo ambiental y conservación</span>
+                <span class="doc-hero__credit">{images.0.description}</span>
+            </div>
+        </div>
+    </f:if>
+</section>

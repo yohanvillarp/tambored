@@ -26,7 +26,7 @@ El orden de trabajo sale de las dependencias técnicas, la calidad, la mantenibi
 
 El primer conjunto integrado —reporte, moderación, mapa, intervención, indicador y comunicado— es la primera entrega coherente. El producto sigue incluyendo los siete portales y las capacidades investigadas: SAM 3.1, procesamiento documental, transcripción de voz e interfaces generativas. Cada una entra cuando sus dependencias están resueltas y la implementación es verificable.
 
-Prueba el comportamiento que añade Cauce y confía en las APIs nativas de TYPO3 cuando su uso está documentado. Reutiliza las pruebas, las herramientas y las comprobaciones válidas. Añade regresiones proporcionales al riesgo de seguridad, permisos e integridad. Concentra el trabajo en las funcionalidades del producto y evita auditorías repetidas y entornos auxiliares para casos menores.
+Concentra el trabajo en culminar las funcionalidades, la calidad editorial, la experiencia de usuario y la preparación para producción. Aplica la verificación proporcional descrita abajo. Reducir comprobaciones redundantes no reduce el alcance funcional.
 
 Toda integración de IA debe resolver una necesidad concreta de la ciudadanía, los visitantes, la organización o el territorio. Evalúa quién se beneficia, qué valor aporta frente a una solución convencional, su coherencia con el propósito institucional, su confiabilidad, su privacidad y su costo operativo. Juzga la innovación por su utilidad. La disponibilidad de una API o el interés de demostrar lo que genera no bastan para incorporar una funcionalidad.
 
@@ -57,7 +57,7 @@ No todo vive en `tt_content`. Un reporte, su evidencia, su intervención, su com
 - Las estadísticas salen de registros verificables. Un modelo generativo no inventa cifras, requisitos legales ni dimensiones físicas.
 - La IA propone; una persona confirma antes de publicar o de dar por válida una clasificación.
 - Un paquete nuevo solo aparece cuando tiene código y una responsabilidad distinta. No crear extensiones vacías para completar un diagrama.
-- Los cambios deben ser pequeños. Si Antigravity está editando un archivo, no modificar ese mismo archivo a la vez.
+- Los cambios deben ser pequeños. Revisa el diff antes de editar y conserva el trabajo existente.
 
 ## Configuración y secretos
 
@@ -73,11 +73,18 @@ No todo vive en `tt_content`. Un reporte, su evidencia, su intervención, su com
 - Después de cambiar configuración de sitio, validar con `ddev exec php vendor/bin/typo3 site:validate`.
 - No dar por corregido un dominio solo porque DDEV lo anuncia. TYPO3 tiene que resolver un sitio.
 
+## Validación proporcional
+
+- Reutiliza los resultados previos. Repite una prueba superada solo si el cambio afecta al comportamiento que cubre.
+- Agrupa comprobaciones relacionadas y usa pruebas de humo para cambios ordinarios. Para cambios editoriales y visuales, verifica recorridos representativos en navegador.
+- Reserva las pruebas específicas para permisos, privacidad, persistencia, seguridad e integraciones externas. Prueba la implementación de Cauce y confía en el comportamiento documentado de TYPO3 Core.
+- Aplica las skills para implementar y elegir las comprobaciones pertinentes. Evita auditorías completas de rutina e infraestructura de pruebas sin una necesidad concreta. Registra brevemente el resultado y las limitaciones relevantes.
+
 ## Skills compartidas
 
 Codex y Antigravity descubren las skills del proyecto en `.agents/skills/`. Se conservan los enlaces de compatibilidad de `.gemini/skills/` y los enlaces históricos de Cursor. La procedencia, las licencias y las exclusiones están en `.agents/skills/PROVENANCE.md`.
 
-Antigravity usa `frontend-design` para dirección artística y composición editorial, `animate` para movimiento, `maps` para cartografía accesible y `forms` para formularios y validación. Usa `typo3-playwright` para verificar en navegador los cambios que lo requieran. Aplica estas guías a la identidad documental de Madre de Dios y al stack existente. Conserva el contenido en TYPO3, los medios en FAL y los datos verificables como fuente común de mapas, tablas e indicadores. Reutiliza Motion, Leaflet y los componentes existentes y comprueba teclado, pantallas estrechas, movimiento reducido y rendimiento según el cambio.
+Usa `frontend-design` para dirección artística y composición editorial, `animate` para movimiento, `maps` para cartografía accesible y `forms` para formularios y validación. Usa `typo3-playwright` para verificar en navegador los cambios que lo requieran. Aplica estas guías a la identidad documental de Madre de Dios y al stack existente. Conserva el contenido en TYPO3, los medios en FAL y los datos verificables como fuente común de mapas, tablas e indicadores. Reutiliza Motion, Leaflet y los componentes existentes y comprueba teclado, pantallas estrechas, movimiento reducido y rendimiento según el cambio.
 
 Una skill no autoriza a reinstalar TYPO3, borrar la base, ejecutar instaladores ni cambiar grupos de backend. Si discrepa con `vendor/` o con la documentación de TYPO3 14.3.12, manda la instalación.
 
@@ -85,11 +92,9 @@ Una skill no autoriza a reinstalar TYPO3, borrar la base, ejecutar instaladores 
 
 ## Coordinación
 
-**Codex** lleva arquitectura, extensiones TYPO3, PHP, dominio, persistencia, TCA, DataHandler, IRRE, FAL, Workspaces, permisos, APIs, IA, seguridad, pruebas automatizadas e infraestructura de producción.
+Codex puede trabajar de principio a fin en backend, frontend, diseño, experiencia de usuario, contenidos, IA e infraestructura, dentro de las autorizaciones correspondientes. Aplica las skills pertinentes a cada tarea. Antigravity puede colaborar cuando se use, sin una división obligatoria de responsabilidades ni una dependencia para cerrar entregas.
 
-**Antigravity** lleva identidad visual, sistema de diseño, Fluid, CSS, TypeScript, Motion, Kori, Phosphor Icons, Leaflet, experiencia de usuario, componentes editoriales, interfaces interactivas y pruebas de navegador.
-
-En un cambio compartido, cada agente revisa el diff y deja su alcance y los archivos en uso en [la hoja de ruta](docs/12-roadmap.md#coordinación-activa). Actualiza la nota al terminar. Los cambios de datos entre backend y frontend se acuerdan en `docs/contracts/` antes de cambiar a sus consumidores. Los informes de `docs/research/` conservan su autoría y contexto histórico.
+Conserva la identidad visual, las decisiones arquitectónicas y TYPO3 como base del producto. Registra en [la hoja de ruta](docs/12-roadmap.md#coordinación-activa) el alcance de cambios compartidos y documenta las ampliaciones de contratos en `docs/contracts/`. Mantén el contexto histórico de `docs/research/`. Prioriza entregables verificables y pruebas proporcionales al cambio.
 
 ## Dónde leer
 

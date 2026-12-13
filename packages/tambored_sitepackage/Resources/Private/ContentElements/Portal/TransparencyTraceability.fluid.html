@@ -1,0 +1,62 @@
+<f:render partial="ReportTracker" />
+
+<section class="section-band section-band--stone" data-motion-reveal>
+    <div class="wrap">
+        <div class="section-intro">
+            <div>
+                <h2>Sigue el recorrido de cada caso público.</h2>
+            </div>
+            <p>
+                Selecciona un reporte registrado para contrastar en qué etapa del circuito se encuentra y cómo impacta en las cifras de Transparencia.
+            </p>
+        </div>
+
+        <div class="trace-grid" data-trans-traceability>
+            <div class="trace-list" data-trace-list role="listbox" aria-label="Casos públicos verificables">
+                <p style="color:var(--ink-muted);font-size:14px;">Cargando casos verificables…</p>
+            </div>
+
+            <div class="trace-stage" data-trace-stage aria-live="polite">
+                <div class="trace-stage__head">
+                    <span class="mono" data-trace-code>—</span>
+                    <span class="status-tag" data-trace-status>Selecciona un caso</span>
+                </div>
+                <h3 data-trace-title>Trazabilidad de reportes en Tambopata</h3>
+                <p data-trace-desc style="color:var(--ink-secondary);margin:0 0 24px;">
+                    Elige cualquiera de los registros de la columna izquierda para inspeccionar su recorrido completo.
+                </p>
+
+                <ol class="trace-steps" data-trace-steps>
+                    <li class="trace-step" data-step="1">
+                        <span class="mono trace-step__num">01</span>
+                        <div>
+                            <strong>Reporte recibido</strong>
+                            <span>Evidencia registrada con ubicación consentida en Tambopata.</span>
+                        </div>
+                    </li>
+                    <li class="trace-step" data-step="2">
+                        <span class="mono trace-step__num">02</span>
+                        <div>
+                            <strong>Revisión y publicación</strong>
+                            <span>Validación humana previa a su aparición en el mapa abierto.</span>
+                        </div>
+                    </li>
+                    <li class="trace-step" data-step="3">
+                        <span class="mono trace-step__num">03</span>
+                        <div>
+                            <strong>Intervención en campo</strong>
+                            <span>Asignación al área responsable y seguimiento de obra o atención.</span>
+                        </div>
+                    </li>
+                    <li class="trace-step" data-step="4">
+                        <span class="mono trace-step__num">04</span>
+                        <div>
+                            <strong>Cierre y actualización de cifras</strong>
+                            <span>Resolución reflejada automáticamente en los indicadores públicos.</span>
+                        </div>
+                    </li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</section>

@@ -16,6 +16,16 @@ return [
         ],
     ],
     'columns' => [
+        'provenance' => [
+            'label' => 'Procedencia del caso',
+            'exclude' => true,
+            'config' => ['type' => 'select', 'renderType' => 'selectSingle', 'items' => [
+                ['label' => 'Sin verificar', 'value' => 'unverified'],
+                ['label' => 'Operativo', 'value' => 'operational'],
+                ['label' => 'Referencia', 'value' => 'reference'],
+            ]],
+        ],
+        'receipt_digest' => ['config' => ['type' => 'passthrough']],
         'public_code' => [
             'label' => 'Código',
             'config' => ['type' => 'input'],
@@ -75,7 +85,7 @@ return [
     ],
     'types' => [
         '0' => [
-            'showitem' => 'public_code, title, scope, status, territory, category, department, description, latitude, longitude, location_consent, duplicate_of, ai_proposal, self_check',
+            'showitem' => 'provenance, public_code, title, scope, status, territory, category, department, description, latitude, longitude, location_consent, duplicate_of, ai_proposal, self_check',
         ],
     ],
 ];

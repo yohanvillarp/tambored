@@ -17,3 +17,6 @@ services:
 
   Cauce\Ai\Log\OperationLog:
     alias: Cauce\Ai\Log\DatabaseOperationLog
+
+  Cauce\Ai\Client\HttpPoster:
+    alias: Cauce\Ai\Client\Typo3HttpPoster

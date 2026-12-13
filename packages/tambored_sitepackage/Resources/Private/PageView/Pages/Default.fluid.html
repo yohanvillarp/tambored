@@ -23,28 +23,6 @@
         </f:else>
     </f:if>
 
-    <f:if condition="{page.pageRecord.uid} == 212">
-        <f:render partial="Portals/ParticipaMapOnly" arguments="{_all}" />
-    </f:if>
-
-    <f:if condition="{page.pageRecord.uid} == 221">
-        <f:render partial="Portals/TransparenciaPanel" arguments="{_all}" />
-    </f:if>
-
-    <f:if condition="{page.pageRecord.uid} == 222">
-        <f:render partial="Portals/TransparenciaDocs" arguments="{_all}" />
-    </f:if>
-
-    <f:if condition="{page.pageRecord.uid} == 231">
-        <f:render partial="Portals/ServiciosHome" arguments="{_all}" />
-    </f:if>
-
-    <f:if condition="{page.pageRecord.uid} == 241">
-        <f:render partial="Portals/TurismoHome" arguments="{_all}" />
-    </f:if>
-
-    <f:if condition="!{isFunctionalInterior}">
-        <f:render.contentArea contentArea="{content.main}" />
-    </f:if>
+    <f:render.contentArea contentArea="{content.main}" />
 </main>
 </f:section>

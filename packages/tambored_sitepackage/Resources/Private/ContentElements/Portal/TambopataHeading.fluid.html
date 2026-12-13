@@ -1,0 +1,36 @@
+<section class="tambo-masthead tambo-masthead--doc">
+    <div class="wrap">
+        <div class="tambo-masthead__grid">
+            <div>
+                <h1>{data.header -> f:or(alternative: settings.cauce.portalHeadline)}</h1>
+                <p class="tambo-masthead__lead">
+                    {data.bodytext -> f:or(alternative: settings.cauce.portalLead)}
+                </p>
+            </div>
+
+            <aside class="tambo-pulse tambo-pulse--dark" data-cauce-live-indicators aria-label="Resumen verificado de atención en Tambopata">
+                <div class="tambo-pulse__head">
+                    <span>Seguimiento en Tambopata</span>
+                </div>
+                <dl class="tambo-pulse__stats">
+                    <div>
+                        <dt>Casos públicos</dt>
+                        <dd class="tabular" data-kpi="publicTotal">—</dd>
+                    </div>
+                    <div>
+                        <dt>En intervención</dt>
+                        <dd class="tabular" data-kpi="in_intervention">—</dd>
+                    </div>
+                    <div>
+                        <dt>Resueltos</dt>
+                        <dd class="tabular" data-kpi="resolved">—</dd>
+                    </div>
+                </dl>
+                <div class="tambo-pulse__links">
+                    <f:link.page pageUid="210">Ir a Participación</f:link.page>
+                    <f:link.page pageUid="220">Ver Transparencia</f:link.page>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>

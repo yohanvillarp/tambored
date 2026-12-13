@@ -1,0 +1,26 @@
+<section class="section-band section-band--stone">
+    <div class="wrap">
+        <div class="section-intro">
+            <div>
+                <h2>Líneas de trabajo en Tambopata.</h2>
+            </div>
+            <p>
+                Explora las secciones territoriales de este portal para conocer programas, líneas de acción y publicaciones temáticas.
+            </p>
+        </div>
+
+        <ol class="tambo-areas-strip">
+            <f:for each="{mainMenu}" as="item">
+                <li class="tambo-area-row">
+                    <a href="{item.link}" class="tambo-area-row__link">
+                        <h3>{item.title}</h3>
+                        <span class="ed-text-link">
+                            <span>Explorar sección</span>
+                            <f:render partial="Icon" arguments="{name: 'arrow-right', size: 15}" />
+                        </span>
+                    </a>
+                </li>
+            </f:for>
+        </ol>
+    </div>
+</section>

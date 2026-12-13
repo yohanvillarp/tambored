@@ -64,9 +64,4 @@ final class ContentCatalog
             ['identifier' => 'mercado', 'title' => 'Mercado Modelo y sabores amazónicos', 'tag' => 'gastronomia', 'slot' => 'Mediodía', 'note' => 'Frutas de estación y cocina tradicional local.', 'latitude' => -12.5964, 'longitude' => -69.1889],
         ];
     }
-
-    public static function samplePdf(): string
-    {
-        return "%PDF-1.1\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n";
-    }
 }

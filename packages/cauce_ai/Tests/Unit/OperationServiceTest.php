@@ -69,6 +69,31 @@ final class OperationServiceTest extends TestCase
         $validator->validate($schema, $payload);
     }
 
+    public function testPublishedResourceSelectionUsesFixedSchemaAndSimulatedTransport(): void
+    {
+        $poster = $this->createMock(HttpPoster::class);
+        $poster->expects(self::once())->method('post')->willReturnCallback(
+            static function (string $url, array $headers, string $body): array {
+                $payload = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+                self::assertSame(SchemaCatalog::SELECTION, $payload['response_format']['json_schema']['name']);
+                self::assertSame('page-210', json_decode($payload['messages'][1]['content'], true)['candidates'][0]['id']);
+                return ['status' => 200, 'body' => '{"choices":[{"message":{"content":"{\"ids\":[\"page-210\"]}"}}]}'];
+            },
+        );
+        putenv('CAUCE_AI_MODE=live');
+        putenv('CAUCE_META_API_KEY=unit-fixture');
+        try {
+            $selection = $this->service(new MemoryOperationLog(), poster: $poster)->run('resources.select', [
+                'scope' => 'cauce', 'query' => 'Reportar un bache',
+                'candidates' => [['id' => 'page-210', 'title' => 'Participación', 'text' => 'Reportes']],
+            ]);
+            self::assertSame(['ids' => ['page-210']], $selection->proposal);
+        } finally {
+            putenv('CAUCE_AI_MODE');
+            putenv('CAUCE_META_API_KEY');
+        }
+    }
+
     public function testLiveClientRetriesOnceOn503(): void
     {
         $calls = 0;

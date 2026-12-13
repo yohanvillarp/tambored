@@ -1,43 +1,48 @@
-# Despliegue
+# Operación de Cauce y preparación para Azure
 
-Estado el 3 de diciembre de 2026: hay una base reproducible en el repositorio y no hay infraestructura de Azure creada ni modificada.
+DDEV sirve los siete sitios locales. Los archivos de [producción](../deploy/) preparan la pila existente para una VM Linux en Azure. El despliegue y el DNS requieren autorización por separado.
 
-## Decisiones confirmadas
+## Proveedores en DDEV
 
-- DDEV permanece solo en local. Producción usa su propio `TYPO3_CONTEXT=Production`, el valor por defecto cuando la variable no se define.
-- La base de producción no se importa encima en cada versión. El volúmen de MariaDB, `public/fileadmin` y `var` se conservan.
-- Los árboles iniciales se crean con `ddev exec php vendor/bin/typo3 tambored:sites:ensure` o el mismo comando dentro del contenedor de producción, una vez, sobre una base vacía de esas páginas. La segunda ejecución no duplica.
-- El respaldo anterior a este cambio local está en `var/backups/pre-cauce-sites-2026-12-03.sql.gz`. Git lo ignora.
+El archivo privado es `/home/nikelyh/projects/tambored/.env`. Está excluido de Git y se conserva con permisos 0600. Edita los valores en el archivo mediante tu editor o gestor de secretos. Mantén las claves fuera de comandos, capturas y conversaciones.
 
-## Propuesta lista para revisar, no arrancada
-
-| Archivo | Función |
+| Variable | Valor de trabajo habitual |
 |---|---|
-| `deploy/compose.yaml` | MariaDB 11.8 y un servicio web PHP 8.4, con volúmenes persistentes. Escucha en `127.0.0.1:8080` para dejar el HTTPS a un proxy. |
-| `deploy/Dockerfile` | Instala dependencias con Composer. No se ha construido. |
-| `deploy/.env.example` | Nombres de variables, sin contraseñas. |
-| `deploy/additional.production.php.example` | Base y `trustedHostsPattern` leídos del entorno. No reemplaza el `additional.php` de DDEV. |
-| `.github/workflows/ci.yml` | Valida `composer.json` en PHP 8.4. No despliega. |
+| `CAUCE_EDITORIAL_AI_MODE` | `live` |
+| `CAUCE_OPENAI_MODEL` | `gpt-5.4-mini`, configurable |
+| `CAUCE_OPENAI_API_KEY` | Clave del proyecto Cauce |
+| `CAUCE_OPENAI_DAILY_REQUESTS` | `25` |
+| `CAUCE_AI_MODE` | `live` |
+| `CAUCE_META_API_KEY` | Clave de Meta Model API |
+| `CAUCE_AI_DAILY_LIMIT` | `200` |
+| `CAUCE_PUBLIC_ASSIST_MODE` | `live` |
 
-Las imágenes usan etiquetas flotantes (`mariadb:11.8`, `webdevops/php-nginx:8.4`). Antes del primer arranque real hay que fijar el digest, añadir un `.dockerignore` que no rompa DDEV y comprobar que el healthcheck de MariaDB existe en esa etiqueta.
+PHP carga el archivo al iniciar las operaciones. Para aplicar cambios en los controles de TYPO3, ejecuta `ddev exec php vendor/bin/typo3 cache:flush` y reabre el registro. La configuración del proceso prevalece cuando define otra variable con el mismo nombre. Cambiar el archivo privado no requiere reiniciar DDEV.
 
-Un proxy delante de la VM debe terminar HTTPS y redirigir el puerto 80. Un certificado `*.nikelyh.com` no cubre `tambopata.cauce.nikelyh.com`. Hace falta `*.cauce.nikelyh.com` o un nombre por portal.
+OpenAI devolvió un resultado válido para `gpt-5.4-mini` mediante Responses API. Meta devolvió y registró resultados válidos para extracción con verificación de citas, redacción y transcripción. También respondió al selector compartido, pero el destino obtenido en la comprobación fue menos pertinente que el esperado. El selector ahora acota el conjunto con señales del catálogo y conserva la búsqueda directa cuando la selección no supera la validación. La comprobación posterior de esa pertinencia contra el proveedor queda pendiente. Se conserva la evidencia histórica de clasificación, SAM y selección de trámites. Las operaciones nuevas quedaron en las bitácoras sin exponer claves. La consulta documental local recupera pasajes por página y Meta selecciona entre ellos. La interfaz indica cuándo utiliza búsqueda directa, selección asistida o documentos de referencia.
 
-La primera base de producción se inicializa con el instalador o con una copia consciente del respaldo, y después se ejecuta `tambored:sites:ensure`. Un despliegue posterior hace `composer install --no-dev`, actualiza el esquema si hace falta y vacía cachés. No lanza el volcado SQL.
+Desde [TYPO3 en DDEV](https://cauce.ddev.site/typo3/) con un perfil editorial, abre un registro guardado y usa **Asistencia editorial**. En CKEditor, una selección continua de texto se puede reemplazar. Las selecciones de varios bloques pueden aportar contexto para añadir un borrador al final. Se conservan los controles normales de revisión y guardado.
 
-## Dependencias pendientes
+## Cuentas
 
-- Región, tamaño de VM, créditos y el proxy elegido.
-- DNS de los siete nombres.
-- Autorización para crear o cambiar recursos en Azure.
+`nikelyh`, `editor_tambored` y `editor_ambiental` están habilitadas. `revisor_cauce` y `publicador_cauce` conservan sus grupos y siguen deshabilitadas. Sus correos están pendientes de registrar. En **Administración → Usuarios → Usuarios del backend**, edita cada cuenta, confirma que los grupos y el rol siguen siendo correctos y establece una contraseña individual con tu gestor de contraseñas. Registra el correo de su titular y habilita la cuenta. Para las cuentas activas, el titular puede cambiar su contraseña en las preferencias de TYPO3; el administrador puede iniciar la recuperación desde Usuarios del backend si el correo está configurado y se comprobó su entrega. Las credenciales de producción deben ser individuales. Se conserva `nikelyh` como administrador. [Gestión de usuarios en TYPO3](https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/Administration/UserManagement/BackendUsers/Index.html)
 
-## Riesgos
+## Pila de producción
 
-- Construir la imagen sin `.dockerignore` puede copiar `var/`, `vendor/` o archivos locales al contexto.
-- Copiar `config/system/additional.php` de DDEV activaría `displayErrors`, `devIPmask = *` y un patrón de hosts abierto.
-- `settings.php` de DDEV no sirve en la VM: trae la base local y la clave de cifrado de desarrollo.
+- [Compose](../deploy/compose.yaml) usa el contexto `Production`, MariaDB 11.8 y PHP 8.4. Las bases de imagen tienen digest fijo. El contenedor web expone HTTP solo dentro de Compose. Caddy atiende 80/443 y obtiene los certificados de los siete dominios declarados en [Caddyfile](../deploy/Caddyfile). La red de MariaDB es interna. [HTTPS automático de Caddy](https://caddyserver.com/docs/automatic-https)
+- `db`, `fileadmin` y `private-media` son volúmenes distintos. El directorio de evidencias y PDF privados es `/app/var/caucereports/`, fuera de la raíz de Nginx. Caddy conserva también sus datos TLS. Las cachés de TYPO3 se regeneran con la imagen.
+- Prepara `/etc/cauce/runtime.env` con permisos 0600 a partir de [deploy/.env.example](../deploy/.env.example). Usa secretos de la VM o inyectados desde el gestor de secretos aprobado. La clave OpenAI debe pertenecer a una cuenta de servicio del proyecto Cauce y tener los permisos API requeridos. Conserva la clave de cifrado de producción entre despliegues. Las claves de proveedor vacías deshabilitan la asistencia correspondiente y mantienen la operación manual. Production excluye los modos de prueba.
+- Para recuperación de cuentas en producción, configura `TYPO3_MAIL_DSN` con `smtps://` o `smtp://` con `require_tls=true`. Usa el servidor de envío autenticado de tu proveedor y un remitente verificado en `TYPO3_MAIL_FROM`. Usa 587 o 465 según el proveedor y verifica entrega antes de depender del restablecimiento. Sin configuración válida el restablecimiento por correo permanece deshabilitado. [SMTP saliente en Azure](https://learn.microsoft.com/en-us/azure/virtual-network/troubleshoot-outbound-smtp-connectivity)
+- Para revisar Compose en el servidor utiliza `docker compose --env-file /etc/cauce/runtime.env -f deploy/compose.yaml config --quiet`. La vista completa de `config` puede incluir secretos interpolados. La imagen excluye los archivos privados locales y el acceso HTTP no atraviesa directorios de configuración.
 
-## Preguntas abiertas
+## Traslado de contenidos y medios
 
-- ¿El proxy de la VM será Caddy, Traefik o el balanceador de Azure?
-- ¿La primera base pública sale del respaldo local de demostración o de una instalación vacía más `tambored:sites:ensure`?
+1. Antes del traslado, acuerda una pausa de escritura. Desde DDEV, exporta la base con `ddev export-db --file=RUTA_PRIVADA/db.sql.gz`. Archiva por separado `public/fileadmin` y `var/caucereports` desde el contenedor DDEV. Conserva SQL y medios juntos en una copia privada. La base contiene UID, referencias FAL, permisos, Workspaces, versiones y cuentas. Algunas tablas contienen información privada.
+2. En el primer arranque autorizado, restaura el SQL **solo en la base de destino vacía** y los dos archivos multimedia en sus volúmenes correspondientes. Mantén sus rutas relativas. Ajusta propietario de los nuevos volúmenes al usuario de aplicación de la imagen. Tras comprobar la restauración de medios privados, crea el marcador `.cauce-media-restored` en `/app/var/caucereports/`.
+3. En el contenedor web ejecuta `php vendor/bin/typo3 extension:setup --extension=cauce_ai --extension=cauce_reports --extension=tambored_sitepackage`, seguido de `php vendor/bin/typo3 tambored:editorial:seed --composition` para trasladar a Layout las composiciones de instalaciones anteriores. Ejecuta `php vendor/bin/typo3 cauce:storage:relocate-private` y aplica con `--apply` al confirmar la ruta. El traslado del almacén conserva sus UID y referencias.
+4. Ejecuta `php vendor/bin/typo3 cauce:reports:provenance` y aplica con `--apply` si corresponde. El backend conserva referencias y registros sin procedencia comprobada. Los mapas, indicadores, evidencias públicas y comunicados operativos solo consideran reportes de procedencia operativa. En DDEV se conservaron ocho referencias y diez registros pendientes de revisión de procedencia. Los nuevos envíos ciudadanos se registran como operativos y pasan por moderación.
+5. Verifica el backend, un documento FAL, una evidencia autorizada y la resolución de los siete dominios después de habilitar DNS. Consulta [la culminación editorial](14-culminacion-funcional.md) para el flujo de revisión. Los despliegues posteriores actualizan imagen y esquema, conservando la base y los medios existentes.
+
+Para una pila autorizada en ejecución, `deploy/backup.sh /etc/cauce/runtime.env /srv/backups/cauce` guarda base, FAL y medios privados con comprobaciones de integridad. Durante una migración, pausa las escrituras mientras obtienes el conjunto. Copia los respaldos fuera de la VM en un destino cifrado autorizado, con retención y acceso acordados. La primera restauración y la entrega de SMTP quedan pendientes de verificar en la infraestructura real.
+
+Ocho fichas de Turismo tienen fotografía en FAL. Las cuatro incorporaciones de este corte muestran el lago Cocococha, el lago Condenado, el lago Sachavacayoc y la flora de la ribera cerca de Collpa Chuncho. La imagen de Sachavacayoc se conserva tal como la publicó su autor. Queda pendiente una fotografía del Mercado Modelo con licencia verificable. [Cocococha · Geoff Gallice · CC BY 2.0](https://commons.wikimedia.org/wiki/File:Flickr_-_ggallice_-_Cocococha.jpg), [Condenado · Murray Foubister · CC BY-SA 2.0](https://commons.wikimedia.org/wiki/File:On_the_Rio_Tambopata%E2%80%A6Lago_Condenado_(old_oxbow)_(8444746925).jpg), [Sachavacayoc · Anthony Tong Lee · CC BY-ND 2.0](https://www.flickr.com/photos/atonglee/15108100878/), [Collpa Chuncho · Alexey Yakovlev · CC BY-SA 2.0](https://www.flickr.com/photos/botalex/53471982531/).

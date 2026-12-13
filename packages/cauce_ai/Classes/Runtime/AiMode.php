@@ -27,7 +27,7 @@ final class AiMode
 
     public function isLive(): bool
     {
-        return getenv('CAUCE_AI_MODE') === 'live';
+        return $this->name() === 'live';
     }
 
     public function hasKey(): bool
@@ -52,6 +52,18 @@ final class AiMode
 
     public function name(): string
     {
-        return $this->isLive() ? 'live' : 'simulated';
+        $mode = getenv('CAUCE_AI_MODE');
+        if ($mode === 'live') {
+            return 'live';
+        }
+        try {
+            $context = \TYPO3\CMS\Core\Core\Environment::getContext();
+            if ($context->isProduction()) {
+                return 'disabled';
+            }
+        } catch (\Throwable) {
+            // Standalone unit tests run without TYPO3's environment.
+        }
+        return $mode === 'simulated' || (defined('PHPUNIT_COMPOSER_INSTALL') && $mode === false) ? 'simulated' : 'disabled';
     }
 }

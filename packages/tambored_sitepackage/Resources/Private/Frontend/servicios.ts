@@ -10,6 +10,11 @@ interface ServiceGuidance {
   keywords: string[];
   heading: string;
   disclaimer: string;
+  officialUrl?: string;
+  responsibleEntity?: string;
+  sourceUrl?: string;
+  reviewedOn?: string;
+  restrictions?: string;
   blocks: AllowedBlock[];
 }
 
@@ -17,6 +22,7 @@ interface ProcedureGuideProposal {
   identifier?: string;
   summary: string;
   disclaimer?: string;
+  officialUrl?: string;
   blocks: AllowedBlock[];
 }
 
@@ -83,6 +89,15 @@ function renderStateNotice(
   }
 
   container.appendChild(box);
+}
+
+function appendOfficialLink(container: HTMLElement, url?: string): void {
+  if (!url?.startsWith('https://')) return;
+  const link = document.createElement('a');
+  link.href = url;
+  link.className = 'ed-text-link';
+  link.textContent = 'Consultar la fuente oficial';
+  container.appendChild(link);
 }
 
 function renderProposalBlocks(
@@ -154,6 +169,7 @@ function renderProposalBlocks(
   });
 
   stage.appendChild(grid);
+  appendOfficialLink(stage, proposal.officialUrl);
   animateStageSwap(stage);
 }
 
@@ -248,11 +264,18 @@ async function requestGuidedOrientation(
 function renderCatalog(
   catalog: HTMLElement,
   guides: ServiceGuidance[],
-  activeFilter: string
+  activeFilter: string,
+  query = ''
 ): void {
   catalog.innerHTML = '';
 
-  const filtered = guides.filter((g) => activeFilter === 'all' || inferServiceGroup(g) === activeFilter);
+  const normalized = (value: string): string => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+  const terms = normalized(query).trim().split(/\s+/).filter(Boolean);
+  const filtered = guides.filter((guide) => {
+    if (activeFilter !== 'all' && inferServiceGroup(guide) !== activeFilter) return false;
+    const contents = normalized([guide.heading, guide.responsibleEntity || '', ...guide.keywords].join(' '));
+    return terms.every((term) => contents.includes(term));
+  });
   if (filtered.length === 0) {
     renderStateNotice(
       catalog,
@@ -269,8 +292,9 @@ function renderCatalog(
     const group = inferServiceGroup(guide);
     const details = document.createElement('details');
     details.className = 'srv-entry';
+    details.id = `tramite-${guide.identifier}`;
     details.setAttribute('data-srv-group', group);
-    if (idx === 0) details.open = true;
+    if (idx === 0 || location.hash === `#${details.id}`) details.open = true;
 
     const summary = document.createElement('summary');
     summary.className = 'srv-entry__summary';
@@ -282,7 +306,7 @@ function renderCatalog(
 
     const metaEl = document.createElement('span');
     metaEl.className = 'srv-entry__meta';
-    metaEl.textContent = groupMetaLabel(group);
+    metaEl.textContent = guide.responsibleEntity || groupMetaLabel(group);
 
     info.appendChild(titleEl);
     info.appendChild(metaEl);
@@ -304,8 +328,29 @@ function renderCatalog(
       body.appendChild(p);
     }
 
+    if (guide.restrictions) {
+      const notice = document.createElement('p');
+      notice.textContent = guide.restrictions;
+      body.appendChild(notice);
+    }
+    if (guide.reviewedOn) {
+      const date = document.createElement('small');
+      date.textContent = `Revisión de la ficha · ${guide.reviewedOn.split('-').reverse().join('/')}`;
+      body.appendChild(date);
+    }
+    if (guide.sourceUrl?.startsWith('https://') && guide.sourceUrl !== guide.officialUrl) {
+      const source = document.createElement('a');
+      source.className = 'ed-text-link';
+      source.href = guide.sourceUrl;
+      source.textContent = 'Consultar fuente de los requisitos';
+      body.appendChild(source);
+    }
+
     (guide.blocks || []).forEach((block) => {
       if (block.type === 'checklist' || block.type === 'steps') {
+        const label = document.createElement('h4');
+        label.textContent = block.title;
+        body.appendChild(label);
         const list = document.createElement(block.type === 'steps' ? 'ol' : 'ul');
         block.items.forEach((item) => {
           const li = document.createElement('li');
@@ -326,6 +371,7 @@ function renderCatalog(
       }
     });
 
+    appendOfficialLink(body, guide.officialUrl);
     details.appendChild(body);
     catalog.appendChild(details);
     animateFeedbackReveal(details);
@@ -337,11 +383,12 @@ export function initServiciosPortal(): void {
   if (!root) return;
 
   const stage = root.querySelector<HTMLElement>('[data-srv-gen-stage]');
-  const presets = root.querySelectorAll<HTMLButtonElement>('[data-intent-preset]');
+  const presets = root.querySelector<HTMLElement>('[data-srv-presets]');
   const searchForm = document.querySelector<HTMLFormElement>('[data-cauce-service-search]');
   const searchInput = searchForm?.querySelector<HTMLInputElement>('input');
   const tablist = root.querySelector('[data-srv-cat-filters]');
   const catalog = root.querySelector<HTMLElement>('[data-srv-catalog]');
+  const catalogQuery = root.querySelector<HTMLInputElement>('[data-srv-catalog-query]');
 
   let serviceGuides: ServiceGuidance[] = [];
   let loadState: 'loading' | 'ready' | 'error' = 'loading';
@@ -361,7 +408,24 @@ export function initServiciosPortal(): void {
       .then((data) => {
         serviceGuides = Array.isArray(data?.procedures) ? data.procedures : [];
         loadState = 'ready';
-        if (catalog) renderCatalog(catalog, serviceGuides, activeFilter);
+        if (stage && presets) {
+          const quickLinks = serviceGuides.slice(0, 4).map((guide) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'eco-tab';
+            button.textContent = guide.heading;
+            button.addEventListener('click', () => {
+              if (searchInput) searchInput.value = guide.heading;
+              void requestGuidedOrientation(stage, guide.heading, guideControls());
+            });
+            return button;
+          });
+          presets.replaceChildren(...quickLinks);
+        }
+        if (catalog) {
+          renderCatalog(catalog, serviceGuides, activeFilter, catalogQuery?.value);
+          if (location.hash.startsWith('#tramite-')) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+        }
       })
       .catch(() => {
         serviceGuides = [];
@@ -378,26 +442,17 @@ export function initServiciosPortal(): void {
       });
   };
 
-  if (stage) {
-    const presetButtons = Array.from(presets);
-    const submitButton = searchForm?.querySelector<HTMLButtonElement>('button[type="submit"]');
-    const interactiveControls = submitButton ? [...presetButtons, submitButton] : presetButtons;
-
-    presetButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const q = btn.getAttribute('data-intent-preset') || '';
-        if (searchInput) searchInput.value = q;
-        void requestGuidedOrientation(stage, q, interactiveControls);
-      });
+  const submit = searchForm?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const guideControls = (): HTMLButtonElement[] => [
+    ...Array.from(presets?.querySelectorAll<HTMLButtonElement>('button') ?? []),
+    ...(submit ? [submit] : []),
+  ];
+  if (stage && searchForm && searchInput) {
+    searchForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const query = searchInput.value.trim();
+      if (query) void requestGuidedOrientation(stage, query, guideControls());
     });
-
-    if (searchForm && searchInput) {
-      searchForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const q = searchInput.value.trim();
-        if (q) void requestGuidedOrientation(stage, q, interactiveControls);
-      });
-    }
   }
 
   if (tablist && catalog) {
@@ -407,11 +462,14 @@ export function initServiciosPortal(): void {
         activeFilter = tab.getAttribute('data-srv-filter') || 'all';
         tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
         if (loadState === 'ready') {
-          renderCatalog(catalog, serviceGuides, activeFilter);
+          renderCatalog(catalog, serviceGuides, activeFilter, catalogQuery?.value);
         }
       });
     });
   }
 
+  catalogQuery?.addEventListener('input', () => {
+    if (catalog && loadState === 'ready') renderCatalog(catalog, serviceGuides, activeFilter, catalogQuery.value);
+  });
   loadProcedures();
 }

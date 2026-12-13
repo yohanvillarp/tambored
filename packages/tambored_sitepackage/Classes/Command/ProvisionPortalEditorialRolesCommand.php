@@ -10,6 +10,7 @@ use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use TamboRed\Sitepackage\Editorial\PortalComponents;
 use TYPO3\CMS\Core\Core\Bootstrap;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
@@ -101,6 +102,10 @@ final class ProvisionPortalEditorialRolesCommand extends Command
         $fields = 'tt_content:hidden,tt_content:starttime,tt_content:endtime,'
             . self::ITEMS . ':hidden,sys_file_reference:alternative,sys_file_reference:title,'
             . 'sys_file_reference:description,sys_file_reference:crop,sys_file_reference:link';
+        $components = PortalComponents::forPortal($portal);
+        if (in_array('cauce_resource_search', $components, true)) {
+            $fields .= ',tt_content:subheader';
+        }
         if ($portal === 'tambopata') {
             $activity = 'tx_tamboredsitepackage_activity';
             $tables .= ',' . $activity;
@@ -116,7 +121,7 @@ final class ProvisionPortalEditorialRolesCommand extends Command
             'tables_select' => 'pages,tt_content,' . self::ITEMS . ',sys_file,sys_file_reference,sys_file_metadata'
                 . $catalogTables . ($portal === 'tambopata' ? ',' . $activity : ''),
             'tables_modify' => $tables,
-            'explicit_allowdeny' => implode(',', array_map(static fn (string $type): string => 'tt_content:CType:' . $type, self::CTYPES)),
+            'explicit_allowdeny' => implode(',', array_map(static fn (string $type): string => 'tt_content:CType:' . $type, [...self::CTYPES, ...$components])),
             'non_exclude_fields' => $fields,
             'allowed_languages' => implode(',', array_keys($site->getAllLanguages())),
             'workspace_perms' => 0,

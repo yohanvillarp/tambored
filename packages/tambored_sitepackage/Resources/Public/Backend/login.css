@@ -1,0 +1,507 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap');
+
+:root {
+  --cauce-canvas: #0b120f;
+  --cauce-sheet: #faf9f6;
+  --cauce-surface: #ffffff;
+  --cauce-ink: #121c17;
+  --cauce-muted: #52615a;
+  --cauce-border: rgba(18, 28, 23, 0.16);
+  --cauce-border-hover: rgba(18, 28, 23, 0.34);
+  --cauce-accent: #1b5e42;
+  --cauce-accent-hover: #144933;
+  --cauce-gold: #d9b06c;
+  --cauce-error-bg: #f4eeec;
+  --cauce-error-ink: #8c2d23;
+  --cauce-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html,
+body {
+  height: 100% !important;
+  min-height: 100svh !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow-x: hidden !important;
+  background: var(--cauce-canvas) !important;
+  background-image: none !important;
+  color: var(--cauce-ink);
+  font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.cauce-login {
+  position: relative;
+  min-height: 100svh;
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  overflow-x: hidden;
+}
+
+/* Full-bleed atmospheric territorial canvas */
+.cauce-login__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: var(--cauce-canvas);
+  clip-path: inset(0 0 0 0);
+  animation: cauceApertureOpen 820ms var(--cauce-ease) both;
+}
+
+.cauce-login__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 44%;
+  transform: scale(1);
+  animation: cauceBackdropSettle 1200ms var(--cauce-ease) both;
+}
+
+.cauce-login__vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(110deg, rgba(11, 18, 15, 0.72) 0%, rgba(11, 18, 15, 0.28) 48%, rgba(11, 18, 15, 0.48) 100%),
+    linear-gradient(180deg, rgba(11, 18, 15, 0.42) 0%, rgba(11, 18, 15, 0) 35%, rgba(11, 18, 15, 0.82) 100%);
+  pointer-events: none;
+}
+
+/* Main asymmetric composition grid */
+.cauce-login__grid {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  min-height: 100svh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 460px);
+  gap: clamp(2rem, 5vw, 5rem);
+  padding: clamp(2rem, 4.5vw, 3.75rem);
+  box-sizing: border-box;
+  align-items: stretch;
+}
+
+/* Left editorial typography over full-bleed landscape */
+.cauce-login__editorial {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100%;
+  padding-right: clamp(0rem, 2vw, 2rem);
+}
+
+.cauce-login__brand-top {
+  animation: cauceFadeSlide 520ms var(--cauce-ease) 100ms both;
+}
+
+.cauce-login__logo-dark {
+  display: block;
+  width: 164px;
+  height: auto;
+  filter: drop-shadow(0 2px 14px rgba(0, 0, 0, 0.35));
+}
+
+.cauce-login__statement {
+  max-width: 34rem;
+  animation: cauceFadeSlide 600ms var(--cauce-ease) 160ms both;
+}
+
+.cauce-login__headline {
+  margin: 0 0 0.65rem;
+  font-size: clamp(1.9rem, 3.1vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: #faf9f6;
+}
+
+.cauce-login__lead {
+  margin: 0;
+  font-size: clamp(1.05rem, 1.35vw, 1.2rem);
+  font-weight: 400;
+  line-height: 1.45;
+  color: rgba(250, 249, 246, 0.86);
+}
+
+.cauce-login__credit {
+  margin: 1.75rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: rgba(250, 249, 246, 0.58);
+}
+
+/* Right floating architectural sheet */
+.cauce-login__sheet-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cauce-login__sheet {
+  width: 100%;
+  background: var(--cauce-sheet);
+  border-radius: 4px;
+  border-top: 3px solid var(--cauce-accent);
+  box-shadow:
+    0 24px 60px rgba(6, 12, 9, 0.42),
+    0 2px 10px rgba(6, 12, 9, 0.16);
+  padding: clamp(2rem, 3.5vw, 3rem);
+  box-sizing: border-box;
+  animation: cauceSheetEnter 560ms var(--cauce-ease) 80ms both;
+}
+
+.cauce-login__header {
+  margin-bottom: 1.85rem;
+}
+
+.cauce-login__logo-mobile {
+  display: none;
+  width: 136px;
+  height: auto;
+  margin-bottom: 1.35rem;
+}
+
+.cauce-login__title {
+  margin: 0 0 0.4rem;
+  font-size: clamp(1.55rem, 2vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--cauce-ink);
+}
+
+.cauce-login__subtitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.48;
+  color: var(--cauce-muted);
+}
+
+/* Compact semantic error strip (no heavy red box, minimal layout shift) */
+.cauce-login__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.7rem 0.85rem;
+  margin-bottom: 1.25rem;
+  background: var(--cauce-error-bg);
+  border-radius: 4px;
+  color: var(--cauce-error-ink);
+  animation: cauceErrorReveal 240ms var(--cauce-ease) both;
+}
+
+.cauce-login__error-icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.cauce-login__error-text {
+  margin: 0;
+  font-size: 0.84375rem;
+  line-height: 1.42;
+  font-weight: 500;
+}
+
+/* Form controls */
+.cauce-login__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.cauce-login__field {
+  margin: 0;
+}
+
+.cauce-login__label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.84375rem;
+  font-weight: 600;
+  color: var(--cauce-ink);
+}
+
+/* Exact 48px single-row flex container so password toggle stays inside & centered */
+.cauce-login__control.input-group {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  width: 100%;
+  height: 48px;
+  background: var(--cauce-surface);
+  border: 1px solid var(--cauce-border);
+  border-radius: 4px;
+  overflow: hidden;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.cauce-login__control.input-group:focus-within {
+  border-color: var(--cauce-accent);
+  box-shadow: 0 0 0 3px rgba(27, 94, 66, 0.14);
+}
+
+.cauce-login__input.form-control {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: 1% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 0.875rem !important;
+  font-family: inherit;
+  font-size: 0.95rem;
+  line-height: 46px;
+  color: var(--cauce-ink) !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* Native TYPO3 password visibility button integrated on the right, vertically centered */
+.cauce-login__control.input-group > button,
+.cauce-login__control.input-group > .btn {
+  flex: 0 0 46px !important;
+  width: 46px !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-left: 1px solid rgba(18, 28, 23, 0.08) !important;
+  border-radius: 0 !important;
+  color: var(--cauce-muted) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer;
+  box-shadow: none !important;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.cauce-login__control.input-group > button:focus-visible,
+.cauce-login__control.input-group > .btn:focus-visible {
+  outline: 2px solid var(--cauce-gold);
+  outline-offset: -2px;
+}
+
+.cauce-login__current-user {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--cauce-ink);
+  padding: 0.72rem 0.875rem;
+  background: var(--cauce-surface);
+  border: 1px solid var(--cauce-border);
+  border-radius: 4px;
+}
+
+/* Primary submit button */
+.cauce-login__submit-wrap {
+  margin-top: 0.35rem;
+}
+
+.cauce-login__submit {
+  width: 100%;
+  height: 48px;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--cauce-accent);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.cauce-login__submit:active {
+  transform: scale(0.99);
+}
+
+.cauce-login__submit:focus-visible {
+  outline: 2px solid var(--cauce-gold);
+  outline-offset: 2px;
+}
+
+.cauce-login__submit:disabled {
+  opacity: 0.78;
+  cursor: wait;
+}
+
+/* Forgot password */
+.cauce-login__forgot {
+  margin-top: 1rem;
+  text-align: right;
+}
+
+.cauce-login__forgot-link {
+  font-size: 0.84375rem;
+  font-weight: 500;
+  color: var(--cauce-accent);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 1px;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.cauce-login__forgot-link:focus-visible {
+  outline: 2px solid var(--cauce-gold);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Discreet TYPO3 footer */
+.cauce-login__footer {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(18, 28, 23, 0.1);
+}
+
+.cauce-login__typo3-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cauce-muted);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cauce-login__copyright {
+  margin-top: 0.6rem;
+  font-size: 0.72rem;
+  line-height: 1.48;
+  color: var(--cauce-muted);
+}
+
+.cauce-login__copyright p {
+  margin: 0;
+}
+
+/* Hover states gated to pointer devices */
+@media (hover: hover) {
+  .cauce-login__control.input-group:hover {
+    border-color: var(--cauce-border-hover);
+  }
+
+  .cauce-login__control.input-group > button:hover,
+  .cauce-login__control.input-group > .btn:hover {
+    color: var(--cauce-ink) !important;
+    background: rgba(18, 28, 23, 0.04) !important;
+  }
+
+  .cauce-login__submit:hover {
+    background: var(--cauce-accent-hover);
+  }
+
+  .cauce-login__forgot-link:hover {
+    color: var(--cauce-accent-hover);
+    border-bottom-color: currentColor;
+  }
+
+  .cauce-login__typo3-btn:hover {
+    color: var(--cauce-ink);
+  }
+}
+
+/* Keyframes */
+@keyframes cauceApertureOpen {
+  from {
+    clip-path: inset(2.5% 2.5% 2.5% 2.5% round 10px);
+    opacity: 0.7;
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0);
+    opacity: 1;
+  }
+}
+
+@keyframes cauceBackdropSettle {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes cauceSheetEnter {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes cauceFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cauceErrorReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Mobile & narrow viewports */
+@media (max-width: 900px) {
+  .cauce-login__grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    padding: 1.5rem 1.25rem 2.25rem;
+    align-content: center;
+  }
+
+  .cauce-login__editorial {
+    display: none;
+  }
+
+  .cauce-login__logo-mobile {
+    display: block;
+  }
+
+  .cauce-login__sheet {
+    padding: 1.75rem 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cauce-login__backdrop,
+  .cauce-login__photo,
+  .cauce-login__brand-top,
+  .cauce-login__statement,
+  .cauce-login__sheet,
+  .cauce-login__error {
+    animation: none !important;
+    clip-path: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}

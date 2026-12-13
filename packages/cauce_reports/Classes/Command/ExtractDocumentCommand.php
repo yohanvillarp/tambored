@@ -16,7 +16,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use TYPO3\CMS\Core\Core\Bootstrap;
 use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Resource\ResourceFactory;
+use Cauce\Reports\Service\EditorialCatalog;
 
 #[AsCommand(name: 'cauce:documents:extract', description: 'Prepara citas verificadas de un PDF de Transparencia o acepta una propuesta revisada')]
 final class ExtractDocumentCommand extends Command
@@ -26,7 +26,7 @@ final class ExtractDocumentCommand extends Command
 
     public function __construct(
         private readonly ConnectionPool $connections,
-        private readonly ResourceFactory $files,
+        private readonly EditorialCatalog $catalog,
         private readonly OperationService $operations,
         private readonly RecordWriter $writer,
         private readonly AiMode $mode,
@@ -51,15 +51,9 @@ final class ExtractDocumentCommand extends Command
 
         Bootstrap::initializeBackendAuthentication();
         try {
-            $query = $this->connections->getQueryBuilderForTable(self::TABLE);
-            $record = $query->select('uid', 'title', 'file_reference')->from(self::TABLE)
-                ->where($query->expr()->eq('identifier', $query->createNamedParameter($input->getArgument('identifier'))))
-                ->setMaxResults(1)->executeQuery()->fetchAssociative();
-            if ($record === false || (int)$record['file_reference'] < 1) {
-                throw new \RuntimeException('unknown_document');
-            }
-            $file = $this->files->getFileObject((int)$record['file_reference']);
-            if ($file->isMissing() || $file->getSize() > self::MAX_SIZE || $file->getName() === 'plan-vial-simulado.pdf') {
+            $record = $this->catalog->liveRecords(self::TABLE, ['identifier' => $input->getArgument('identifier')])[0] ?? null;
+            $file = $record === null ? null : $this->catalog->documentFile($record);
+            if ($file === null || $file->isMissing() || $file->getSize() > self::MAX_SIZE) {
                 throw new \RuntimeException('unusable_document');
             }
             $pdf = $file->getContents();
@@ -97,12 +91,34 @@ final class ExtractDocumentCommand extends Command
                 'fileSha1' => sha1($pdf),
                 'fileUid' => (int)$record['file_reference'],
                 'operationUid' => $result->operationUid,
-                'simulated' => false,
             ];
-            $this->writer->update([self::TABLE => [$uid => [
-                'extraction_json' => json_encode($extraction, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-                'simulated' => 0,
-            ]]]);
+            $this->connections->getConnectionForTable(self::TABLE)->transactional(function () use ($record, $uid, $extraction, $citations): void {
+                $data = [self::TABLE => [$uid => [
+                    'extraction_json' => json_encode($extraction, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                ]]];
+                if ((int)$record['structured_document'] === 1 || (int)$record['findings'] > 0) {
+                    $existing = $this->catalog->liveRecords(EditorialCatalog::FINDING, ['document' => $uid], 'sorting');
+                    $list = array_column($existing, 'uid');
+                    foreach ($citations as $index => $citation) {
+                        $alreadySaved = array_filter($existing, static fn (array $finding): bool =>
+                            (int)$finding['page_number'] === (int)$citation['page'] && $finding['quote'] === $citation['quote']
+                        );
+                        if ($alreadySaved !== []) {
+                            continue;
+                        }
+                        $item = 'NEWcitation' . $index;
+                        $data[EditorialCatalog::FINDING][$item] = [
+                            'pid' => $record['pid'], 'page_number' => $citation['page'],
+                            'quote' => $citation['quote'], 'claim' => $citation['quote'], 'verified' => 1,
+                        ];
+                        $list[] = $item;
+                    }
+                    if (isset($data[EditorialCatalog::FINDING])) {
+                        $data[self::TABLE][$uid]['findings'] = implode(',', $list);
+                    }
+                }
+                $this->writer->insert($data);
+            });
             $output->writeln('Extracción revisada publicada.');
             return self::SUCCESS;
         } catch (\RuntimeException $exception) {

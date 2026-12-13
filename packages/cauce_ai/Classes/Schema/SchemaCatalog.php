@@ -14,6 +14,7 @@ final class SchemaCatalog
     public const TRANSCRIPT = 'cauce_transcript';
     public const SEGMENT = 'cauce_segmentation';
     public const TOOL = 'cauce_tool_result';
+    public const SELECTION = 'cauce_published_resource_selection';
     public const COMMUNIQUE = 'cauce_communique';
 
     public function nameFor(string $operation): string
@@ -24,6 +25,7 @@ final class SchemaCatalog
             'audio.transcribe' => self::TRANSCRIPT,
             'image.segment' => self::SEGMENT,
             'tools.call' => self::TOOL,
+            'resources.select' => self::SELECTION,
             'communique.draft' => self::COMMUNIQUE,
             default => throw new SchemaException('Operación desconocida: ' . $operation),
         };
@@ -80,6 +82,9 @@ final class SchemaCatalog
             self::TOOL => $this->object([
                 'tool' => ['type' => 'string'],
                 'result' => ['type' => 'array', 'items' => ['type' => 'string']],
+            ]),
+            self::SELECTION => $this->object([
+                'ids' => ['type' => 'array', 'items' => ['type' => 'string']],
             ]),
             self::COMMUNIQUE => $this->object([
                 'title' => ['type' => 'string'],

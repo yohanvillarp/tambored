@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="es" datatype="plaintext" original="EXT:tambored_sitepackage/Resources/Private/Language/locallang_backend_login.xlf" date="2026-12-13T12:15:00Z" product-name="tambored_sitepackage">
+        <header/>
+        <body>
+            <trans-unit id="login.title" resname="login.title">
+                <source>Bienvenido a Cauce</source>
+            </trans-unit>
+            <trans-unit id="login.description" resname="login.description">
+                <source>Accede a tu espacio de trabajo.</source>
+            </trans-unit>
+            <trans-unit id="login.username" resname="login.username">
+                <source>Usuario</source>
+            </trans-unit>
+            <trans-unit id="login.password" resname="login.password">
+                <source>Contraseña</source>
+            </trans-unit>
+            <trans-unit id="login.submit" resname="login.submit">
+                <source>Iniciar sesión</source>
+            </trans-unit>
+            <trans-unit id="login.process" resname="login.process">
+                <source>Verificando acceso…</source>
+            </trans-unit>
+            <trans-unit id="login.password_forget" resname="login.password_forget">
+                <source>¿Olvidaste tu contraseña?</source>
+            </trans-unit>
+            <trans-unit id="login.logout" resname="login.logout">
+                <source>Cerrar sesión</source>
+            </trans-unit>
+            <trans-unit id="login.error.message" resname="login.error.message">
+                <source>No se pudo iniciar sesión</source>
+            </trans-unit>
+            <trans-unit id="login.error.description" resname="login.error.description">
+                <source>Verifica tu usuario y contraseña e inténtalo nuevamente.</source>
+            </trans-unit>
+            <trans-unit id="login.territory.region" resname="login.territory.region">
+                <source>Desarrollo territorial e innovación.</source>
+            </trans-unit>
+            <trans-unit id="login.territory.caption" resname="login.territory.caption">
+                <source>Trabajamos por el futuro de Madre de Dios.</source>
+            </trans-unit>
+            <trans-unit id="login.photo.credit" resname="login.photo.credit">
+                <source>Vista aérea de Puerto Maldonado · Ríos Madre de Dios y Tambopata</source>
+            </trans-unit>
+            <trans-unit id="login.powered" resname="login.powered">
+                <source>Entorno editorial impulsado por</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>
