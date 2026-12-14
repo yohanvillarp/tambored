@@ -297,6 +297,7 @@
 .srv-detail-col {
   position: sticky;
   top: 92px;
+  scroll-margin-top: 92px;
   background: #ffffff;
   border: 1px solid rgba(18, 28, 23, 0.12);
   border-radius: 6px;

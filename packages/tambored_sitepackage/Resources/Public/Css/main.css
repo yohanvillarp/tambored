@@ -5452,6 +5452,11 @@ body.is-search-open {
   border-radius: 4px;
 }
 
+.resource-search__card--featured {
+  border-inline-start: 3px solid var(--portal-accent, #1b5e42);
+  background: var(--portal-accent-soft, #eff5f1);
+}
+
 .resource-search__card-meta {
   font-size: 0.75rem;
   font-weight: 600;

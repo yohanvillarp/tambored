@@ -7,7 +7,7 @@ defined('TYPO3') or die();
 // Los enlaces de consulta seleccionan contenido en el navegador sin variar el HTML de TYPO3.
 $GLOBALS['TYPO3_CONF_VARS']['FE']['cacheHash']['excludedParameters'] = array_values(array_unique(array_merge(
     $GLOBALS['TYPO3_CONF_VARS']['FE']['cacheHash']['excludedParameters'],
-    ['codigo', 'caso', 'pagina-casos', 'buscar-caso', 'origen-caso', 'estado-caso', 'categoria-caso', 'volver', 'scenario', 'documento', 'pagina', 'atractivo'],
+    ['codigo', 'caso', 'pagina-casos', 'buscar-caso', 'origen-caso', 'estado-caso', 'categoria-caso', 'volver', 'scenario', 'documento', 'pagina', 'atractivo', 'tramite'],
 )));
 
 // Personalización nativa del backend de TYPO3 14.3 para el entorno editorial de Cauce

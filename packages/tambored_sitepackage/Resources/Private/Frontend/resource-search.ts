@@ -87,6 +87,7 @@ function renderEasterEgg(egg: EasterEgg, onReset: () => void): HTMLLIElement {
 }
 
 type Resource = {
+  id: string;
   title: string;
   text: string;
   url: string;
@@ -99,9 +100,10 @@ type Resource = {
   durationMinutes?: number | null;
 };
 
-function resultItem(resource: Resource, inLibrary: boolean): HTMLLIElement {
+function resultItem(resource: Resource, inLibrary: boolean, featured: boolean): HTMLLIElement {
   const item = document.createElement('li');
   item.className = 'resource-search__card';
+  if (featured) item.classList.add('resource-search__card--featured');
   if (resource.category) {
     item.dataset.category = resource.category.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   }
@@ -110,6 +112,7 @@ function resultItem(resource: Resource, inLibrary: boolean): HTMLLIElement {
   body.className = 'resource-search__card-body';
 
   const metaParts: string[] = [];
+  if (featured) metaParts.push('Coincidencia principal');
   if (resource.category) metaParts.push(resource.category);
   if (resource.portal) metaParts.push(resource.portal);
   if (resource.simulated) metaParts.push(resource.category === 'Documento' ? 'Documento de referencia' : 'Registro simulado');
@@ -127,6 +130,12 @@ function resultItem(resource: Resource, inLibrary: boolean): HTMLLIElement {
   link.className = 'resource-search__card-title';
   const url = new URL(resource.url, document.baseURI);
   link.textContent = resource.title;
+  if (featured) {
+    const arrow = document.createElement('span');
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = ' ↗';
+    link.appendChild(arrow);
+  }
   if (url.protocol === 'https:' || url.origin === location.origin) link.href = url.href;
   if (inLibrary && resource.documentIdentifier) {
     const library = new URL(location.href);
@@ -309,6 +318,7 @@ export function initResourceSearch(): void {
           mode: string;
           selectionSource?: string;
           easterEgg?: EasterEgg | null;
+          featuredId?: string | null;
           results: Resource[];
         };
         const count = payload.results.length;
@@ -342,7 +352,7 @@ export function initResourceSearch(): void {
           status.append(text, badge);
         }
         const inLibrary = form.dataset.resourceSearch === 'transparencia' && Boolean(document.querySelector('[data-trans-doc-room]'));
-        results.replaceChildren(...payload.results.map(resource => resultItem(resource, inLibrary)));
+        results.replaceChildren(...payload.results.map(resource => resultItem(resource, inLibrary, region?.matches('[data-cauce-search-overlay]') === true && resource.id === payload.featuredId)));
       } catch {
         status.textContent = 'La búsqueda no está disponible en este momento. Puedes navegar por las secciones del portal.';
       } finally {

@@ -18,16 +18,28 @@ interface ServiceGuidance {
   blocks: AllowedBlock[];
 }
 
-interface ProcedureGuideResponse {
-  mode?: string;
-  fallback?: boolean;
-  proposal?: {
-    identifier?: string;
-    summary: string;
-    disclaimer?: string;
-    officialUrl?: string;
-    blocks: AllowedBlock[];
-  } | null;
+interface ProcedureSearchResponse {
+  mode: string;
+  selectionSource: string;
+  results: { procedureIdentifier?: string }[];
+}
+
+function procedureUrl(identifier: string): URL {
+  const url = new URL(location.href);
+  url.searchParams.set('tramite', identifier);
+  url.hash = '';
+  return url;
+}
+
+export function requestedProcedure(url: URL): string | null {
+  const parameter = url.searchParams.get('tramite');
+  if (parameter !== null) return parameter;
+  const legacy = url.hash.match(/^#tramite-(.+)$/);
+  try {
+    return legacy ? decodeURIComponent(legacy[1]) : null;
+  } catch {
+    return null;
+  }
 }
 
 type GroupKey = 'all' | 'comercio' | 'ciudad' | 'certificados';
@@ -67,27 +79,6 @@ function isOfficialProcedure(guide: ServiceGuidance): boolean {
   const entity = normalize(guide.responsibleEntity || '');
   if (entity !== '' && !entity.includes('cauce')) return true;
   return Boolean(guide.officialUrl && guide.officialUrl.startsWith('https://'));
-}
-
-function scoreGuide(guide: ServiceGuidance, rawQuery: string): number {
-  const q = normalize(rawQuery);
-  if (!q) return 0;
-  const title = normalize(guide.heading);
-  const hay = normalize([
-    guide.heading,
-    guide.disclaimer,
-    guide.responsibleEntity || '',
-    (guide.keywords || []).join(' '),
-  ].join(' '));
-
-  if (title === q) return 12;
-  let score = title.includes(q) ? 8 : 0;
-  const terms = q.split(/[^a-z0-9]+/).filter((t) => t.length > 2);
-  for (const term of terms) {
-    if (title.includes(term)) score += 3;
-    else if (hay.includes(term)) score += 1;
-  }
-  return score;
 }
 
 function renderDetail(
@@ -246,12 +237,16 @@ function renderDetail(
   copyBtn.className = 'srv-link-copy';
   copyBtn.textContent = 'Copiar enlace a esta ficha';
   copyBtn.addEventListener('click', () => {
-    const permalink = `${window.location.origin}${window.location.pathname}#tramite-${encodeURIComponent(guide.identifier)}`;
-    navigator.clipboard?.writeText(permalink).then(() => {
+    const permalink = procedureUrl(guide.identifier).href;
+    if (!navigator.clipboard) {
+      history.replaceState(null, '', permalink);
+      return;
+    }
+    navigator.clipboard.writeText(permalink).then(() => {
       copyBtn.textContent = 'Enlace copiado';
       window.setTimeout(() => { copyBtn.textContent = 'Copiar enlace a esta ficha'; }, 1800);
     }).catch(() => {
-      window.location.hash = `tramite-${encodeURIComponent(guide.identifier)}`;
+      history.replaceState(null, '', permalink);
     });
   });
   foot.appendChild(copyBtn);
@@ -277,7 +272,9 @@ export function initServiciosPortal(): void {
   let allGuides: ServiceGuidance[] = [];
   let activeGroup: GroupKey = 'all';
   let selectedId = '';
-  let currentAssistNote = '';
+  let searchOrder: string[] | null = null;
+  let request: AbortController | undefined;
+  let timer: number | undefined;
 
   const setGroup = (group: GroupKey): void => {
     activeGroup = group;
@@ -288,33 +285,30 @@ export function initServiciosPortal(): void {
     });
   };
 
-  const selectGuide = (id: string, updateHash = true, scrollMobile = false, assistNote = ''): void => {
+  const selectGuide = (id: string, updateUrl = true, reveal = false, assistNote = ''): void => {
     const found = allGuides.find((g) => g.identifier === id) || null;
     if (!found) return;
     selectedId = found.identifier;
-    currentAssistNote = assistNote;
-    if (updateHash) {
-      history.replaceState(null, '', `#tramite-${encodeURIComponent(found.identifier)}`);
-    }
+    if (updateUrl) history.replaceState(null, '', procedureUrl(found.identifier));
     catalogEl.querySelectorAll<HTMLButtonElement>('[data-srv-item]').forEach((btn) => {
       const isSelected = btn.dataset.srvItem === selectedId;
       btn.classList.toggle('is-selected', isSelected);
       btn.setAttribute('aria-current', isSelected ? 'true' : 'false');
     });
-    renderDetail(detailEl, found, currentAssistNote);
-    if (scrollMobile && window.innerWidth < 960) {
-      detailEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    renderDetail(detailEl, found, assistNote);
+    if (reveal) {
+      detailEl.scrollIntoView({ behavior: 'instant', block: 'start' });
+      detailEl.focus({ preventScroll: true });
     }
   };
 
-  const renderList = (query = ''): ServiceGuidance[] => {
-    const q = query.trim();
-    const filtered = allGuides
-      .filter((g) => activeGroup === 'all' || inferGroup(g) === activeGroup)
-      .map((g) => ({ guide: g, score: q ? scoreGuide(g, q) : 1 }))
-      .filter((entry) => !q || entry.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .map((entry) => entry.guide);
+  const renderList = (): ServiceGuidance[] => {
+    const byId = new Map(allGuides.map(guide => [guide.identifier, guide]));
+    const ranked = searchOrder === null ? allGuides : searchOrder.flatMap(id => {
+      const guide = byId.get(id);
+      return guide ? [guide] : [];
+    });
+    const filtered = ranked.filter(guide => activeGroup === 'all' || inferGroup(guide) === activeGroup);
 
     catalogEl.innerHTML = '';
 
@@ -374,7 +368,9 @@ export function initServiciosPortal(): void {
       chip.addEventListener('click', () => {
         setGroup('all');
         if (queryInput) queryInput.value = '';
-        renderList('');
+        cancelSearch();
+        searchOrder = null;
+        renderList();
         selectGuide(guide.identifier, true, true, '');
         if (statusEl) statusEl.textContent = '';
       });
@@ -382,83 +378,92 @@ export function initServiciosPortal(): void {
     });
   };
 
-  const runUnifiedSearch = async (rawQuery: string): Promise<void> => {
+  const cancelSearch = (): void => {
+    window.clearTimeout(timer);
+    request?.abort();
+  };
+
+  const runUnifiedSearch = async (rawQuery: string, submitted: boolean): Promise<void> => {
+    cancelSearch();
     const q = rawQuery.trim();
     if (!q) {
+      searchOrder = null;
       if (statusEl) statusEl.textContent = '';
-      renderList('');
+      renderList();
       return;
     }
-
-    // 1. Conventional-first deterministic match
-    const scored = allGuides
-      .map((g) => ({ guide: g, score: scoreGuide(g, q) }))
-      .filter((e) => e.score > 0)
-      .sort((a, b) => b.score - a.score);
-
-    const directOnly = Boolean(directToggle?.checked);
-    const confident = scored.length > 0 && (scored[0].score >= 6 || (scored[0].score >= 3 && (scored.length === 1 || scored[0].score - scored[1].score >= 2)));
-
-    if (confident || directOnly) {
-      setGroup('all');
-      renderList(q);
-      if (scored.length > 0) {
-        selectGuide(scored[0].guide.identifier, true, true, '');
-        if (statusEl) statusEl.textContent = `${scored.length} ${scored.length === 1 ? 'ficha encontrada' : 'fichas encontradas'}.`;
-      } else if (statusEl) {
-        statusEl.textContent = 'No encontramos una ficha directa para esta consulta.';
-      }
-      return;
-    }
-
-    // 2. Semantic uncertainty -> ask backend procedure guide
-    if (statusEl) statusEl.textContent = 'Buscando la guía más pertinente para tu consulta…';
+    const controller = new AbortController();
+    request = controller;
+    if (statusEl) statusEl.textContent = 'Buscando en las fichas publicadas…';
     try {
-      const res = await fetch('/cauce/api/procedures/guide', {
+      const res = await fetch('/cauce/api/assist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ query: q }),
+        body: JSON.stringify({ scope: 'servicios', query: q, assisted: submitted && !directToggle?.checked }),
+        signal: controller.signal,
       });
-      if (!res.ok) throw new Error('guide_error');
-      const data = await res.json() as ProcedureGuideResponse;
-      const matchedId = data.proposal?.identifier;
-      if (!data.fallback && matchedId && allGuides.some((g) => g.identifier === matchedId)) {
-        setGroup('all');
-        renderList('');
-        selectGuide(matchedId, true, true, `Sugerencia seleccionada para «${q}»`);
-        if (statusEl) statusEl.textContent = 'Mostramos la ficha más pertinente para tu consulta.';
+      if (res.status === 429) {
+        searchOrder = null;
+        renderList();
+        if (statusEl) statusEl.textContent = 'Espera un minuto antes de repetir la búsqueda. Puedes seguir usando el catálogo.';
         return;
       }
-      if (scored.length > 0) {
-        setGroup('all');
-        renderList(q);
-        selectGuide(scored[0].guide.identifier, true, true, '');
-        if (statusEl) statusEl.textContent = `${scored.length} ${scored.length === 1 ? 'coincidencia encontrada' : 'coincidencias encontradas'}.`;
-      } else {
-        if (statusEl) statusEl.textContent = 'No encontramos una ficha publicada que corresponda a esa consulta.';
+      if (!res.ok) throw new Error('search_error');
+      const data = await res.json() as ProcedureSearchResponse;
+      if (controller.signal.aborted) return;
+      searchOrder = data.results.flatMap(result => result.procedureIdentifier ? [result.procedureIdentifier] : []);
+      const visible = renderList();
+      const assisted = data.mode === 'live' && ['meta', 'meta-cache'].includes(data.selectionSource);
+      if (submitted && visible[0]) {
+        selectGuide(visible[0].identifier, true, true, assisted ? 'Selección asistida por IA.' : '');
+      }
+      if (statusEl) {
+        statusEl.textContent = visible.length
+          ? `${visible.length} ${visible.length === 1 ? 'ficha encontrada' : 'fichas encontradas'}.`
+          : 'No encontramos una ficha publicada para esta consulta. Prueba con otros términos o cambia el área.';
       }
     } catch {
-      if (statusEl) statusEl.textContent = 'No se pudo consultar la orientación asistida. Usa los filtros del catálogo.';
+      if (!controller.signal.aborted) {
+        searchOrder = null;
+        renderList();
+        if (statusEl) statusEl.textContent = 'La búsqueda no está disponible. Puedes seguir recorriendo el catálogo por área.';
+      }
     }
   };
 
-  filterBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      setGroup((btn.dataset.srvFilter as GroupKey) || 'all');
-      renderList(queryInput?.value || '');
-    });
-  });
+  filterBtns.forEach(btn => btn.addEventListener('click', () => {
+    setGroup((btn.dataset.srvFilter as GroupKey) || 'all');
+    renderList();
+  }));
 
-  // Live conventional filter on typing (zero AI calls)
   queryInput?.addEventListener('input', () => {
-    renderList(queryInput.value);
-    if (!queryInput.value.trim() && statusEl) statusEl.textContent = '';
+    cancelSearch();
+    const value = queryInput.value;
+    if (!value.trim()) void runUnifiedSearch('', false);
+    else timer = window.setTimeout(() => void runUnifiedSearch(value, false), 500);
   });
 
-  searchForm?.addEventListener('submit', (event) => {
+  searchForm?.addEventListener('submit', event => {
     event.preventDefault();
-    void runUnifiedSearch(queryInput?.value || '');
+    void runUnifiedSearch(queryInput?.value || '', true);
   });
+
+  const openLinkedProcedure = (): void => {
+    cancelSearch();
+    const identifier = requestedProcedure(new URL(location.href));
+    searchOrder = null;
+    selectedId = '';
+    if (statusEl) statusEl.textContent = '';
+    if (queryInput) queryInput.value = '';
+    setGroup('all');
+    renderList();
+    if (identifier === null) return;
+    if (allGuides.some(guide => guide.identifier === identifier)) {
+      selectGuide(identifier, false, true);
+    } else if (statusEl) {
+      statusEl.textContent = 'La ficha solicitada no está disponible en el catálogo publicado.';
+    }
+  };
 
   const loadCatalog = async (): Promise<void> => {
     try {
@@ -469,11 +474,9 @@ export function initServiciosPortal(): void {
       allGuides = payload.procedures;
       renderPresets();
 
-      const hashMatch = window.location.hash.match(/^#tramite-(.+)$/);
-      const initialId = hashMatch ? decodeURIComponent(hashMatch[1]) : (allGuides[0]?.identifier || '');
-      selectedId = initialId;
-      renderList('');
-      if (initialId) selectGuide(initialId, false, false, '');
+      openLinkedProcedure();
+      window.addEventListener('hashchange', openLinkedProcedure);
+      window.addEventListener('popstate', openLinkedProcedure);
     } catch {
       catalogEl.innerHTML = '<div class="cauce-state-box cauce-state-box--error" role="alert"><strong>No se pudo cargar el catálogo</strong><p>Intenta recargar la página en unos momentos.</p></div>';
     }

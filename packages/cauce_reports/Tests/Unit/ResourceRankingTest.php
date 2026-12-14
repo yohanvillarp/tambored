@@ -9,6 +9,25 @@ use PHPUnit\Framework\TestCase;
 
 final class ResourceRankingTest extends TestCase
 {
+    public function testOperatingIntentResolvesUsingPublishedProcedureMetadata(): void
+    {
+        $resources = [
+            ['id' => 'road', 'title' => 'Reporte de incidencias en vía pública', 'text' => 'Abrir formulario. Reportar un bache.', 'category' => 'Trámite'],
+            ['id' => 'building', 'title' => 'Licencia de edificación', 'text' => '', 'keywords' => 'obra construcción vivienda', 'category' => 'Trámite'],
+            ['id' => 'operation', 'title' => 'Licencia de funcionamiento', 'text' => 'Orientación para operar establecimientos.', 'keywords' => 'negocio tienda local comercio', 'category' => 'Trámite'],
+        ];
+        foreach (['como abrir mi empresa', 'Quiero abrir una tienda en Tambopata', 'necesito licencia para mi local', 'montar un negocio', 'licensia de funsionamiento'] as $query) {
+            $result = ResourceRanking::rank($query, $resources);
+            self::assertTrue($result['direct'], $query);
+            self::assertSame('operation', $result['manual'][0]['id'], $query);
+        }
+        self::assertSame('building', ResourceRanking::rank('licencia municipal de edificación', $resources)['manual'][0]['id']);
+        self::assertSame('road', ResourceRanking::rank('reporte de bache', $resources)['manual'][0]['id']);
+        self::assertTrue(ResourceRanking::isFormalizationQuery('¿Cómo constituir legalmente una empresa?'));
+        self::assertFalse(ResourceRanking::supportsFormalization($resources[2]));
+        self::assertTrue(ResourceRanking::supportsFormalization(['title' => 'Inscripción en el RUC']));
+    }
+
     public function testVisitIntentIsNotDecidedByIncidentalEditorialMatches(): void
     {
         $resources = [

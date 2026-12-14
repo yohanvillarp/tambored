@@ -56,6 +56,9 @@ final class PublishedResourceSearch
         }
         $terms = ResourceRanking::terms($query);
         $resources = $terms === [] ? [] : $this->candidates($scope, $query, $visitMinutes, $landOnly, $portalOnly);
+        if (ResourceRanking::isFormalizationQuery($query)) {
+            $resources = array_values(array_filter($resources, ResourceRanking::supportsFormalization(...)));
+        }
         $global = $scope === 'cauce' && $portalOnly === null;
         $ranking = ResourceRanking::rank($query, $resources, $scope === 'turismo' ? 12 : 5);
         $selection = $ranking['manual'];
@@ -72,6 +75,7 @@ final class PublishedResourceSearch
             $easterEgg !== null => 'off_purpose',
             $resources === [] => 'no_candidates',
             $ranking['directAction'] => 'published_action_match',
+            $ranking['intentResolved'] => 'published_intent_match',
             $ranking['direct'] => 'lexical_confidence',
             default => 'needs_intent',
         };
@@ -137,9 +141,10 @@ final class PublishedResourceSearch
             'mode' => $providerSelected ? 'live' : ($source === 'test' ? 'test' : 'manual'),
             'selectionSource' => $source,
             'assistedUnavailable' => $assistanceNeeded && $source === 'direct',
+            'featuredId' => !$providerSelected && $ranking['direct'] ? ($selection[0]['id'] ?? null) : null,
             'easterEgg' => $selection === [] ? $easterEgg : null,
             'results' => array_map(static function (array $resource) use ($query, $terms): array {
-                if (isset($resource['index'])) {
+                if (isset($resource['index']) && ($resource['category'] ?? '') !== 'Trámite') {
                     $fragment = ResourceRanking::passage($query, $resource['index']);
                     if ($fragment !== null && ResourceRanking::matches($terms, $fragment) > ResourceRanking::matches($terms, $resource['text'])) {
                         $resource['text'] = self::cleanExcerpt($fragment, 180);
@@ -176,6 +181,7 @@ final class PublishedResourceSearch
         $portals = match (true) {
             $portalOnly !== null => [$portalOnly],
             $toolsOnly && $scope !== 'cauce' => [$scope],
+            $scope === 'servicios' => ['servicios'],
             $scope === 'tambopata' => ['tambopata', 'ambiente', 'servicios'],
             $scope === 'ambiente' => ['ambiente'],
             default => array_keys($sites),
@@ -335,7 +341,9 @@ final class PublishedResourceSearch
                 array_push($resources, ...$this->passages($query, 'transparencia', environmentalOnly: true));
             }
         }
-        return $resources;
+        return $scope === 'servicios'
+            ? array_values(array_filter($resources, static fn (array $resource): bool => isset($resource['procedureIdentifier'])))
+            : $resources;
     }
 
     private function activities(string $portal, array $components): array
@@ -434,14 +442,15 @@ final class PublishedResourceSearch
             }
             $resources[] = [
                 'id' => 'service-' . $procedure['identifier'],
+                'procedureIdentifier' => $procedure['identifier'],
                 'title' => $procedure['heading'],
                 'portal' => self::portalLabel($portal),
                 'category' => 'Trámite',
-                'text' => self::cleanExcerpt(trim($procedure['responsibleEntity'] . ' ' . $procedure['disclaimer']), 180),
+                'text' => self::cleanExcerpt(trim($procedure['disclaimer'] ?: $procedure['responsibleEntity']), 180),
                 'keywords' => implode(' ', $procedure['keywords']),
                 'headings' => self::editorialText(implode(' ', $headings)),
                 'index' => self::cleanExcerpt(self::editorialText(implode(' ', $guide)), 2400),
-                'url' => $catalogUrl . '#tramite-' . rawurlencode($procedure['identifier']),
+                'url' => (string)(new Uri($catalogUrl))->withQuery('tramite=' . rawurlencode($procedure['identifier'])),
             ];
         }
         return $resources;

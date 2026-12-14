@@ -12,6 +12,7 @@ final class ResourceRanking
         'hacia', 'hasta', 'la', 'las', 'le', 'lo', 'los', 'me', 'mi', 'mis', 'nos', 'o',
         'para', 'por', 'que', 'quien', 'se', 'segun', 'ser', 'si', 'sin', 'sobre', 'su',
         'sus', 'te', 'tu', 'un', 'una', 'unas', 'unos', 'y', 'yo',
+        'hay', 'puedo', 'puede', 'podria', 'quiero', 'quisiera', 'necesito', 'gustaria',
     ];
 
     private const FIELD_WEIGHTS = ['title' => 3.0, 'headings' => 2.0, 'keywords' => 1.5, 'body' => 1.0, 'actions' => 1.5];
@@ -25,7 +26,6 @@ final class ResourceRanking
     private const DIRECT_COVERAGE = 0.80;
     private const DIRECT_MARGIN = 0.25;
     private const ACTION_COVERAGE = 0.50;
-    private const ACTION_QUERY_FILLERS = ['hay', 'puedo', 'puede', 'podria', 'quiero', 'quisiera', 'necesito', 'gustaria'];
 
     /** @return list<string> */
     public static function terms(string $text): array
@@ -44,12 +44,20 @@ final class ResourceRanking
      * destination share a document for IDF and compete for one result.
      *
      * @param list<array<string, mixed>> $resources
-     * @return array{ranked: array, scores: array, coverage: array, manual: array, direct: bool, directAction: bool}
+     * @return array{ranked: array, scores: array, coverage: array, manual: array, direct: bool, directAction: bool, intentResolved: bool}
      */
     public static function rank(string $query, array $resources, int $limit = 5): array
     {
         $queryTerms = self::terms($query);
+        $indexedTerms = [];
+        foreach ($resources as $resource) {
+            foreach (self::terms($resource['title'] . ' ' . ($resource['headings'] ?? '') . ' ' . ($resource['keywords'] ?? '')) as $term) {
+                $indexedTerms[$term] = true;
+            }
+        }
+        $queryTerms = self::correctTerms($queryTerms, $indexedTerms);
         $queryVocabulary = array_fill_keys($queryTerms, true);
+        $intent = self::intent($queryTerms);
         $normalized = self::normalize($query);
         $informational = preg_match('/\b(que es|que significa|como funciona|requisitos?|costos?|tasas?|plazos?|normativa|horarios?|documentacion)\b/', $normalized) === 1;
         $indexed = [];
@@ -78,7 +86,7 @@ final class ResourceRanking
         $frequencies = self::documentFrequencies($queryTerms, $documents);
         $weights = self::inverseFrequencies($frequencies, count($documents));
         $totalWeight = array_sum($weights);
-        $actionWeights = array_diff_key($weights, array_flip(self::ACTION_QUERY_FILLERS));
+        $actionWeights = $weights;
         $actionWeight = array_sum($actionWeights);
         $knownTerms = array_values(array_filter($queryTerms, static fn (string $term): bool => $frequencies[$term] > 0));
         $pairs = [];
@@ -98,12 +106,14 @@ final class ResourceRanking
         $distinctive = [];
         $actionTopics = [];
         $actionMatches = [];
+        $intentMatches = [];
 
         foreach ($indexed as [$resource, $counts, $lengths, $tokens]) {
             $id = $resource['id'];
             $exact[$id] = $normalized !== '' && in_array($normalized, array_map(
                 self::normalize(...), [$resource['title'], ...($resource['aliases'] ?? [])],
             ), true);
+            $intentMatches[$id] = self::intentMatch($intent, $resource, $counts, $queryVocabulary);
             $score = 0.0;
             $coveredWeight = 0.0;
             $matched[$id] = 0;
@@ -136,11 +146,12 @@ final class ResourceRanking
             $proximity = self::proximity($tokens, $pairs);
             $distinctive[$id] = $distinctive[$id] || $proximity > 0;
             $coverage[$id] = $totalWeight > 0 ? $coveredWeight / $totalWeight : 0.0;
-            $scores[$id] = ($score + $proximity) * $coverage[$id];
+            $scores[$id] = ($score + $proximity) * $coverage[$id] * ($intentMatches[$id] === 1 ? 1.25 : 1);
             $actionMatches[$id] = $actionTopics[$id] > 0 && $actionCoveredWeight >= self::ACTION_COVERAGE * $actionWeight;
         }
 
         usort($resources, static fn (array $a, array $b): int => ($exact[$b['id']] <=> $exact[$a['id']])
+            ?: (($intentMatches[$b['id']] === 2) <=> ($intentMatches[$a['id']] === 2))
             ?: ($actionMatches[$b['id']] <=> $actionMatches[$a['id']])
             ?: ($scores[$b['id']] <=> $scores[$a['id']]));
         $groups = [];
@@ -164,7 +175,8 @@ final class ResourceRanking
         $margin = ($scores[$first] ?? 0) > 0 ? 1 - ($scores[$second] ?? 0) / $scores[$first] : 0;
         $directAction = !$exactDestination && ($actionMatches[$first] ?? false) && ($actionTopics[$first] ?? 0) >= 2
             && (!($actionMatches[$second] ?? false) || $margin >= self::DIRECT_MARGIN);
-        $direct = $exactDestination || $directAction || (!($exact[$first] ?? false)
+        $intentResolved = ($intentMatches[$first] ?? 0) === 2 && ($intentMatches[$second] ?? 0) !== 2;
+        $direct = $exactDestination || $directAction || $intentResolved || (!($exact[$first] ?? false)
             && ($matched[$first] ?? 0) >= 2 && $coverage[$first] >= self::DIRECT_COVERAGE
             && $margin >= self::DIRECT_MARGIN);
 
@@ -172,8 +184,11 @@ final class ResourceRanking
             ? array_diff_key($actionWeights, array_flip(self::terms($ranked[0]['actions'])))
             : [];
         $alternativeThreshold = self::ACTION_COVERAGE * array_sum($topicWeights);
-        $manual = array_values(array_filter($ranked, static function (array $resource) use ($direct, $directAction, $exactDestination, $relation, $first, $exact, $coverage, $matched, $queryTerms, $distinctive, $topicWeights, $alternativeThreshold): bool {
+        $manual = array_values(array_filter($ranked, static function (array $resource) use ($direct, $directAction, $exactDestination, $relation, $first, $exact, $coverage, $matched, $queryTerms, $distinctive, $topicWeights, $alternativeThreshold, $intentMatches, $intentResolved): bool {
             $id = $resource['id'];
+            if ($intentResolved) {
+                return $id === $first || ($coverage[$id] >= self::DIRECT_COVERAGE && $matched[$id] >= 2 && $distinctive[$id]);
+            }
             if ($direct && !$directAction) {
                 return $id === $first || ($exactDestination && $relation !== null && ($resource['related'] ?? null) === $relation);
             }
@@ -184,10 +199,13 @@ final class ResourceRanking
                 }
             }
             return ($directAction && $id === $first) || $exact[$id] || ($coverage[$id] >= self::MIN_RESULT_COVERAGE
-                && $matched[$id] >= min(2, count($queryTerms)))
+                && $matched[$id] >= min(2, count($queryTerms)) && ($distinctive[$id] || isset($resource['page']) || $coverage[$id] >= self::DIRECT_COVERAGE))
                 || ($distinctive[$id] && $coverage[$id] >= self::MIN_DISTINCTIVE_COVERAGE);
         }));
-        return ['ranked' => $ranked, 'scores' => $scores, 'coverage' => $coverage, 'manual' => array_slice($manual, 0, max(1, $limit)), 'direct' => $direct, 'directAction' => $directAction];
+        return [
+            'ranked' => $ranked, 'scores' => $scores, 'coverage' => $coverage, 'manual' => array_slice($manual, 0, max(1, $limit)),
+            'direct' => $direct, 'directAction' => $directAction, 'intentResolved' => $intentResolved,
+        ];
     }
 
     /** @param list<array<string, mixed>> $ranked @return list<array<string, mixed>> */
@@ -243,6 +261,96 @@ final class ResourceRanking
             $windows[] = ['id' => 'window-' . count($windows), 'title' => '', 'text' => $shortlist->extract()];
         }
         return self::rank($query, array_reverse($windows))['ranked'][0]['text'] ?? null;
+    }
+
+    /** @param array<string, true> $vocabulary */
+    private static function correctTerms(array $terms, array $vocabulary): array
+    {
+        foreach ($terms as &$term) {
+            if (strlen($term) < 5 || ctype_digit($term) || isset($vocabulary[$term])) {
+                continue;
+            }
+            $matches = [];
+            foreach ($vocabulary as $candidate => $_) {
+                $candidate = (string)$candidate;
+                if (abs(strlen($candidate) - strlen($term)) > 1 || ($candidate[0] !== $term[0] && $candidate[0] !== $term[1])) {
+                    continue;
+                }
+                $distance = levenshtein($term, $candidate);
+                if ($distance === 1 || ($distance === 2 && self::adjacentSwap($term, $candidate))) {
+                    $matches[] = $candidate;
+                    if (count($matches) > 1) {
+                        break;
+                    }
+                }
+            }
+            if (count($matches) === 1) {
+                $term = $matches[0];
+            }
+        }
+        unset($term);
+        return array_values(array_unique($terms));
+    }
+
+    private static function adjacentSwap(string $term, string $candidate): bool
+    {
+        if (strlen($term) !== strlen($candidate)) {
+            return false;
+        }
+        $i = strspn($term ^ $candidate, "\0");
+        return $i + 1 < strlen($term)
+            && substr_replace($term, $term[$i + 1] . $term[$i], $i, 2) === $candidate;
+    }
+
+    /** @param list<string> $terms */
+    private static function intent(array $terms): string
+    {
+        $has = static fn (string $words): bool => array_intersect($terms, self::terms($words)) !== [];
+        if (($has('empresa sociedad negocio juridica') && $has('constituir constitucion constituirla incorporar inscribir registrar sunarp'))
+            || $has('ruc sunat')) {
+            return 'formalization';
+        }
+        $commercial = $has('negocio tienda bodega local comercio establecimiento empresa emprendimiento');
+        $otherPermit = $has('edificacion obra construccion vivienda ambiental sanitario conducir');
+        if (($has('licencia') && ($has('funcionamiento') || (!$otherPermit && ($commercial || $has('municipal')))))
+            || ($commercial && $has('abrir iniciar montar poner instalar apertura'))) {
+            return 'business_operation';
+        }
+        return match (true) {
+            $has('reporte reportar bache incidencia luminaria inundacion') => 'cases',
+            $has('estadistica indicador presupuesto informe pdf documento') => 'documents',
+            $has('lago collpa reserva mirador visitar atractivo excursion recorrer') => 'attractions',
+            default => '',
+        };
+    }
+
+    private static function intentMatch(string $intent, array $resource, array $counts, array $query): int
+    {
+        $metadata = $counts['title'] + $counts['keywords'] + $counts['headings'];
+        $matches = array_intersect_key($metadata, $query) !== [];
+        $type = $resource['category'] ?? '';
+        if ($intent === 'business_operation' && $type === 'Trámite'
+            && array_intersect(self::terms('licencia autorizacion permiso'), array_keys($counts['title'])) !== []
+            && array_intersect(self::terms('negocio tienda bodega local comercio establecimiento empresa funcionamiento'), array_keys($metadata)) !== []) {
+            return 2;
+        }
+        return $matches && match ($intent) {
+            'cases' => in_array($type, ['Incidencia', 'Herramienta', 'Trámite'], true),
+            'documents' => $type === 'Documento',
+            'attractions' => $type === 'Atractivo',
+            default => false,
+        } ? 1 : 0;
+    }
+
+    /** Keep commercial operating permits separate from constitution or tax registration. */
+    public static function isFormalizationQuery(string $query): bool
+    {
+        return self::intent(self::terms($query)) === 'formalization';
+    }
+
+    public static function supportsFormalization(array $resource): bool
+    {
+        return self::matches(self::terms('constitucion constituir sunarp sunat ruc'), $resource['title'] . ' ' . ($resource['keywords'] ?? '')) > 0;
     }
 
     private static function documentFrequencies(array $terms, array $documents): array
