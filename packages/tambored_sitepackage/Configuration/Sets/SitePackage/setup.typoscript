@@ -29,55 +29,14 @@ page {
             <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
         )
 
-        15 = TEXT
-        15 {
-            typolink {
-                parameter.data = TSFE:id
-                forceAbsoluteUrl = 1
-                returnLast = url
-            }
-            wrap = <link rel="canonical" href="|">
-        }
-
-        20 = COA
+        20 = FLUIDTEMPLATE
         20 {
-            10 = TEXT
-            10 {
-                data = page:og_title // page:seo_title // page:title
-                htmlSpecialChars = 1
-                wrap = <meta property="og:title" content="|">
-            }
-            20 = TEXT
-            20 {
-                data = page:og_description // page:description
-                ifEmpty = Cauce — Empresa de desarrollo y gestión territorial orientada a Madre de Dios y Tambopata.
-                htmlSpecialChars = 1
-                wrap = <meta property="og:description" content="|">
-            }
-            30 = TEXT
-            30 {
-                typolink {
-                    parameter.data = TSFE:id
-                    forceAbsoluteUrl = 1
-                    returnLast = url
-                }
-                wrap = <meta property="og:url" content="|">
-            }
-            40 = TEXT
-            40.value (
-                <meta property="og:type" content="website">
-                <meta property="og:site_name" content="Cauce">
-                <meta property="og:locale" content="es_PE">
-                <meta name="twitter:card" content="summary_large_image">
-            )
-            50 = TEXT
-            50 {
-                typolink {
-                    parameter = fileadmin/cauce/territorio/puerto-maldonado-aerea.jpg
-                    forceAbsoluteUrl = 1
-                    returnLast = url
-                }
-                wrap = <meta property="og:image" content="|">
+            file = EXT:tambored_sitepackage/Resources/Private/PageView/Partials/HeadSocialImage.fluid.html
+            variables {
+                portalKey = TEXT
+                portalKey.value = {$cauce.portalKey}
+                ogImgAlt = TEXT
+                ogImgAlt.value = Cauce — {$cauce.portalHeadline}
             }
         }
 
@@ -85,6 +44,40 @@ page {
         25.value (
             <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Cauce","description":"Empresa de desarrollo y gestión territorial orientada a Madre de Dios y Tambopata."}</script>
         )
+    }
+
+    meta {
+        og:type = website
+        og:type.attribute = property
+        og:type.replace = 1
+
+        og:site_name = Cauce
+        og:site_name.attribute = property
+        og:site_name.replace = 1
+
+        og:locale = es_PE
+        og:locale.attribute = property
+        og:locale.replace = 1
+
+        og:title.data = page:og_title // page:seo_title // page:title
+        og:title.attribute = property
+        og:title.replace = 1
+
+        og:description.data = page:og_description // page:description
+        og:description.ifEmpty = {$cauce.portalLead}
+        og:description.attribute = property
+        og:description.replace = 1
+
+        og:url.typolink {
+            parameter.data = TSFE:id
+            forceAbsoluteUrl = 1
+            returnLast = url
+        }
+        og:url.attribute = property
+        og:url.replace = 1
+
+        twitter:card = summary_large_image
+        twitter:card.replace = 1
     }
 
     10 = PAGEVIEW
