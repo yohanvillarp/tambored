@@ -414,10 +414,19 @@ final class ReportWorkflow
             $query->andWhere($query->expr()->eq('scope', $query->createNamedParameter($this->requireScope($scope))));
         }
         $rows = $query->executeQuery()->fetchAllAssociative();
+        if ($rows === []) {
+            return [];
+        }
+        $categories = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_category')
+            ->select('uid', 'identifier')->from('tx_caucereports_category')->executeQuery()->fetchAllKeyValue();
+        $rolesByReport = $this->publicEvidenceRoles(array_map('intval', array_column($rows, 'uid')));
         $items = [];
         foreach ($rows as $row) {
-            $category = $this->findByUid('tx_caucereports_category', (int)$row['category']);
-            $items[] = $this->publicCard($row, (string)($category['identifier'] ?? ''));
+            $items[] = $this->publicCard(
+                $row,
+                (string)($categories[$row['category']] ?? ''),
+                $rolesByReport[$row['uid']] ?? [],
+            );
         }
         return $items;
     }
@@ -732,9 +741,10 @@ final class ReportWorkflow
 
     /**
      * @param array<string, mixed> $row
+     * @param list<string>|null $evidenceRoles
      * @return array<string, mixed>
      */
-    private function publicCard(array $row, string $category): array
+    private function publicCard(array $row, string $category, ?array $evidenceRoles = null): array
     {
         $code = (string)$row['public_code'];
         return [
@@ -746,35 +756,43 @@ final class ReportWorkflow
             'status' => $row['status'],
             'latitude' => (float)$row['latitude'],
             'longitude' => (float)$row['longitude'],
-            'evidence' => $this->evidenceLinks($code, (int)$row['uid']),
+            'evidence' => $this->evidenceLinks($code, (int)$row['uid'], $evidenceRoles),
         ];
     }
 
     /**
+     * @param list<string>|null $roles
      * @return list<array{role: string, url: string}>
      */
-    private function evidenceLinks(string $publicCode, int $reportUid): array
+    private function evidenceLinks(string $publicCode, int $reportUid, ?array $roles = null): array
+    {
+        $roles ??= $this->publicEvidenceRoles([$reportUid])[$reportUid] ?? [];
+        return array_map(static fn (string $role): array => [
+            'role' => $role,
+            'url' => '/cauce/api/reports/' . rawurlencode($publicCode) . '/evidence/' . $role,
+        ], $roles);
+    }
+
+    /**
+     * @param non-empty-list<int> $reportUids
+     * @return array<int, list<string>>
+     */
+    private function publicEvidenceRoles(array $reportUids): array
     {
         $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_evidence');
         $rows = $query
-            ->select('role')->distinct()
+            ->select('report', 'role')->distinct()
             ->from('tx_caucereports_evidence')
-            ->where($query->expr()->eq('report', $query->createNamedParameter($reportUid, Connection::PARAM_INT)))
+            ->where($query->expr()->in('report', $query->createNamedParameter($reportUids, Connection::PARAM_INT_ARRAY)))
             ->andWhere($query->expr()->eq('publicly_visible', 1))
+            ->andWhere($query->expr()->in('role', $query->createNamedParameter(['before', 'after'], Connection::PARAM_STR_ARRAY)))
             ->executeQuery()
             ->fetchAllAssociative();
-        $links = [];
+        $roles = [];
         foreach ($rows as $row) {
-            $role = (string)$row['role'];
-            if (!in_array($role, ['before', 'after'], true)) {
-                continue;
-            }
-            $links[] = [
-                'role' => $role,
-                'url' => '/cauce/api/reports/' . rawurlencode($publicCode) . '/evidence/' . $role,
-            ];
+            $roles[(int)$row['report']][] = $row['role'];
         }
-        return $links;
+        return $roles;
     }
 
     /**

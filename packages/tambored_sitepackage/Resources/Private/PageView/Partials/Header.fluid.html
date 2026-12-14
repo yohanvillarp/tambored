@@ -19,9 +19,11 @@
         </f:link.page>
 
         <nav class="nav-primary" aria-label="Secciones de este portal">
-            <f:link.page pageUid="{site.rootPageId}" class="nav-link {f:if(condition: '{page.pageRecord.uid} == {site.rootPageId}', then: 'is-active')}">
-                <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.home" />
-            </f:link.page>
+            <f:if condition="{page.pageRecord.uid} != {site.rootPageId}">
+                <f:link.page pageUid="{site.rootPageId}" class="nav-link">
+                    <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.home" />
+                </f:link.page>
+            </f:if>
 
             <f:for each="{mainMenu}" as="item">
                 <f:if condition="{item.data.uid} != 203">
@@ -104,9 +106,11 @@
                 <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.inThisPortal" />
             </span>
             <div class="nav-overlay__local-links">
-                <f:link.page pageUid="{site.rootPageId}" class="{f:if(condition: '{page.pageRecord.uid} == {site.rootPageId}', then: 'is-active')}">
-                    <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.home" />
-                </f:link.page>
+                <f:if condition="{page.pageRecord.uid} != {site.rootPageId}">
+                    <f:link.page pageUid="{site.rootPageId}">
+                        <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:nav.home" />
+                    </f:link.page>
+                </f:if>
                 <f:for each="{mainMenu}" as="item">
                     <f:if condition="{item.data.uid} != 203">
                         <a href="{item.link}" class="{f:if(condition: item.active, then: 'is-active')}">{item.title}</a>

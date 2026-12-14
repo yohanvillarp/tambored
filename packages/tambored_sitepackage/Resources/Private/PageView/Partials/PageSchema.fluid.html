@@ -1,0 +1,23 @@
+<f:variable name="pageUrl" value="{f:uri.page(pageUid: page.pageRecord.uid, absolute: true)}" />
+<f:if condition="{page.pageRecord.canonical_link}">
+    <f:variable name="pageUrl" value="{f:uri.typolink(parameter: page.pageRecord.canonical_link, absolute: true)}" />
+</f:if>
+<f:variable name="siteUrl" value="{f:uri.page(pageUid: 200, absolute: true)}" />
+<f:variable name="pageName" value="{f:if(condition: page.pageRecord.seo_title, then: page.pageRecord.seo_title, else: page.pageRecord.title)}" />
+<script type="application/ld+json"><f:format.raw><f:format.json value="{'@context': 'https://schema.org',
+    '@type': 'WebPage', '@id': '{pageUrl}#pagina', url: pageUrl, name: pageName, inLanguage: 'es-PE',
+    isPartOf: {'@id': '{siteUrl}#sitio'}
+}" /></f:format.raw></script>
+
+<f:if condition="{breadcrumb -> f:count()} > 1">
+    <script type="application/ld+json">
+        {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
+            <f:for each="{breadcrumb}" as="entry" iteration="position">
+                <f:variable name="entryUrl" value="{f:uri.page(pageUid: entry.data.uid, absolute: true)}" />
+                <f:format.raw><f:format.json value="{'@type': 'ListItem', position: position.cycle, name: entry.title,
+                    item: '{f:if(condition: position.isLast, then: pageUrl, else: entryUrl)}'
+                }" /></f:format.raw><f:if condition="{position.isLast} == 0">,</f:if>
+            </f:for>
+        ]}
+    </script>
+</f:if>

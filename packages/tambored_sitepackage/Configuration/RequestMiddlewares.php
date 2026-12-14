@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 return [
     'frontend' => [
+        'tambored/public-page-timing' => [
+            'target' => \TamboRed\Sitepackage\Middleware\PublicPageTimingMiddleware::class,
+            'after' => ['typo3/cms-frontend/page-resolver'],
+            'before' => ['typo3/cms-frontend/prepare-tsfe-rendering'],
+        ],
         'tambored/robots' => [
             'target' => \TamboRed\Sitepackage\Middleware\RobotsMiddleware::class,
             'after' => ['typo3/cms-frontend/base-redirect-resolver'],

@@ -12,6 +12,7 @@
 !deploy/Dockerfile
 !deploy/settings.production.php
 !deploy/nginx.production.conf
+!deploy/php-opcache.ini
 **/.env
 **/.env.*
 **/auth.json

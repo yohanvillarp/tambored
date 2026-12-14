@@ -83,6 +83,18 @@
             <trans-unit id="tracker.submit" resname="tracker.submit">
                 <source>Consultar estado</source>
             </trans-unit>
+            <trans-unit id="footer.shareNative" resname="footer.shareNative">
+                <source>Compartir con una aplicación</source>
+            </trans-unit>
+            <trans-unit id="footer.copyLink" resname="footer.copyLink">
+                <source>Copiar enlace</source>
+            </trans-unit>
+            <trans-unit id="footer.shareByEmail" resname="footer.shareByEmail">
+                <source>Correo</source>
+            </trans-unit>
+            <trans-unit id="footer.shareError" resname="footer.shareError">
+                <source>No se pudo compartir el enlace.</source>
+            </trans-unit>
             <trans-unit id="footer.sharePage" resname="footer.sharePage">
                 <source>Compartir esta página</source>
             </trans-unit>

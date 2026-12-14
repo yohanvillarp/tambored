@@ -4922,7 +4922,8 @@ body:not([data-portal="cauce"]) .flagship-hero {
   color: var(--sunlight-soft);
 }
 
-.site-footer__share {
+.site-footer__share summary,
+.site-footer__share button {
   padding: 8px 14px;
   border: 1px solid var(--rule-on-dark);
   border-radius: var(--radius-xs);
@@ -4932,10 +4933,32 @@ body:not([data-portal="cauce"]) .flagship-hero {
   cursor: pointer;
 }
 
-.site-footer__share:hover,
-.site-footer__share:focus-visible {
+.site-footer__share summary:hover,
+.site-footer__share summary:focus-visible,
+.site-footer__share button:hover,
+.site-footer__share button:focus-visible {
   color: var(--sunlight-soft);
   border-color: currentColor;
+}
+
+.site-footer__share summary {
+  display: list-item;
+  width: fit-content;
+}
+
+.site-footer__share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.site-footer__share-actions a {
+  color: var(--ink-on-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .site-footer__share-status:not(:empty) {

@@ -1,3 +1,4 @@
+import { getPublicIndicators } from './public-indicators';
 import { animateFeedbackReveal, animateStageSwap } from './motion';
 
 interface DocumentFinding {
@@ -32,8 +33,7 @@ function initProportionalBars(): void {
   const container = document.querySelector<HTMLElement>('[data-trans-bars]');
   if (!container) return;
 
-  fetch('/cauce/api/indicators', { headers: { Accept: 'application/json' } })
-    .then((r) => (r.ok ? r.json() : null))
+  getPublicIndicators()
     .then((data) => {
       if (!data) return;
 

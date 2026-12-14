@@ -1,3 +1,4 @@
+import { getPublicIndicators } from './public-indicators';
 import {
   animateFeedbackReveal,
   animateNavOverlayClose,
@@ -509,12 +510,7 @@ export async function refreshLiveIndicators(): Promise<void> {
   };
 
   try {
-    const response = await fetch('/cauce/api/indicators', { headers: { Accept: 'application/json' } });
-    if (!response.ok) {
-      markUnavailable();
-      return;
-    }
-    const data = await response.json();
+    const data = await getPublicIndicators();
     if (!data || typeof data.countsByStatus !== 'object' || data.countsByStatus === null) {
       markUnavailable();
       return;

@@ -65,7 +65,7 @@ page {
         og:description.replace = 1
 
         og:url.typolink {
-            parameter.data = TSFE:id
+            parameter.data = page:canonical_link // TSFE:id
             forceAbsoluteUrl = 1
             returnLast = url
         }
@@ -136,19 +136,7 @@ page {
     }
 
     includeCSS {
-        leaflet = https://unpkg.com/leaflet@1.9.4/dist/leaflet.css
-        leaflet.external = 1
-        leaflet.integrity = sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=
-        leaflet.crossorigin = anonymous
         cauce = EXT:tambored_sitepackage/Resources/Public/Dist/cauce.css
-    }
-
-    includeJSFooterlibs {
-        leaflet = https://unpkg.com/leaflet@1.9.4/dist/leaflet.js
-        leaflet.external = 1
-        leaflet.integrity = sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=
-        leaflet.crossorigin = anonymous
-        leaflet.defer = 1
     }
 
     includeJSFooter {
@@ -170,6 +158,22 @@ page {
     page.meta.description = {$cauce.seoDescription}
     page.meta.og:description.data = page:og_description
     page.meta.og:description.ifEmpty = {$cauce.seoDescription}
+[END]
+
+[page["uid"] == 9]
+    # The agenda moves events to the archive when their scheduled time passes.
+    config.cache_period = 900
+    config.cache.9 = tx_tamboredsitepackage_activity:9
+[END]
+
+[page["is_siteroot"] != 1]
+    page.10.dataProcessing.30 = menu
+    page.10.dataProcessing.30 {
+        as = breadcrumb
+        special = rootline
+        special.range = 0|-1
+        includeNotInMenu = 1
+    }
 [END]
 
 [page["uid"] == 200]

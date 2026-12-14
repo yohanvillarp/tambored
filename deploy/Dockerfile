@@ -11,6 +11,7 @@ COPY packages ./packages
 COPY config/sites ./config/sites
 COPY public/favicon.ico ./public/favicon.ico
 COPY deploy/nginx.production.conf /opt/docker/etc/nginx/vhost.common.d/10-log.conf
+COPY deploy/php-opcache.ini /usr/local/etc/php/conf.d/zz-cauce-opcache.ini
 
 RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader \
     && php vendor/bin/typo3 asset:publish \

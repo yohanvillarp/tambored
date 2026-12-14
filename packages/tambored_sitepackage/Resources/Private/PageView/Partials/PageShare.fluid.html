@@ -1,0 +1,23 @@
+<f:variable name="pageUrl" value="{f:uri.page(pageUid: record.uid, absolute: true)}" />
+<f:if condition="{record.canonical_link}">
+    <f:variable name="pageUrl" value="{f:uri.typolink(parameter: record.canonical_link, absolute: true)}" />
+</f:if>
+<details class="site-footer__share" data-page-share data-share-url="{pageUrl}"
+         data-copied-label="{f:translate(key: 'LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:footer.linkCopied')}"
+         data-copy-error="{f:translate(key: 'LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:footer.copyLinkError')}"
+         data-share-error="{f:translate(key: 'LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:footer.shareError')}">
+    <summary><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:footer.sharePage" /></summary>
+    <div class="site-footer__share-actions">
+        <button type="button" data-share-native hidden>
+            <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:footer.shareNative" />
+        </button>
+        <button type="button" data-share-copy hidden>
+            <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:footer.copyLink" />
+        </button>
+        <a href="https://wa.me/?text={pageUrl -> f:format.urlencode()}" target="_blank" rel="nofollow noopener noreferrer">WhatsApp</a>
+        <a href="mailto:?body={pageUrl -> f:format.urlencode()}">
+            <f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:footer.shareByEmail" />
+        </a>
+    </div>
+    <span class="site-footer__share-status" role="status" data-page-share-status></span>
+</details>
