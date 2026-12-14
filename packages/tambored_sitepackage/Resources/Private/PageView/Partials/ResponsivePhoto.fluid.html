@@ -1,11 +1,22 @@
-<f:variable name="sources" value="{f:image.srcset(image: image, srcset: widths, fileExtension: 'webp')}" />
+{namespace cauce=TamboRed\Sitepackage\ViewHelpers}
+<f:if condition="{ratio}">
+    <f:variable name="crop" value="{cauce:photoCrop(image: image, ratio: ratio)}" />
+</f:if>
+<f:variable name="sources" value="{f:image.srcset(image: image, crop: crop, srcset: widths, fileExtension: 'webp')}" />
 <f:if condition="{critical}">
     <f:then>
-        <f:image image="{image}" alt="{alt}" title="{image.title}" width="{fallbackWidth}" fileExtension="webp" loading="eager"
-                 additionalAttributes="{srcset: sources, sizes: sizes, decoding: 'async', fetchpriority: 'high', data-scroll-hero-img: ''}" />
+        <f:variable name="mobileCrop" value="{cauce:photoCrop(image: image, ratio: 0.666667)}" />
+        <picture>
+            <source media="(max-width: 430px)" type="image/webp" sizes="100vw"
+                    srcset="{f:image.srcset(image: image, crop: mobileCrop, srcset: '360w, 480w', fileExtension: 'webp')}" />
+            <source media="(max-width: 600px)" type="image/webp" sizes="100vw"
+                    srcset="{f:image.srcset(image: image, crop: mobileCrop, srcset: '480w, 640w', fileExtension: 'webp')}" />
+            <f:image image="{image}" alt="{alt}" title="{image.title}" width="{fallbackWidth}" crop="{crop}" fileExtension="webp" loading="eager"
+                 additionalAttributes="{srcset: sources, sizes: sizes, fetchpriority: 'high', data-scroll-hero-img: ''}" />
+        </picture>
     </f:then>
     <f:else>
-        <f:image image="{image}" alt="{alt}" title="{image.title}" width="{fallbackWidth}" fileExtension="webp" loading="lazy"
+        <f:image image="{image}" alt="{alt}" title="{image.title}" width="{fallbackWidth}" crop="{crop}" fileExtension="webp" loading="lazy"
                  additionalAttributes="{srcset: sources, sizes: sizes, decoding: 'async'}" />
     </f:else>
 </f:if>

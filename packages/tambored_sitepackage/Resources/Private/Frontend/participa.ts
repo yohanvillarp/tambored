@@ -1,27 +1,11 @@
+import { loadLeaflet } from './leaflet';
+import { CATEGORY_LABELS, PUERTO_MALDONADO, publicReportSnapshot } from './public-report-data';
 import { refreshLiveIndicators } from './ui';
 import { animateFeedbackReveal } from './motion';
 import { showCauceAlert } from './alerts';
 import { KoriMascotController } from './mascot';
 
-const PUERTO_MALDONADO = { lat: -12.5933, lng: -69.1891 };
 const MADRE_DE_DIOS_BOUNDS = { minLat: -13.5, maxLat: -9.8, minLng: -72.5, maxLng: -68.5 };
-
-const STATUS_LABELS: Record<string, string> = {
-  pending_moderation: 'En revisión',
-  published: 'Publicado',
-  in_intervention: 'En intervención',
-  resolved: 'Resuelto',
-};
-
-const CATEGORY_LABELS: Record<string, string> = {
-  bache: 'Bache en vía',
-  residuos: 'Residuos sólidos',
-  inundacion: 'Inundación o aniego',
-  alumbrado: 'Alumbrado público',
-  senalizacion: 'Señalización vial',
-  espacio_publico: 'Espacio público',
-  otro: 'Otro',
-};
 
 const CATEGORY_SCOPE_MAP: Record<string, string> = {
   bache: 'participacion',
@@ -57,12 +41,6 @@ const EVIDENCE_ISSUE_MESSAGES: Partial<Record<string, string>> = {
   unclear: 'La incidencia no se distingue con claridad en la foto.',
 };
 
-const STATUS_COLORS: Record<string, string> = {
-  published: '#0f3d4c',
-  in_intervention: '#c84b24',
-  resolved: '#156b45',
-};
-
 function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371000;
   const toRad = (d: number) => (d * Math.PI) / 180;
@@ -73,8 +51,6 @@ function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number)
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
   return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
-
-let cachedPublicReports: any[] = [];
 
 function clampCoord(lat: number, lng: number): { lat: number; lng: number } {
   const safeLat = Math.min(MADRE_DE_DIOS_BOUNDS.maxLat, Math.max(MADRE_DE_DIOS_BOUNDS.minLat, lat));
@@ -306,11 +282,7 @@ export function initReportStudio(): void {
       if (active) animateFeedbackReveal(pane);
     });
 
-    if (step === 'location' && pickerMap) {
-      window.setTimeout(() => {
-        pickerMap.invalidateSize();
-      }, 60);
-    }
+    if (step === 'location') void showPickerMap();
   };
 
   wizardTabs.forEach((tab) => {
@@ -966,8 +938,14 @@ export function initReportStudio(): void {
     });
   }
 
-  if (typeof window.L !== 'undefined' && document.getElementById('cauce-picker-map')) {
-    pickerMap = window.L.map('cauce-picker-map', { scrollWheelZoom: false }).setView(
+  async function showPickerMap(): Promise<void> {
+    const element = document.getElementById('cauce-picker-map');
+    if (!element || !await loadLeaflet() || element.closest('[hidden]')) return;
+    if (pickerMap) {
+      pickerMap.invalidateSize();
+      return;
+    }
+    pickerMap = window.L.map(element, { scrollWheelZoom: false }).setView(
       [PUERTO_MALDONADO.lat, PUERTO_MALDONADO.lng],
       14
     );
@@ -1136,7 +1114,7 @@ export function initReportStudio(): void {
     // Aviso preventivo de duplicado cercano (≤ 80 m) dejando la decisión en la persona
     const lat = Number(latInput.value);
     const lng = Number(lngInput.value);
-    const nearby = cachedPublicReports
+    const nearby = publicReportSnapshot.reports
       .filter((r) => r.scope === scopeSelect.value && r.category === categorySelect.value)
       .map((r) => ({
         publicCode: String(r.publicCode),
@@ -1174,336 +1152,4 @@ export function initReportStudio(): void {
 
     await submitReportPayload('');
   });
-}
-
-export function initPublicMapSection(): void {
-  const section = document.querySelector<HTMLElement>('[data-cauce-public-map-section]');
-  if (!section) return;
-
-  const listEl = section.querySelector<HTMLElement>('[data-public-report-list]');
-  const countEl = section.querySelector<HTMLElement>('[data-public-count]');
-  const filterScope = section.querySelector<HTMLSelectElement>('[data-filter-scope]');
-  const filterCategory = section.querySelector<HTMLSelectElement>('[data-filter-category]');
-  const filterStatus = section.querySelector<HTMLSelectElement>('[data-filter-status]');
-  const filterQuery = section.querySelector<HTMLInputElement>('[data-filter-query]');
-  const filterReset = section.querySelector<HTMLButtonElement>('[data-filter-reset]');
-  const initialScope = section.getAttribute('data-initial-scope') || 'all';
-  if (!listEl) return;
-
-  const openReportTracking = (code: string) => {
-    const tracker = document.querySelector<HTMLElement>('[data-cauce-tracker]');
-    if (tracker) {
-      window.dispatchEvent(new CustomEvent('cauce:track-code', { detail: { code } }));
-      return;
-    }
-    const { protocol, hostname, port } = window.location;
-    const suffix = port ? `:${port}` : '';
-    const root = hostname.includes('nikelyh.com') ? 'cauce.nikelyh.com' : 'cauce.ddev.site';
-    window.location.href = `${protocol}//participa.${root}${suffix}/?codigo=${encodeURIComponent(code)}#seguimiento`;
-  };
-
-  let publicMap: any = null;
-  let markersLayer: any = null;
-
-  if (typeof window.L !== 'undefined' && document.getElementById('cauce-public-map')) {
-    publicMap = window.L.map('cauce-public-map', { scrollWheelZoom: false }).setView(
-      [PUERTO_MALDONADO.lat, PUERTO_MALDONADO.lng],
-      13
-    );
-    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-    }).addTo(publicMap);
-    markersLayer = window.L.layerGroup().addTo(publicMap);
-  }
-
-  let allReports: any[] = [];
-
-  const render = () => {
-    const scopeVal = filterScope?.value || 'all';
-    const catVal = filterCategory?.value || 'all';
-    const statusVal = filterStatus?.value || 'all';
-    const queryVal = (filterQuery?.value || '').trim().toLowerCase();
-
-    if (filterReset) {
-      const hasCustom =
-        scopeVal !== initialScope ||
-        catVal !== 'all' ||
-        statusVal !== 'all' ||
-        queryVal !== '';
-      filterReset.hidden = !hasCustom;
-    }
-
-    const filtered = allReports.filter((r) => {
-      if (scopeVal !== 'all' && r.scope !== scopeVal) return false;
-      if (catVal !== 'all' && r.category !== catVal) return false;
-      if (statusVal !== 'all' && r.status !== statusVal) return false;
-      if (queryVal) {
-        const hay = `${r.publicCode || ''} ${r.title || ''} ${r.description || ''}`.toLowerCase();
-        if (!hay.includes(queryVal)) return false;
-      }
-      return true;
-    });
-
-    if (countEl) countEl.textContent = String(filtered.length);
-    listEl.innerHTML = '';
-    if (markersLayer) markersLayer.clearLayers();
-
-    if (filtered.length === 0) {
-      const box = document.createElement('div');
-      box.className = 'cauce-state-box cauce-state-box--empty';
-      box.setAttribute('role', 'status');
-      const strong = document.createElement('strong');
-      strong.textContent = 'Sin reportes con estos filtros';
-      const p = document.createElement('p');
-      p.textContent = 'No hay reportes públicos que coincidan con los criterios seleccionados.';
-      box.appendChild(strong);
-      box.appendChild(p);
-      listEl.appendChild(box);
-      return;
-    }
-
-    filtered.forEach((report) => {
-      const card = document.createElement('article');
-      card.className = 'report-entry';
-
-      const top = document.createElement('div');
-      top.className = 'report-entry__top';
-
-      const code = document.createElement('span');
-      code.className = 'mono';
-      code.style.fontWeight = '600';
-      code.textContent = report.publicCode;
-
-      const badge = document.createElement('span');
-      badge.className = `status-tag status-tag--${report.status}`;
-      badge.textContent = STATUS_LABELS[report.status] || report.status;
-
-      top.appendChild(code);
-      top.appendChild(badge);
-
-      const title = document.createElement('strong');
-      title.style.fontSize = '16px';
-      title.textContent = report.title;
-
-      const desc = document.createElement('p');
-      desc.style.margin = '0';
-      desc.style.fontSize = '14px';
-      desc.style.color = 'var(--ink-secondary)';
-      desc.textContent = report.description;
-
-      const meta = document.createElement('div');
-      meta.style.fontSize = '12.5px';
-      meta.style.color = 'var(--ink-muted)';
-      meta.textContent = `${CATEGORY_LABELS[report.category] || report.category} · ${report.scope === 'ambiente' ? 'Medio ambiente' : 'Ciudad y vía pública'}`;
-
-      card.appendChild(top);
-      card.appendChild(title);
-      card.appendChild(desc);
-      card.appendChild(meta);
-
-      const beforeEv = Array.isArray(report.evidence)
-        ? report.evidence.find((ev: any) => ev.role === 'before' && ev.url)
-        : null;
-      if (beforeEv) {
-        const thumb = document.createElement('img');
-        thumb.src = String(beforeEv.url);
-        thumb.alt = `Evidencia de ${report.publicCode}`;
-        thumb.loading = 'lazy';
-        thumb.className = 'report-entry__thumb';
-        card.appendChild(thumb);
-      }
-
-      let markerRef: any = null;
-      if (markersLayer && typeof window.L !== 'undefined') {
-        markerRef = window.L.circleMarker([report.latitude, report.longitude], {
-          radius: 9,
-          color: '#ffffff',
-          weight: 2,
-          fillColor: STATUS_COLORS[report.status] || '#0f3d4c',
-          fillOpacity: 0.92,
-        });
-        const popupEl = document.createElement('div');
-        popupEl.className = 'cauce-map-popup';
-        const pCode = document.createElement('strong');
-        pCode.textContent = `${report.publicCode} — ${report.title}`;
-        const pMeta = document.createElement('div');
-        pMeta.style.fontSize = '12px';
-        pMeta.style.marginTop = '4px';
-        pMeta.textContent = `${CATEGORY_LABELS[report.category] || report.category} · ${STATUS_LABELS[report.status] || report.status}`;
-        const pTrack = document.createElement('button');
-        pTrack.type = 'button';
-        pTrack.className = 'cauce-map-popup__btn';
-        pTrack.textContent = 'Ver seguimiento completo →';
-        pTrack.addEventListener('click', () => openReportTracking(String(report.publicCode || '')));
-
-        popupEl.appendChild(pCode);
-        popupEl.appendChild(pMeta);
-        popupEl.appendChild(pTrack);
-        markerRef.bindPopup(popupEl);
-        markerRef.addTo(markersLayer);
-      }
-
-      const actions = document.createElement('div');
-      actions.className = 'report-entry__actions';
-
-      if (publicMap && markerRef) {
-        const btnLocate = document.createElement('button');
-        btnLocate.type = 'button';
-        btnLocate.className = 'report-entry__action';
-        btnLocate.textContent = 'Ubicar en mapa';
-        btnLocate.addEventListener('click', () => {
-          publicMap.setView([report.latitude, report.longitude], 16, { animate: true });
-          markerRef.openPopup();
-        });
-        actions.appendChild(btnLocate);
-      }
-
-      const btnTrack = document.createElement('button');
-      btnTrack.type = 'button';
-      btnTrack.className = 'report-entry__action report-entry__action--primary';
-      btnTrack.textContent = 'Ver seguimiento';
-      btnTrack.addEventListener('click', () => openReportTracking(String(report.publicCode || '')));
-      actions.appendChild(btnTrack);
-
-      card.appendChild(actions);
-      listEl.appendChild(card);
-    });
-  };
-
-  [filterScope, filterCategory, filterStatus].forEach((el) => {
-    if (el) el.addEventListener('change', render);
-  });
-  if (filterQuery) {
-    filterQuery.addEventListener('input', render);
-  }
-  if (filterReset) {
-    filterReset.addEventListener('click', () => {
-      if (filterScope) filterScope.value = initialScope;
-      if (filterCategory) filterCategory.value = 'all';
-      if (filterStatus) filterStatus.value = 'all';
-      if (filterQuery) filterQuery.value = '';
-      render();
-    });
-  }
-
-  fetch('/cauce/api/reports/public', { headers: { Accept: 'application/json' } })
-    .then((r) => (r.ok ? r.json() : { reports: [] }))
-    .then((data) => {
-      allReports = Array.isArray(data.reports) ? data.reports : [];
-      cachedPublicReports = allReports;
-      render();
-    })
-    .catch(() => {
-      listEl.textContent = 'No se pudo cargar el listado de reportes públicos.';
-    });
-}
-
-type ComparisonReport = {
-  publicCode: string;
-  title: string;
-  description?: string;
-  evidence: Array<{ role: string; url: string }>;
-  credit?: { label: string; url: string; license: string; licenseUrl: string; changes: string };
-};
-
-export function initReportComparison(): void {
-  const wrappers = document.querySelectorAll<HTMLElement>('[data-cauce-compare]');
-  if (wrappers.length === 0) return;
-  fetch('/cauce/api/reports/comparison', { headers: { Accept: 'application/json' } })
-    .then((response) => {
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return response.json();
-    })
-    .then((data) => {
-      const reports: ComparisonReport[] = Array.isArray(data?.reports) ? data.reports : [];
-      wrappers.forEach((wrapper) => hydrateBeforeAfterComparator(wrapper, reports));
-    })
-    .catch(() => wrappers.forEach((wrapper) => {
-      const status = wrapper.querySelector<HTMLElement>('[data-compare-code]');
-      if (status) status.textContent = 'No se pudo cargar la comparación de fotografías.';
-    }));
-}
-
-function hydrateBeforeAfterComparator(wrapper: HTMLElement, reports: ComparisonReport[]): void {
-  const codeEl = wrapper.querySelector<HTMLElement>('[data-compare-code]');
-  const selectEl = wrapper.querySelector<HTMLSelectElement>('[data-compare-select]');
-  const beforeImg = wrapper.querySelector<HTMLImageElement>('[data-compare-before-img]');
-  const beforeEmpty = wrapper.querySelector<HTMLElement>('[data-compare-before-empty]');
-  const afterImg = wrapper.querySelector<HTMLImageElement>('[data-compare-after-img]');
-  const afterEmpty = wrapper.querySelector<HTMLElement>('[data-compare-after-empty]');
-  const description = wrapper.querySelector<HTMLElement>('[data-compare-description]');
-  const credit = wrapper.querySelector<HTMLElement>('[data-compare-credit]');
-  const source = wrapper.querySelector<HTMLAnchorElement>('[data-compare-source]');
-  const license = wrapper.querySelector<HTMLAnchorElement>('[data-compare-license]');
-  const changes = wrapper.querySelector<HTMLElement>('[data-compare-changes]');
-
-  const withEvidence = reports.filter((r) => Array.isArray(r.evidence) && r.evidence.length > 0);
-  if (withEvidence.length === 0) {
-    if (codeEl) codeEl.textContent = 'Sin reportes públicos con evidencia fotográfica aún.';
-    return;
-  }
-
-  withEvidence.sort((a, b) => {
-    return b.evidence.length - a.evidence.length;
-  });
-
-  const paintReport = (report: ComparisonReport) => {
-    const before = report.evidence.find((e) => e.role === 'before' && e.url);
-    const after = report.evidence.find((e) => e.role === 'after' && e.url);
-
-    if (codeEl) codeEl.textContent = `${report.credit ? 'Referencia documental' : report.publicCode} · ${report.title}`;
-    if (description) {
-      description.textContent = report.credit ? report.description ?? '' : '';
-      description.hidden = !description.textContent;
-    }
-    if (credit && source && license && changes) {
-      const attribution = report.credit;
-      credit.hidden = !attribution;
-      if (attribution) {
-        source.href = attribution.url;
-        source.textContent = attribution.label;
-        license.href = attribution.licenseUrl;
-        license.textContent = attribution.license;
-        changes.textContent = ` · ${attribution.changes}`;
-      }
-    }
-
-    if (before && beforeImg && beforeEmpty) {
-      beforeImg.src = String(before.url);
-      beforeImg.alt = report.credit ? 'Residuos dispersos junto al sendero de Pariaman antes de la limpieza' : `Evidencia inicial de ${report.publicCode}`;
-      beforeImg.hidden = false;
-      beforeEmpty.hidden = true;
-    } else if (beforeImg && beforeEmpty) {
-      beforeImg.hidden = true;
-      beforeEmpty.hidden = false;
-    }
-
-    if (after && afterImg && afterEmpty) {
-      afterImg.src = String(after.url);
-      afterImg.alt = report.credit ? 'El mismo terreno junto al sendero de Pariaman tras el retiro de residuos' : `Evidencia posterior de ${report.publicCode}`;
-      afterImg.hidden = false;
-      afterEmpty.hidden = true;
-    } else if (afterImg && afterEmpty) {
-      afterImg.hidden = true;
-      afterEmpty.hidden = false;
-    }
-  };
-
-  if (selectEl && withEvidence.length > 1) {
-    selectEl.innerHTML = '';
-    withEvidence.forEach((rep, idx) => {
-      const opt = document.createElement('option');
-      opt.value = String(idx);
-      opt.textContent = `${rep.publicCode} — ${rep.title}`;
-      selectEl.appendChild(opt);
-    });
-    selectEl.hidden = false;
-    selectEl.addEventListener('change', () => {
-      const chosen = withEvidence[Number(selectEl.value)];
-      if (chosen) paintReport(chosen);
-    });
-  }
-
-  paintReport(withEvidence[0]);
 }

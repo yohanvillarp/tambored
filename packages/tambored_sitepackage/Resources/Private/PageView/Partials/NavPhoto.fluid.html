@@ -1,15 +1,15 @@
+{namespace cauce=TamboRed\Sitepackage\ViewHelpers}
 <f:if condition="{primary}">
     <f:then>
-        <f:variable name="small" value="{f:uri.image(image: image, width: '480c', height: '326c', fileExtension: 'webp')}" />
-        <f:variable name="medium" value="{f:uri.image(image: image, width: '720c', height: '489c', fileExtension: 'webp')}" />
-        <f:variable name="large" value="{f:uri.image(image: image, width: '1120c', height: '760c', fileExtension: 'webp')}" />
-        <img data-nav-src="{medium}" data-nav-srcset="{small} 480w, {medium} 720w, {large} 1120w"
-             sizes="(max-width: 1120px) 46vw, 560px" width="720" height="489" alt="{image.alternative}" decoding="async" />
+        <f:variable name="crop" value="{cauce:photoCrop(image: image, ratio: 1.454545)}" />
+        <img data-nav-src="{f:uri.image(image: image, width: 480, crop: crop, fileExtension: 'webp')}"
+             data-nav-srcset="{f:image.srcset(image: image, crop: crop, srcset: '480w, 720w, 960w', fileExtension: 'webp')}"
+             sizes="(max-width: 1280px) 43vw, 550px" width="480" height="330" alt="{image.alternative}" decoding="async" />
     </f:then>
     <f:else>
-        <f:variable name="small" value="{f:uri.image(image: image, width: '160c', height: '200c', fileExtension: 'webp')}" />
-        <f:variable name="large" value="{f:uri.image(image: image, width: '320c', height: '400c', fileExtension: 'webp')}" />
-        <img data-nav-src="{small}" data-nav-srcset="{small} 160w, {large} 320w"
+        <f:variable name="crop" value="{cauce:photoCrop(image: image, ratio: 0.8)}" />
+        <img data-nav-src="{f:uri.image(image: image, width: 160, crop: crop, fileExtension: 'webp')}"
+             data-nav-srcset="{f:image.srcset(image: image, crop: crop, srcset: '160w, 280w', fileExtension: 'webp')}"
              sizes="(max-width: 1267px) 12vw, 152px" width="160" height="200" alt="" decoding="async" />
     </f:else>
 </f:if>

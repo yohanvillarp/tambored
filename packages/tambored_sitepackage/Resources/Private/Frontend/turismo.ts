@@ -1,3 +1,4 @@
+import { loadLeaflet } from './leaflet';
 import { animateStageSwap } from './motion';
 
 interface Attraction {
@@ -10,7 +11,7 @@ interface Attraction {
   visitDetails: string;
   officialUrl: string;
   reviewedOn: string;
-  photos?: Array<{ url: string; alt: string; credit: string; creditUrl?: string }>;
+  photos?: Array<{ url: string; alt: string; credit: string; creditUrl?: string; srcset?: string; width?: number; height?: number }>;
   activities?: string;
   accessDetails?: string;
   documentedDuration?: string;
@@ -63,14 +64,17 @@ export function initTurismoPortal(): void {
   let routeLayer: any = null;
   const markers = new Map<string, any>();
 
-  if (typeof window.L !== 'undefined' && document.getElementById('cauce-turismo-map')) {
-    map = window.L.map('cauce-turismo-map', { scrollWheelZoom: false }).setView([-12.64, -69.17], 11);
+  const setupMap = async () => {
+    const mapElement = planner?.querySelector<HTMLElement>('#cauce-turismo-map');
+    if (!mapElement || !await loadLeaflet()) return;
+    map = window.L.map(mapElement, { scrollWheelZoom: false }).setView([-12.64, -69.17], 11);
     window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 18,
     }).addTo(map);
     routeLayer = window.L.layerGroup().addTo(map);
-  }
+    renderPlanner();
+  };
 
   const addMarker = (item: Attraction) => {
     if (!routeLayer || !item.coords) return;
@@ -83,9 +87,10 @@ export function initTurismoPortal(): void {
     return marker;
   };
 
-  const focusOnMap = (item: Attraction): void => {
+  const focusOnMap = async (item: Attraction): Promise<void> => {
     const mapEl = document.getElementById('cauce-turismo-map');
     if (mapEl) mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    await mapReady;
     if (map && item.coords) {
       map.setView(item.coords, 13, { animate: true });
       const marker = markers.get(item.id) ?? addMarker(item);
@@ -144,7 +149,7 @@ export function initTurismoPortal(): void {
         info.append(link, meta);
 
         li.append(num, info);
-        if (item.coords && map) {
+        if (item.coords && planner) {
           const locBtn = document.createElement('button');
           locBtn.type = 'button';
           locBtn.className = 'srv-link-copy';
@@ -202,10 +207,18 @@ export function initTurismoPortal(): void {
         const fig = document.createElement('figure');
         fig.className = 'tur-editorial-item__media';
         const img = document.createElement('img');
-        img.src = photo.url;
         img.alt = photo.alt || item.name;
         img.loading = 'lazy';
         img.decoding = 'async';
+        if (photo.width && photo.height) {
+          img.width = photo.width;
+          img.height = photo.height;
+        }
+        if (photo.srcset) {
+          img.sizes = '(max-width: 820px) calc(100vw - 40px), 380px';
+          img.srcset = photo.srcset;
+        }
+        img.src = photo.url;
         fig.appendChild(img);
         if (photo.credit) {
           const cap = document.createElement('figcaption');
@@ -283,7 +296,7 @@ export function initTurismoPortal(): void {
       });
       actions.appendChild(pinBtn);
 
-      if (item.coords && map) {
+      if (item.coords && planner) {
         const mapBtn = document.createElement('button');
         mapBtn.type = 'button';
         mapBtn.className = 'srv-link-copy';
@@ -325,6 +338,8 @@ export function initTurismoPortal(): void {
     renderDirectory();
     renderPlanner();
   });
+
+  const mapReady = setupMap();
 
   fetch('/cauce/api/attractions', { headers: { Accept: 'application/json' } })
     .then((res) => {

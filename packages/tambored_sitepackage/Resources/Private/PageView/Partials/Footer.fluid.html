@@ -22,19 +22,14 @@
             <div>
                 <h3><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:footer.portalsHeading" /></h3>
                 <ul>
-                    <li><f:link.page pageUid="200">Plataforma Cauce</f:link.page></li>
-                    <li><f:link.page pageUid="9">Tambopata</f:link.page></li>
-                    <li><f:link.page pageUid="210">Participación ciudadana</f:link.page></li>
-                    <li><f:link.page pageUid="220">Transparencia</f:link.page></li>
+                    <f:render section="PortalLinks" arguments="{currentUid: page.pageRecord.uid, portals: {200: 'Plataforma Cauce', 9: 'Tambopata', 210: 'Participación ciudadana', 220: 'Transparencia'}}" />
                 </ul>
             </div>
 
             <div>
                 <h3><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:footer.aboutHeading" /></h3>
                 <ul>
-                    <li><f:link.page pageUid="230">Servicios ciudadanos</f:link.page></li>
-                    <li><f:link.page pageUid="240">Turismo</f:link.page></li>
-                    <li><f:link.page pageUid="13">Medio ambiente</f:link.page></li>
+                    <f:render section="PortalLinks" arguments="{currentUid: page.pageRecord.uid, portals: {230: 'Servicios ciudadanos', 240: 'Turismo', 13: 'Medio ambiente'}}" />
                     <li><f:link.page pageUid="203"><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:footer.legalNotice" /></f:link.page></li>
                     <li><a href="/typo3/"><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:footer.editorialAccess" /></a></li>
                 </ul>
@@ -47,3 +42,14 @@
         </div>
     </div>
 </footer>
+
+<f:section name="PortalLinks">
+    <f:for each="{portals}" as="label" key="uid">
+        <li>
+            <f:if condition="{uid} == {currentUid}">
+                <f:then><span aria-current="page">{label}</span></f:then>
+                <f:else><f:link.page pageUid="{uid}">{label}</f:link.page></f:else>
+            </f:if>
+        </li>
+    </f:for>
+</f:section>

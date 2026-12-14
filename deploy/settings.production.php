@@ -44,6 +44,7 @@ return [
         'passwordResetForAdmins' => false,
     ],
     'FE' => ['debug' => false],
+    'GFX' => ['webp_quality' => 74],
     'MAIL' => $mailEnabled ? [
         'transport' => 'dsn', 'dsn' => $mailDsn, 'defaultMailFromAddress' => $mailFrom, 'defaultMailFromName' => 'Cauce',
     ] : ['transport' => 'null'],

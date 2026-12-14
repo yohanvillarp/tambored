@@ -1,0 +1,2 @@
+var e={lat:-12.5933,lng:-69.1891},t={bache:`Bache en vía`,residuos:`Residuos sólidos`,inundacion:`Inundación o aniego`,alumbrado:`Alumbrado público`,senalizacion:`Señalización vial`,espacio_publico:`Espacio público`,otro:`Otro`},n={reports:[]};export{e as n,n as r,t};
+//# sourceMappingURL=public-report-data-D048t_76.js.map

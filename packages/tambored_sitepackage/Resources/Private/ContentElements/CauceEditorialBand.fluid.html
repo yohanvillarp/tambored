@@ -79,7 +79,7 @@
                                 <f:if condition="{images.{iter.index}}">
                                     <figure class="scrolly-step__mobile-photo">
                                         <f:variable name="photo" value="{images.{iter.index}}" />
-                                        <f:render partial="ResponsivePhoto" arguments="{image: photo, alt: photo.alternative, widths: '160w, 320w', sizes: '(max-width: 820px) 30vw, 160px', fallbackWidth: 160}" />
+                                        <f:render partial="ResponsivePhoto" arguments="{image: photo, alt: photo.alternative, widths: '240w, 360w', sizes: 'calc(100vw - 40px)', fallbackWidth: 360, ratio: 1.6}" />
                                         <f:if condition="{images.{iter.index}.description}">
                                             <figcaption>{images.{iter.index}.description}</figcaption>
                                         </f:if>

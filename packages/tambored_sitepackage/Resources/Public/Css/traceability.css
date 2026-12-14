@@ -1,0 +1,219 @@
+/* Trazabilidad caso por caso */
+.trace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
+  gap: clamp(24px, 4vw, 52px);
+  align-items: start;
+}
+
+@media (max-width: 880px) {
+  .trace-grid { grid-template-columns: 1fr; }
+}
+
+.trace-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.trace-btn {
+  width: 100%;
+  text-align: left;
+  padding: 16px 14px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-left: 3px solid transparent;
+  font-family: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.trace-btn:hover,
+.trace-btn[aria-selected="true"] {
+  background: var(--surface);
+  border-left-color: var(--portal-accent);
+}
+
+.trace-btn__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.trace-stage {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--portal-accent);
+  padding: clamp(24px, 3vw, 36px);
+}
+
+.trace-stage__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.trace-stage h3 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.5vw, 30px);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.trace-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.trace-step {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+  opacity: 0.45;
+  transition: opacity 0.2s ease;
+}
+
+.trace-step.is-reached {
+  opacity: 1;
+}
+
+.trace-step.is-current .trace-step__num {
+  color: var(--laterite);
+  font-weight: 700;
+}
+
+.trace-step__num {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.trace-step strong {
+  display: block;
+  font-size: 15px;
+}
+
+.trace-step span {
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+}
+
+/* 4. Comparador interactivo Antes / Después en Transparencia */
+.trace-compare {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+.trace-compare__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 16px;
+  margin-bottom: 12px;
+}
+
+.trace-compare__head strong {
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.trace-compare__head span {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.trace-compare__stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--surface-night);
+  border: 1px solid var(--rule);
+  user-select: none;
+}
+
+.trace-compare__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.trace-compare__before-clip {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 calc(100% - var(--compare-pos, 50%)) 0 0);
+}
+
+.trace-compare__divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--compare-pos, 50%);
+  width: 2px;
+  background: #ffffff;
+  box-shadow: 0 0 12px rgba(12, 18, 16, 0.55);
+  pointer-events: none;
+}
+
+.trace-compare__divider::after {
+  content: "↔";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--surface-night);
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.trace-compare__tag {
+  position: absolute;
+  bottom: 12px;
+  padding: 4px 10px;
+  background: rgba(12, 18, 16, 0.82);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.trace-compare__tag--left { left: 12px; }
+.trace-compare__tag--right { right: 12px; }
+
+.trace-compare__range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}

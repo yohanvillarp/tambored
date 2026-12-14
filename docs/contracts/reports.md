@@ -158,7 +158,7 @@ Lista documentos con `identifier`, `title`, `summary`, `simulated`, `fileUrl` y 
 
 ## `GET /cauce/api/procedures` y `GET /cauce/api/attractions`
 
-Trámites y atractivos administrados en TYPO3. La orientación de Servicios y el itinerario de Turismo leen estas listas. Los requisitos se editan en TYPO3. La ficha de Servicios puede incluir `officialUrl`. La ficha de Turismo añade `visitDetails`, `reviewedOn` (`AAAA-MM-DD`) y `officialUrl`. `coords` es un par de latitud y longitud o `null` cuando la ficha carece de un punto verificado.
+Trámites y atractivos administrados en TYPO3. La orientación de Servicios y el itinerario de Turismo leen estas listas. Los requisitos se editan en TYPO3. La ficha de Servicios puede incluir `officialUrl`. La ficha de Turismo añade `visitDetails`, `reviewedOn` (`AAAA-MM-DD`) y `officialUrl`. `coords` es un par de latitud y longitud o `null` cuando la ficha carece de un punto verificado. Las entradas de `photos` conservan `url`, `alt`, `credit` y `creditUrl`. Cuando FAL dispone de variantes WebP, la URL se entrega optimizada junto con los campos opcionales `srcset`, `width` y `height`. El catálogo usa esas variantes según el ancho de la ficha.
 
 ## `POST /cauce/api/procedures/guide`
 

@@ -1,0 +1,120 @@
+/* Mapas Leaflet y listado sincronizado */
+.cauce-map {
+  width: 100%;
+  height: 300px;
+  border: 1px solid var(--rule-strong);
+  background: #dce5e1;
+  z-index: 1;
+}
+
+.cauce-map--tall {
+  height: 460px;
+}
+
+.map-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 920px) {
+  .map-split { grid-template-columns: 1fr; }
+}
+
+.filter-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.filter-strip select {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.report-feed {
+  display: flex;
+  flex-direction: column;
+  max-height: 460px;
+  overflow-y: auto;
+  border-top: 1px solid var(--rule-strong);
+}
+
+/* Acciones en tarjetas del mapa y popups Leaflet */
+.filter-strip input[type="search"] {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rule-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  min-width: 210px;
+}
+
+.filter-reset {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 13.5px;
+}
+
+.report-entry__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+
+.report-entry__action {
+  border: 1px solid var(--rule-strong);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.report-entry__action:hover {
+  border-color: var(--ink);
+}
+
+.report-entry__action--primary {
+  border-color: var(--portal-accent);
+  color: var(--portal-accent);
+}
+
+.report-entry__action--primary:hover {
+  background: var(--portal-accent);
+  color: #ffffff;
+}
+
+.cauce-map-popup__btn {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 5px 9px;
+  border: 1px solid var(--laterite);
+  background: transparent;
+  color: var(--laterite);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cauce-map-popup__btn:hover {
+  background: var(--laterite);
+  color: #ffffff;
+}

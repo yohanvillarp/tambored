@@ -9,10 +9,12 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
+use TYPO3\CMS\Core\Imaging\ImageManipulation\CropVariantCollection;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\Service\ImageService;
 
 final class EditorialCatalog
 {
@@ -105,21 +107,53 @@ final class EditorialCatalog
     {
         $photos = [];
         $factory = GeneralUtility::makeInstance(ResourceFactory::class);
+        $imageService = GeneralUtility::makeInstance(ImageService::class);
         foreach ($this->references($row, self::ATTRACTION, 'photos') as $reference) {
             try {
-                $file = $factory->getFileObject((int)$reference['uid_local']);
-                $url = $file->isMissing() || !$file->getStorage()->isPublic() ? null : $file->getPublicUrl();
+                $file = $factory->getFileReferenceObject((int)$reference['uid']);
             } catch (\TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException) {
                 continue;
             }
-            if ($url !== null) {
-                $photos[] = [
-                    'url' => $url,
-                    'alt' => $reference['alternative'] ?: $row['title'],
-                    'credit' => $reference['description'] ?? '',
-                    'creditUrl' => str_starts_with((string)$reference['link'], 'https://') ? $reference['link'] : '',
-                ];
+            if ($file->isMissing() || !$file->getStorage()->isPublic()) {
+                continue;
             }
+            $url = $file->getPublicUrl();
+            if ($url === null) {
+                continue;
+            }
+
+            $photo = [
+                'url' => $url,
+                'alt' => $reference['alternative'] ?: $row['title'],
+                'credit' => $reference['description'] ?? '',
+                'creditUrl' => str_starts_with((string)$reference['link'], 'https://') ? $reference['link'] : '',
+            ];
+            if (in_array($file->getMimeType(), ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                $crop = CropVariantCollection::create((string)($reference['crop'] ?? ''))->getCropArea();
+                $sources = [];
+                foreach ([384, 640, 800] as $size) {
+                    $variant = $imageService->applyProcessingInstructions($file, [
+                        'width' => $size,
+                        'crop' => $crop->isEmpty() ? null : $crop->makeAbsoluteBasedOnFile($file),
+                        'fileExtension' => 'webp',
+                    ]);
+                    $width = (int)$variant->getProperty('width');
+                    $height = (int)$variant->getProperty('height');
+                    if ($variant->isProcessed() && $width > 0 && $height > 0) {
+                        $src = $imageService->getImageUri($variant);
+                        $sources[$width] = $src . ' ' . $width . 'w';
+                        if ($size === 640) {
+                            $photo['url'] = $src;
+                            $photo['width'] = $width;
+                            $photo['height'] = $height;
+                        }
+                    }
+                }
+                if ($sources !== []) {
+                    $photo['srcset'] = implode(', ', $sources);
+                }
+            }
+            $photos[] = $photo;
         }
         return $photos;
     }

@@ -1,0 +1,197 @@
+{
+  "_leaflet-DDgPs2ML.js": {
+    "file": "chunks/leaflet-DDgPs2ML.js",
+    "name": "leaflet"
+  },
+  "_public-report-data-D048t_76.js": {
+    "file": "chunks/public-report-data-D048t_76.js",
+    "name": "public-report-data"
+  },
+  "packages/tambored_sitepackage/Resources/Private/Fonts/archivo-latin-v25.woff2": {
+    "file": "fonts/archivo-latin-v25.woff2",
+    "src": "packages/tambored_sitepackage/Resources/Private/Fonts/archivo-latin-v25.woff2"
+  },
+  "packages/tambored_sitepackage/Resources/Private/Fonts/jetbrains-mono-latin-v24.woff2": {
+    "file": "fonts/jetbrains-mono-latin-v24.woff2",
+    "src": "packages/tambored_sitepackage/Resources/Private/Fonts/jetbrains-mono-latin-v24.woff2"
+  },
+  "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts": {
+    "file": "chunks/cauce-DzXdM6gH.js",
+    "name": "cauce",
+    "src": "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts",
+    "isEntry": true,
+    "dynamicImports": [
+      "packages/tambored_sitepackage/Resources/Private/Frontend/scroll-motion.ts",
+      "packages/tambored_sitepackage/Resources/Private/Frontend/transparencia.ts",
+      "packages/tambored_sitepackage/Resources/Private/Frontend/participa.ts",
+      "packages/tambored_sitepackage/Resources/Private/Frontend/tracker.ts",
+      "packages/tambored_sitepackage/Resources/Private/Frontend/public-map.ts",
+      "packages/tambored_sitepackage/Resources/Private/Frontend/report-comparison.ts",
+      "packages/tambored_sitepackage/Resources/Private/Frontend/territory-map.ts",
+      "packages/tambored_sitepackage/Resources/Private/Frontend/tambopata.ts",
+      "packages/tambored_sitepackage/Resources/Private/Frontend/servicios.ts",
+      "packages/tambored_sitepackage/Resources/Private/Frontend/turismo.ts"
+    ],
+    "css": [
+      "cauce.css"
+    ],
+    "assets": [
+      "fonts/archivo-latin-v25.woff2",
+      "fonts/jetbrains-mono-latin-v24.woff2"
+    ]
+  },
+  "packages/tambored_sitepackage/Resources/Private/Frontend/participa.ts": {
+    "file": "chunks/participa-EVIAZlgh.js",
+    "name": "participa",
+    "src": "packages/tambored_sitepackage/Resources/Private/Frontend/participa.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "_leaflet-DDgPs2ML.js",
+      "_public-report-data-D048t_76.js",
+      "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts"
+    ]
+  },
+  "packages/tambored_sitepackage/Resources/Private/Frontend/public-map.ts": {
+    "file": "chunks/public-map-DuOAbsPv.js",
+    "name": "public-map",
+    "src": "packages/tambored_sitepackage/Resources/Private/Frontend/public-map.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "_leaflet-DDgPs2ML.js",
+      "_public-report-data-D048t_76.js"
+    ]
+  },
+  "packages/tambored_sitepackage/Resources/Private/Frontend/report-comparison.ts": {
+    "file": "chunks/report-comparison-B-C65ZNc.js",
+    "name": "report-comparison",
+    "src": "packages/tambored_sitepackage/Resources/Private/Frontend/report-comparison.ts",
+    "isDynamicEntry": true
+  },
+  "packages/tambored_sitepackage/Resources/Private/Frontend/scroll-motion.ts": {
+    "file": "chunks/scroll-motion-Bd_BlzUF.js",
+    "name": "scroll-motion",
+    "src": "packages/tambored_sitepackage/Resources/Private/Frontend/scroll-motion.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts"
+    ]
+  },
+  "packages/tambored_sitepackage/Resources/Private/Frontend/servicios.ts": {
+    "file": "chunks/servicios-j-ixAo93.js",
+    "name": "servicios",
+    "src": "packages/tambored_sitepackage/Resources/Private/Frontend/servicios.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts"
+    ]
+  },
+  "packages/tambored_sitepackage/Resources/Private/Frontend/tambopata.ts": {
+    "file": "chunks/tambopata-CQ7MCLhg.js",
+    "name": "tambopata",
+    "src": "packages/tambored_sitepackage/Resources/Private/Frontend/tambopata.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts"
+    ]
+  },
+  "packages/tambored_sitepackage/Resources/Private/Frontend/territory-map.ts": {
+    "file": "chunks/territory-map-BkKM7Rx8.js",
+    "name": "territory-map",
+    "src": "packages/tambored_sitepackage/Resources/Private/Frontend/territory-map.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "_leaflet-DDgPs2ML.js"
+    ]
+  },
+  "packages/tambored_sitepackage/Resources/Private/Frontend/tracker.ts": {
+    "file": "chunks/tracker-D1jLLPuQ.js",
+    "name": "tracker",
+    "src": "packages/tambored_sitepackage/Resources/Private/Frontend/tracker.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts"
+    ]
+  },
+  "packages/tambored_sitepackage/Resources/Private/Frontend/transparencia.ts": {
+    "file": "chunks/transparencia-Btwai0lZ.js",
+    "name": "transparencia",
+    "src": "packages/tambored_sitepackage/Resources/Private/Frontend/transparencia.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts"
+    ]
+  },
+  "packages/tambored_sitepackage/Resources/Private/Frontend/turismo.ts": {
+    "file": "chunks/turismo-CYlzZ7Qp.js",
+    "name": "turismo",
+    "src": "packages/tambored_sitepackage/Resources/Private/Frontend/turismo.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "_leaflet-DDgPs2ML.js",
+      "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts"
+    ]
+  },
+  "packages/tambored_sitepackage/Resources/Public/Css/comparison.css": {
+    "file": "comparison.css",
+    "name": "comparison",
+    "names": [
+      "comparison.css"
+    ],
+    "src": "packages/tambored_sitepackage/Resources/Public/Css/comparison.css",
+    "isEntry": true
+  },
+  "packages/tambored_sitepackage/Resources/Public/Css/documents.css": {
+    "file": "documents.css",
+    "name": "documents",
+    "names": [
+      "documents.css"
+    ],
+    "src": "packages/tambored_sitepackage/Resources/Public/Css/documents.css",
+    "isEntry": true
+  },
+  "packages/tambored_sitepackage/Resources/Public/Css/map.css": {
+    "file": "map.css",
+    "name": "map",
+    "names": [
+      "map.css"
+    ],
+    "src": "packages/tambored_sitepackage/Resources/Public/Css/map.css",
+    "isEntry": true
+  },
+  "packages/tambored_sitepackage/Resources/Public/Css/services.css": {
+    "file": "services.css",
+    "name": "services",
+    "names": [
+      "services.css"
+    ],
+    "src": "packages/tambored_sitepackage/Resources/Public/Css/services.css",
+    "isEntry": true
+  },
+  "packages/tambored_sitepackage/Resources/Public/Css/studio.css": {
+    "file": "studio.css",
+    "name": "studio",
+    "names": [
+      "studio.css"
+    ],
+    "src": "packages/tambored_sitepackage/Resources/Public/Css/studio.css",
+    "isEntry": true
+  },
+  "packages/tambored_sitepackage/Resources/Public/Css/tourism.css": {
+    "file": "tourism.css",
+    "name": "tourism",
+    "names": [
+      "tourism.css"
+    ],
+    "src": "packages/tambored_sitepackage/Resources/Public/Css/tourism.css",
+    "isEntry": true
+  },
+  "packages/tambored_sitepackage/Resources/Public/Css/traceability.css": {
+    "file": "traceability.css",
+    "name": "traceability",
+    "names": [
+      "traceability.css"
+    ],
+    "src": "packages/tambored_sitepackage/Resources/Public/Css/traceability.css",
+    "isEntry": true
+  }
+}
