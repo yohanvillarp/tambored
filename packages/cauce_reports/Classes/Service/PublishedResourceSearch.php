@@ -9,6 +9,8 @@ use Cauce\Ai\Runtime\OperationService;
 use Cauce\Reports\Domain\PdfCitations;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
+use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException;
 use TYPO3\CMS\Core\Site\SiteFinder;
 
@@ -26,34 +28,13 @@ final class PublishedResourceSearch
         'ambiente' => 'Ambiente',
     ];
 
-    private const GEO_TERMS = [
-        'puerto', 'maldonado', 'madre', 'dio', 'dios', 'tambopata',
-        'cauce', 'peru', 'region', 'provincia', 'ciudad', 'local',
-    ];
-
-    private const SYNONYMS = [
-        'basura' => ['residuo', 'limpieza', 'botadero'],
-        'residuo' => ['basura', 'limpieza'],
-        'hueco' => ['bache', 'pista', 'via'],
-        'bache' => ['hueco', 'pista', 'via'],
-        'luz' => ['alumbrado', 'iluminacion', 'poste'],
-        'agua' => ['drenaje', 'inundacion', 'lluvia', 'rio'],
-        'lluvia' => ['inundacion', 'drenaje', 'riesgo'],
-        'tramite' => ['servicio', 'requisito', 'licencia'],
-        'servicio' => ['tramite', 'orientacion'],
-        'reclamo' => ['reporte', 'incidencia', 'denuncia'],
-        'queja' => ['reporte', 'incidencia'],
-        'gasto' => ['presupuesto', 'documento', 'transparencia'],
-        'lago' => ['atractivo', 'turismo', 'reserva'],
-        'bosque' => ['ambiente', 'conservacion', 'fauna'],
-    ];
-
     public function __construct(
         private readonly SiteFinder $sites,
         private readonly EditorialCatalog $catalog,
         private readonly ReportWorkflow $workflow,
         private readonly OperationService $operations,
         private readonly AiMode $mode,
+        private readonly LogManager $logging,
         #[Autowire(service: 'cache.hash')]
         private readonly FrontendInterface $cache,
     ) {}
@@ -65,103 +46,103 @@ final class PublishedResourceSearch
         ) {
             throw new WorkflowException('invalid_query');
         }
-        $terms = self::terms($query);
-        if ($terms === []) {
-            return ['mode' => 'manual', 'assistedUnavailable' => false, 'results' => []];
-        }
-        $semanticTerms = array_values(array_diff($terms, self::GEO_TERMS));
-        $expanded = self::expandSynonyms($semanticTerms !== [] ? $semanticTerms : $terms);
-        $resources = match ($scope) {
+        $terms = ResourceRanking::terms($query);
+        $expanded = ResourceRanking::expand(ResourceRanking::contentTerms($query));
+        $resources = $terms === [] ? [] : match ($scope) {
             'transparencia' => $this->passages($expanded),
             'turismo' => $this->attractions($visitMinutes, $landOnly),
             'ambiente' => [...$this->environmentCategories(), ...$this->resources($scope), ...$this->passages($expanded, environmentalOnly: true)],
-            'cauce' => [...$this->resources($scope), ...$this->attractions(0, false), ...$this->environmentCategories()],
+            'cauce' => [...$this->resources($scope), ...$this->attractions(0, false), ...$this->documents(), ...$this->environmentCategories()],
             default => $this->resources($scope),
         };
-        $normalizedQuery = self::normalize($query);
-        $scores = [];
-        $semanticScores = [];
-        $exactTitleHits = [];
-        foreach ($resources as $candidate) {
-            $titleNorm = self::normalize($candidate['title']);
-            $isExactTitle = $normalizedQuery !== '' && ($titleNorm === $normalizedQuery || (count($terms) <= 2 && str_contains($titleNorm, $normalizedQuery)));
-            $exactTitleHits[$candidate['id']] = $isExactTitle;
+        $ranking = ResourceRanking::rank($query, $resources);
+        $selection = $ranking['manual'];
+        $pool = [];
+        $source = 'direct';
+        $reason = match (true) {
+            $terms === [] => 'empty_query',
+            !$assisted => 'direct_requested',
+            self::isPromptInjection($query) => 'unsafe_instructions',
+            $resources === [] => 'no_candidates',
+            $ranking['direct'] => 'title_match',
+            default => 'needs_intent',
+        };
+        $assistanceNeeded = $reason === 'needs_intent';
+        $operationUid = 0;
+        $assistMode = getenv('CAUCE_PUBLIC_ASSIST_MODE');
 
-            $semScore = $semanticTerms !== []
-                ? self::score($semanticTerms, $candidate['title']) * 3
-                    + self::score($expanded, $candidate['text'] . ' ' . ($candidate['keywords'] ?? ''))
-                : 0;
-            $geoBonus = ($semScore > 0 || $isExactTitle) ? min(1, self::score($terms, $candidate['title'] . ' ' . $candidate['text'])) : 0;
-            $semanticScores[$candidate['id']] = $semScore;
-            $scores[$candidate['id']] = ($isExactTitle ? 8 : 0) + $semScore + $geoBonus;
-        }
-        usort($resources, static fn (array $a, array $b): int => $scores[$b['id']] <=> $scores[$a['id']]);
-        $manual = array_values(array_slice(array_filter(
-            $resources,
-            static fn (array $candidate): bool => $exactTitleHits[$candidate['id']] || $semanticScores[$candidate['id']] >= 2,
-        ), 0, 5));
-        $responseMode = 'manual';
-        $selection = $manual;
-
-        $topId = $manual[0]['id'] ?? null;
-        $topScore = $topId !== null ? $scores[$topId] : 0;
-        $topSemantic = $topId !== null ? $semanticScores[$topId] : 0;
-        $secondScore = isset($manual[1]) ? $scores[$manual[1]['id']] : 0;
-        $confidentManual = $topId !== null && (
-            $exactTitleHits[$topId]
-            || $topSemantic >= 6
-            || ($topSemantic >= 4 && ($topScore - $secondScore) >= 2)
-        );
-        $allowAi = $assisted && !$confidentManual && !self::isPromptInjection($query) && $resources !== [];
-
-        if ($allowAi) {
-            $pool = self::balancedPool($resources, $scores, 18);
-            $byId = array_column($pool, null, 'id');
-            $mode = getenv('CAUCE_PUBLIC_ASSIST_MODE');
-            $ids = null;
-            if ($mode === 'test' && !\TYPO3\CMS\Core\Core\Environment::getContext()->isProduction()) {
-                $ids = array_column($manual, 'id');
-                $responseMode = 'test';
-            } elseif ($mode === 'live' && $this->mode->isLive() && $this->mode->hasKey()) {
-                $result = $this->operations->run('resources.select', [
-                    'query' => $query,
-                    'scope' => $scope,
-                    'candidates' => array_map(static fn (array $candidate): array => [
-                        'id' => $candidate['id'],
-                        'title' => $candidate['title'],
-                        'category' => $candidate['category'] ?? '',
-                        'portal' => $candidate['portal'] ?? '',
-                        'text' => mb_substr($candidate['text'] . ' ' . ($candidate['keywords'] ?? ''), 0, 320),
-                    ], $pool),
-                ]);
-                if (!$result->fallback && $result->accountVerified && is_array($result->proposal['ids'] ?? null)) {
-                    $ids = array_slice(array_unique($result->proposal['ids']), 0, 4);
-                    $responseMode = 'live';
-                }
-            }
-            if ($ids !== null) {
-                $accepted = [];
-                foreach ($ids as $id) {
-                    if (is_string($id) && isset($byId[$id])) {
-                        $accepted[] = $byId[$id];
+        if ($assistanceNeeded) {
+            if ($assistMode === 'test' && !Environment::getContext()->isProduction()) {
+                $source = 'test';
+                $reason = 'local_test';
+            } elseif ($assistMode !== 'live' || !$this->mode->isLive()) {
+                $reason = 'provider_disabled';
+            } elseif (!$this->mode->hasKey()) {
+                $reason = 'missing_key';
+            } else {
+                $pool = ResourceRanking::pool($ranking['ranked'], 28);
+                $byId = array_column($pool, null, 'id');
+                try {
+                    $result = $this->operations->run('resources.select', [
+                        'query' => $query,
+                        'scope' => $scope,
+                        'candidates' => array_map(self::modelCandidate(...), $pool),
+                    ]);
+                    $operationUid = $result->operationUid;
+                    $ids = $result->proposal['ids'] ?? null;
+                    if ($result->fallback) {
+                        $reason = $result->reason;
+                    } elseif ($result->accountVerified && is_array($ids) && array_diff($ids, array_keys($byId)) === []) {
+                        $selection = array_map(static fn (string $id): array => $byId[$id], $ids);
+                        $source = $result->cached ? 'meta-cache' : 'meta';
+                        $reason = $selection === [] ? 'no_semantic_match' : 'validated_selection';
+                    } else {
+                        $reason = 'invalid_selection';
                     }
-                }
-                if ($accepted !== [] || $manual === []) {
-                    $selection = $accepted;
-                } else {
-                    $responseMode = 'manual';
+                } catch (\RuntimeException) {
+                    $reason = 'operation_unavailable';
                 }
             }
         }
 
+        // Keep this context limited to server-owned identifiers and numeric counts.
+        $this->logging->getLogger('Cauce.Reports.Search')->info('Decisión de búsqueda de recursos', [
+            'scope' => $scope,
+            'source' => $source,
+            'reason' => $reason,
+            'candidateCounts' => array_count_values(array_column($resources, 'category')),
+            'topScores' => array_map(static fn (array $candidate): array => [
+                'id' => $candidate['id'],
+                'score' => $ranking['scores'][$candidate['id']],
+            ], array_slice($ranking['ranked'], 0, 5)),
+            'shortlist' => array_column($pool, 'id'),
+            'selected' => array_column($selection, 'id'),
+            'operationUid' => $operationUid,
+        ]);
+
+        $providerSelected = in_array($source, ['meta', 'meta-cache'], true);
         return [
-            'mode' => $responseMode,
-            'assistedUnavailable' => $allowAi && $responseMode === 'manual',
+            'mode' => $providerSelected ? 'live' : ($source === 'test' ? 'test' : 'manual'),
+            'selectionSource' => $source,
+            'assistedUnavailable' => $assistanceNeeded && $source === 'direct',
             'results' => array_map(static function (array $resource): array {
-                unset($resource['keywords']);
+                unset($resource['keywords'], $resource['index'], $resource['accessType']);
                 return $resource;
             }, $selection),
         ];
+    }
+
+    private static function modelCandidate(array $candidate): array
+    {
+        return [
+            'id' => $candidate['id'],
+            'title' => $candidate['title'],
+            'category' => $candidate['category'],
+            'portal' => $candidate['portal'],
+            'text' => self::cleanExcerpt(implode(' ', array_filter([
+                $candidate['text'], $candidate['keywords'] ?? '', $candidate['index'] ?? '',
+            ])), 420),
+        ] + array_intersect_key($candidate, array_flip(['durationMinutes', 'accessType', 'page', 'simulated']));
     }
 
     private function resources(string $scope): array
@@ -194,12 +175,12 @@ final class PublishedResourceSearch
                 $uid = (int)$page['uid'];
                 $url = (string)$site->getRouter()->generateUri($uid, type: 'url');
                 $summary = trim((string)($page['description'] ?: $page['subtitle'] ?: ''));
-                if ($summary === '') {
+                if ($summary === '' && $uid === $site->getRootPageId()) {
                     $summary = trim((string)$site->getSettings()->get('cauce.portalLead', ''));
                 }
                 $bodyIndex = '';
                 $related = [];
-                foreach (array_slice($this->catalog->liveRecords('tt_content', ['pid' => $uid]), 0, 4) as $block) {
+                foreach ($this->catalog->liveRecords('tt_content', ['pid' => $uid]) as $block) {
                     if (!in_array(trim((string)$block['fe_group']), ['', '0'], true)) {
                         continue;
                     }
@@ -226,21 +207,13 @@ final class PublishedResourceSearch
                     }
                 }
                 array_push($resources, ...$related);
-                $keywords = match ($portal) {
-                    'participa' => 'reportes incidencias baches bache foto reclamo seguimiento mapa CAU',
-                    'ambiente' => 'alertas medio ambiente drenajes residuos río inundaciones conservación',
-                    'transparencia' => 'documentos cifras presupuesto indicadores archivo PDF',
-                    'tambopata' => 'publicaciones agenda comunicado Puerto Maldonado municipio',
-                    'servicios' => 'requisitos licencia trámite orientación',
-                    default => '',
-                };
                 $resources[] = [
                     'id' => 'page-' . $uid,
                     'title' => $page['title'],
                     'portal' => self::PORTAL_LABELS[$portal] ?? ucfirst($portal),
                     'category' => 'Página',
                     'text' => self::cleanExcerpt($summary, 180),
-                    'keywords' => trim($keywords . ' ' . $bodyIndex),
+                    'index' => self::cleanExcerpt(trim($bodyIndex), 2400),
                     'url' => $url,
                 ];
                 array_push($queue, ...($byParent[$uid] ?? []));
@@ -258,6 +231,7 @@ final class PublishedResourceSearch
                         'portal' => 'Tambopata',
                         'category' => $activity['kind'] === 'event' ? 'Agenda' : 'Publicación',
                         'text' => self::cleanExcerpt(strip_tags((string)$activity['summary']), 180),
+                        'index' => self::cleanExcerpt(strip_tags((string)$activity['bodytext']), 600),
                         'url' => (string)$tambopata->getRouter()->generateUri($root, type: 'url') . '#' . $anchor . $activity['uid'],
                     ];
                 }
@@ -269,7 +243,7 @@ final class PublishedResourceSearch
                     'title' => $procedure['heading'],
                     'portal' => 'Servicios',
                     'category' => 'Trámite',
-                    'text' => self::cleanExcerpt((string)$procedure['disclaimer'], 180),
+                    'text' => self::cleanExcerpt(trim($procedure['responsibleEntity'] . ' ' . $procedure['disclaimer']), 180),
                     'keywords' => implode(' ', $procedure['keywords']),
                     'url' => $catalogUrl . '#tramite-' . rawurlencode($procedure['identifier']),
                 ];
@@ -322,11 +296,48 @@ final class PublishedResourceSearch
                 'title' => $row['name'],
                 'portal' => 'Turismo',
                 'category' => 'Atractivo',
-                'text' => self::cleanExcerpt(trim(implode(' ', array_filter([$row['accessDetails'], $row['restrictions'], $row['visitDetails']]))), 180),
-                'keywords' => $row['tag'] . ' ' . $row['activities'] . ' turismo visitar paseo recorrido naturaleza',
+                'text' => self::cleanExcerpt(trim(implode(' ', array_filter([$row['activities'], $row['visitDetails'], $row['accessDetails'], $row['restrictions']]))), 180),
+                'keywords' => $row['tag'] . ' ' . $row['activities'],
+                'index' => self::cleanExcerpt($row['visitDetails'] . ' ' . $row['accessDetails'] . ' ' . $row['restrictions'], 600),
+                'accessType' => $row['accessType'],
                 'durationMinutes' => $minutes ?: null,
                 'image' => $photoUrl !== '' ? $photoUrl : null,
                 'url' => $url . '#atractivo-' . rawurlencode($row['id']),
+            ];
+        }
+        return $items;
+    }
+
+    private function documents(): array
+    {
+        $baseUrl = rtrim((string)$this->sites->getSiteByIdentifier('transparencia')->getBase(), '/');
+        $items = [];
+        foreach ($this->catalog->liveRecords(EditorialCatalog::DOCUMENT) as $row) {
+            $source = (string)$row['source_url'];
+            $url = '';
+            try {
+                $file = $this->catalog->documentFile($row);
+                if ($file !== null && !$file->isMissing() && $file->getMimeType() === 'application/pdf') {
+                    $url = $baseUrl . '/cauce/api/documents/' . rawurlencode($row['identifier']) . '/file';
+                }
+            } catch (ResourceDoesNotExistException) {
+                // Metadata can still point to the published original.
+            }
+            if ($url === '' && filter_var($source, FILTER_VALIDATE_URL) && parse_url($source, PHP_URL_SCHEME) === 'https') {
+                $url = $source;
+            }
+            if ($url === '') {
+                continue;
+            }
+            $items[] = [
+                'id' => 'document-' . $row['identifier'],
+                'title' => $row['title'],
+                'portal' => 'Transparencia',
+                'category' => 'Documento',
+                'text' => self::cleanExcerpt(strip_tags((string)$row['summary']), 180),
+                'keywords' => $row['topic'] . ' ' . $row['issuer'],
+                'simulated' => (bool)$row['simulated'],
+                'url' => $url,
             ];
         }
         return $items;
@@ -337,7 +348,7 @@ final class PublishedResourceSearch
         $resources = [];
         $baseUrl = (string)$this->sites->getSiteByIdentifier('transparencia')->getBase();
         foreach (array_slice($this->catalog->liveRecords(EditorialCatalog::DOCUMENT), 0, 30) as $row) {
-            $environmental = self::score(['ambiental', 'conservacion', 'riesgo', 'residuo'], $row['topic'] . ' ' . $row['title']) > 0;
+            $environmental = ResourceRanking::matches(['ambiental', 'conservacion', 'riesgo', 'residuo'], $row['topic'] . ' ' . $row['title']) > 0;
             if ($environmentalOnly && !$environmental) {
                 continue;
             }
@@ -356,7 +367,7 @@ final class PublishedResourceSearch
                 continue;
             }
             foreach ($pages as $index => $page) {
-                if (self::score($terms, $page) < 1) {
+                if (ResourceRanking::matches($terms, $page) < 1) {
                     continue;
                 }
                 $words = preg_split('/\s+/u', $page, flags: PREG_SPLIT_NO_EMPTY) ?: [];
@@ -364,7 +375,7 @@ final class PublishedResourceSearch
                 $strength = 0;
                 for ($start = 0; $start < count($words); $start += 10) {
                     $excerpt = implode(' ', array_slice($words, $start, 20));
-                    $score = self::score($terms, $excerpt);
+                    $score = ResourceRanking::matches($terms, $excerpt);
                     if ($score > $strength) {
                         $best = $excerpt;
                         $strength = $score;
@@ -388,86 +399,6 @@ final class PublishedResourceSearch
         return $resources;
     }
 
-    private static function balancedPool(array $resources, array $scores, int $limit): array
-    {
-        $pool = [];
-        $seen = [];
-        $byCategory = [];
-        foreach ($resources as $row) {
-            $cat = (string)($row['category'] ?? 'Otro');
-            $byCategory[$cat][] = $row;
-        }
-        // First take top-scored candidates across all categories
-        foreach ($resources as $row) {
-            if (($scores[$row['id']] ?? 0) > 0 && count($pool) < 6) {
-                $pool[] = $row;
-                $seen[$row['id']] = true;
-            }
-        }
-        // Round-robin across categories so tourism, services, pages, and publications are all represented
-        $index = 0;
-        while (count($pool) < $limit) {
-            $added = false;
-            foreach ($byCategory as $rows) {
-                if (isset($rows[$index])) {
-                    $candidate = $rows[$index];
-                    if (!isset($seen[$candidate['id']])) {
-                        $pool[] = $candidate;
-                        $seen[$candidate['id']] = true;
-                        $added = true;
-                        if (count($pool) >= $limit) {
-                            break;
-                        }
-                    }
-                }
-            }
-            if (!$added) {
-                break;
-            }
-            $index++;
-        }
-        return $pool;
-    }
-
-    private static function score(array $terms, string $text): int
-    {
-        $haystack = self::terms($text);
-        if ($haystack === [] || $terms === []) {
-            return 0;
-        }
-        $exact = count(array_intersect($terms, $haystack));
-        $fuzzy = 0;
-        foreach ($terms as $term) {
-            if (strlen($term) < 5 || in_array($term, $haystack, true)) {
-                continue;
-            }
-            foreach ($haystack as $word) {
-                if (strlen($word) >= 5 && abs(strlen($term) - strlen($word)) <= 1 && levenshtein($term, $word) === 1) {
-                    $fuzzy++;
-                    break;
-                }
-            }
-        }
-        return $exact * 2 + $fuzzy;
-    }
-
-    private static function normalize(string $text): string
-    {
-        $text = strtr(mb_strtolower(trim($text)), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u']);
-        return preg_replace('/\s+/u', ' ', $text) ?? $text;
-    }
-
-    private static function expandSynonyms(array $terms): array
-    {
-        $expanded = $terms;
-        foreach ($terms as $term) {
-            foreach (self::SYNONYMS[$term] ?? [] as $synonym) {
-                $expanded[] = $synonym;
-            }
-        }
-        return array_values(array_unique($expanded));
-    }
-
     private static function isPromptInjection(string $query): bool
     {
         return (bool)preg_match(
@@ -485,18 +416,5 @@ final class PublishedResourceSearch
         $cut = mb_substr($clean, 0, $maxLength);
         $lastSpace = mb_strrpos($cut, ' ');
         return ($lastSpace !== false && $lastSpace > 40 ? mb_substr($cut, 0, $lastSpace) : $cut) . '…';
-    }
-
-    private static function terms(string $text): array
-    {
-        $text = strtr(mb_strtolower($text), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u']);
-        $words = preg_split('/[^a-z0-9ñ]+/u', $text, flags: PREG_SPLIT_NO_EMPTY) ?: [];
-        $terms = [];
-        foreach ($words as $word) {
-            if (strlen($word) > 2 && !in_array($word, ['que', 'con', 'del', 'las', 'los', 'por', 'para', 'como', 'una', 'hay', 'donde', 'quisiera', 'puedo'], true)) {
-                $terms[] = preg_replace('/(?:es|s)$/', '', $word);
-            }
-        }
-        return array_values(array_unique($terms));
     }
 }

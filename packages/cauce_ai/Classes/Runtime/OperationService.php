@@ -49,10 +49,14 @@ final class OperationService
             'image.segment' => $operation . '|v2|' . $modeName,
             'image.classify' => $operation . '|v4|' . $modeName,
             'communique.draft' => $operation . '|positioning-v1|' . $modeName,
-            'audio.transcribe', 'document.extract', 'tools.call', 'resources.select' => $operation . '|live-v1|' . $modeName,
+            'resources.select' => $operation . '|intent-v2|' . $modeName,
+            'audio.transcribe', 'document.extract', 'tools.call' => $operation . '|live-v1|' . $modeName,
             default => $operation,
         };
-        $hash = hash('sha256', $cacheOperation . '|' . json_encode($this->hashable($userData), JSON_THROW_ON_ERROR));
+        $input = $cacheOperation . '|' . json_encode($this->hashable($userData), JSON_THROW_ON_ERROR);
+        $hash = $operation === 'resources.select'
+            ? hash_hmac('sha256', $input, (string)($GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] ?? ''))
+            : hash('sha256', $input);
         if ($this->mode->isLive() && !$this->mode->hasKey()) {
             return OperationResult::fallback('live', 0, 'missing_key');
         }
@@ -60,7 +64,8 @@ final class OperationService
         if (is_array($cached) && is_string($cached['response_json'] ?? null)) {
             $payload = json_decode($cached['response_json'], true);
             $cachedLive = ($cached['run_mode'] ?? '') === 'live';
-            if (is_array($payload) && ($modeName === 'live') === $cachedLive) {
+            if (is_array($payload) && ($modeName === 'live') === $cachedLive
+                && ($operation !== 'resources.select' || self::validSelection($payload, $userData))) {
                 return OperationResult::proposal(
                     $modeName,
                     (int)$cached['uid'],
@@ -96,9 +101,22 @@ final class OperationService
             } else {
                 $payload = $raw;
             }
+            if ($operation === 'resources.select' && !self::validSelection($payload, $userData)) {
+                throw new \RuntimeException('invalid_selection');
+            }
             $this->validator->validate($this->schemas->get($schemaName), $payload);
         } catch (\Throwable $exception) {
-            return $this->storeFallback($modeName, $operation, $schemaName, $userData, $exception->getMessage(), $subjectTable, $subjectUid, $hash, $meter->usage());
+            $reason = $exception->getMessage();
+            if ($operation === 'resources.select' && $reason !== 'invalid_selection') {
+                $reason = preg_match('/^El proveedor respondió HTTP ([1-5][0-9]{2})$/D', $reason, $status)
+                    ? 'provider_http_' . $status[1]
+                    : match ($reason) {
+                        'No se pudo contactar al proveedor' => 'provider_transport',
+                        'La respuesta se cortó antes de completarse' => 'provider_output_limit',
+                        default => 'provider_or_schema_error',
+                    };
+            }
+            return $this->storeFallback($modeName, $operation, $schemaName, $userData, $reason, $subjectTable, $subjectUid, $hash, $meter->usage());
         }
         $uid = $this->log->append([
             'operation' => $operation,
@@ -113,6 +131,23 @@ final class OperationService
             'subject_uid' => $subjectUid,
         ] + $meter->usage());
         return OperationResult::proposal($modeName, $uid, $payload, false, $modeName === 'live');
+    }
+
+    private static function validSelection(array $payload, array $userData): bool
+    {
+        $ids = $payload['ids'] ?? null;
+        if (array_keys($payload) !== ['ids'] || !is_array($ids) || !array_is_list($ids) || count($ids) > 4) {
+            return false;
+        }
+        $allowed = array_column($userData['candidates'] ?? [], 'id');
+        $seen = [];
+        foreach ($ids as $id) {
+            if (!is_string($id) || !in_array($id, $allowed, true) || isset($seen[$id])) {
+                return false;
+            }
+            $seen[$id] = true;
+        }
+        return true;
     }
 
     /**

@@ -83,11 +83,42 @@ final class OperationServiceTest extends TestCase
         putenv('CAUCE_AI_MODE=live');
         putenv('CAUCE_META_API_KEY=unit-fixture');
         try {
-            $selection = $this->service(new MemoryOperationLog(), poster: $poster)->run('resources.select', [
+            $log = new MemoryOperationLog();
+            $service = $this->service($log, poster: $poster);
+            $input = [
+                'scope' => 'cauce', 'query' => 'Reportar un bache',
+                'candidates' => [['id' => 'page-210', 'title' => 'Participación', 'text' => 'Reportes']],
+            ];
+            self::assertSame(['ids' => ['page-210']], $service->run('resources.select', $input)->proposal);
+            self::assertTrue($service->run('resources.select', $input)->cached);
+            self::assertStringNotContainsString($input['query'], json_encode($log->rows, JSON_THROW_ON_ERROR));
+        } finally {
+            putenv('CAUCE_AI_MODE');
+            putenv('CAUCE_META_API_KEY');
+        }
+    }
+
+    public function testPublishedResourceSelectionRejectsUnknownIdentifiersBeforeCaching(): void
+    {
+        $poster = $this->createMock(HttpPoster::class);
+        $poster->expects(self::once())->method('post')->willReturn([
+            'status' => 200,
+            'body' => json_encode(['choices' => [[
+                'message' => ['content' => json_encode(['ids' => ['page-210', 'private@example.test']], JSON_THROW_ON_ERROR)],
+            ]]], JSON_THROW_ON_ERROR),
+        ]);
+        putenv('CAUCE_AI_MODE=live');
+        putenv('CAUCE_META_API_KEY=unit-fixture');
+        try {
+            $log = new MemoryOperationLog();
+            $result = $this->service($log, poster: $poster)->run('resources.select', [
                 'scope' => 'cauce', 'query' => 'Reportar un bache',
                 'candidates' => [['id' => 'page-210', 'title' => 'Participación', 'text' => 'Reportes']],
             ]);
-            self::assertSame(['ids' => ['page-210']], $selection->proposal);
+            self::assertTrue($result->fallback);
+            self::assertSame('invalid_selection', $result->reason);
+            self::assertSame('', $log->rows[0]['response_json']);
+            self::assertStringNotContainsString('private@example.test', json_encode($log->rows, JSON_THROW_ON_ERROR));
         } finally {
             putenv('CAUCE_AI_MODE');
             putenv('CAUCE_META_API_KEY');

@@ -170,15 +170,16 @@ export function initResourceSearch(): void {
         }
         if (!response.ok) throw new Error('resource-search');
 
-        const payload = await response.json() as { mode: string; assistedUnavailable?: boolean; results: Resource[] };
+        const payload = await response.json() as { mode: string; selectionSource?: string; results: Resource[] };
         const count = payload.results.length;
         status.textContent = count === 0
           ? form.dataset.resourceSearch === 'turismo' && Number(data.get('visitMinutes')) > 0
             ? 'No hay opciones con una duración documentada que coincidan. Consulta el catálogo o amplía el tiempo.'
             : 'No encontramos contenidos publicados que respondan a esta consulta. Prueba con otras palabras.'
-          : payload.mode === 'live'
-            ? `${count} ${count === 1 ? 'sugerencia seleccionada' : 'sugerencias seleccionadas'} para tu consulta`
-            : `${count} ${count === 1 ? 'resultado encontrado' : 'resultados encontrados'}`;
+          : `${count} ${count === 1 ? 'resultado encontrado' : 'resultados encontrados'}`;
+        if (count > 0 && payload.mode === 'live' && ['meta', 'meta-cache'].includes(payload.selectionSource ?? '')) {
+          status.append(' · Selección asistida por IA');
+        }
         results.replaceChildren(...payload.results.map(resultItem));
       } catch {
         status.textContent = 'La búsqueda no está disponible en este momento. Puedes navegar por las secciones del portal.';
