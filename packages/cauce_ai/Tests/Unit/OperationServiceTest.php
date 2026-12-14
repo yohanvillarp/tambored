@@ -76,6 +76,8 @@ final class OperationServiceTest extends TestCase
             static function (string $url, array $headers, string $body): array {
                 $payload = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
                 self::assertSame(SchemaCatalog::SELECTION, $payload['response_format']['json_schema']['name']);
+                self::assertSame('minimal', $payload['reasoning_effort']);
+                self::assertSame(4000, $payload['max_tokens']);
                 self::assertSame('page-210', json_decode($payload['messages'][1]['content'], true)['candidates'][0]['id']);
                 return ['status' => 200, 'body' => '{"choices":[{"message":{"content":"{\"ids\":[\"page-210\"]}"}}]}'];
             },

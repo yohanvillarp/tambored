@@ -31,10 +31,10 @@ final class ChatCompletion
         $client = new LiveChatClient($this->poster, $this->apiKey);
         $decoded = $client->post([
             'model' => 'muse-spark-1.3',
-            'reasoning_effort' => 'low',
+            'reasoning_effort' => $operation === 'resources.select' ? 'minimal' : 'low',
             'temperature' => 0.1,
-            // El razonamiento cuenta contra este tope. Con 700 una foto real lo agota y content llega null.
-            'max_tokens' => $operation === 'resources.select' ? 1400 : 4000,
+            // El razonamiento comparte el presupuesto con el JSON de salida.
+            'max_tokens' => 4000,
             'messages' => [
                 ['role' => 'system', 'content' => match ($operation) {
                     'communique.draft' => self::COMMUNIQUE_SYSTEM,
