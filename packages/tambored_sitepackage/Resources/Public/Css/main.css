@@ -5611,3 +5611,45 @@ main input[type="radio"] {
     animation: none;
   }
 }
+
+/* ── Shared Discreet AI Indicator Language (available vs. live vs. direct) ── */
+.search-sheet__title-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.cauce-ai-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.22rem 0.58rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.2;
+  background: #f0f4f1;
+  color: #1b5e42;
+  border: 1px solid rgba(27, 94, 66, 0.18);
+  white-space: nowrap;
+}
+
+.cauce-ai-badge--live {
+  background: #eaf4ef;
+  color: #144933;
+  border-color: rgba(27, 94, 66, 0.34);
+}
+
+.cauce-ai-badge--direct {
+  background: #f3f1eb;
+  color: #4a5851;
+  border-color: rgba(18, 28, 23, 0.12);
+}
+
+.resource-search__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}

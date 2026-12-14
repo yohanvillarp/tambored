@@ -239,13 +239,19 @@ export function initResourceSearch(): void {
           );
           return;
         }
-        status.textContent = count === 0
-          ? form.dataset.resourceSearch === 'turismo' && Number(data.get('visitMinutes')) > 0
+        status.replaceChildren();
+        if (count === 0) {
+          status.textContent = form.dataset.resourceSearch === 'turismo' && Number(data.get('visitMinutes')) > 0
             ? 'No hay opciones con una duración documentada que coincidan. Consulta el catálogo o amplía el tiempo.'
-            : 'No encontramos contenidos publicados que respondan a esta consulta. Prueba con otras palabras.'
-          : `${count} ${count === 1 ? 'resultado encontrado' : 'resultados encontrados'}`;
-        if (count > 0 && payload.mode === 'live' && ['meta', 'meta-cache'].includes(payload.selectionSource ?? '')) {
-          status.append(' · Selección asistida por IA');
+            : 'No encontramos contenidos publicados que respondan a esta consulta. Prueba con otras palabras.';
+        } else {
+          const text = document.createElement('span');
+          text.textContent = `${count} ${count === 1 ? 'resultado encontrado' : 'resultados encontrados'}`;
+          const badge = document.createElement('span');
+          const usedAi = payload.mode === 'live' && ['meta', 'meta-cache'].includes(payload.selectionSource ?? '');
+          badge.className = usedAi ? 'cauce-ai-badge cauce-ai-badge--live' : 'cauce-ai-badge cauce-ai-badge--direct';
+          badge.textContent = usedAi ? 'Selección asistida' : 'Búsqueda directa';
+          status.append(text, badge);
         }
         results.replaceChildren(...payload.results.map(resultItem));
       } catch {
