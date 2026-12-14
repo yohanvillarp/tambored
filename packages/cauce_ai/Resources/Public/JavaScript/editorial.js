@@ -16,7 +16,7 @@ function element(tag, text = '') {
 
 function labeled(label, control) {
   const wrapper = element('label', label);
-  wrapper.className = 'd-block mb-3';
+  wrapper.className = 'form-label d-block mb-3';
   wrapper.append(control);
   return wrapper;
 }
@@ -43,15 +43,30 @@ export default class EditorialFieldDialog {
   open(field, settings, rich = null) {
     const original = rich?.text ?? field.value;
     const dialog = element('dialog');
-    dialog.className = 'p-4 rounded border bg-body text-body';
-    dialog.style.width = 'min(44rem, calc(100vw - 2rem))';
+    dialog.className = 'modal modal-position-center modal-severity-default';
+    dialog.style.setProperty('--typo3-modal-width', 'min(44rem, calc(100vw - 2rem))');
+    dialog.style.setProperty('--typo3-modal-height', 'auto');
+
+    const header = element('div');
+    header.className = 'modal-header';
     const title = element('h2', 'Asistencia editorial');
     title.id = 'cauce-editorial-dialog-title';
+    title.className = 'modal-header-title h5 mb-0';
     dialog.setAttribute('aria-labelledby', title.id);
+    const closeBtn = element('button', '×');
+    closeBtn.type = 'button';
+    closeBtn.className = 'modal-header-close';
+    closeBtn.setAttribute('aria-label', 'Cerrar');
+    closeBtn.addEventListener('click', () => dialog.close());
+    header.append(title, closeBtn);
+
+    const body = element('div');
+    body.className = 'modal-body';
     const test = settings.mode === 'test';
     const notice = element('p', test
       ? 'Modo de prueba local. La propuesta no se envía a OpenAI.'
       : 'Si solicitas una propuesta, el fragmento se enviará a OpenAI. Usa solo texto destinado a publicación.');
+    notice.className = 'text-variant mb-3';
     const source = element('textarea');
     source.className = 'form-control mt-1';
     source.rows = 4;
@@ -66,18 +81,34 @@ export default class EditorialFieldDialog {
     Object.entries(settings.operations).forEach(([value, label]) => operation.add(new Option(label, value)));
     const confirmation = element('input');
     confirmation.type = 'checkbox';
-    confirmation.className = 'form-check-input ms-2';
+    confirmation.id = 'cauce-editorial-confirm';
+    confirmation.className = 'form-check-input';
+    const confirmWrap = element('div');
+    confirmWrap.className = 'form-check mb-3';
+    const confirmLabel = element('label', 'Confirmo que este texto puede compartirse y no contiene información personal o confidencial.');
+    confirmLabel.className = 'form-check-label';
+    confirmLabel.htmlFor = confirmation.id;
+    confirmWrap.append(confirmation, confirmLabel);
     const status = element('p');
+    status.className = 'mb-0 small text-variant';
     status.setAttribute('role', 'status');
     const observations = element('ul');
+    observations.className = 'mb-2 ps-3';
     const generate = element('button', 'Solicitar propuesta');
-    generate.className = 'btn btn-default me-2';
+    generate.type = 'button';
+    generate.className = 'btn btn-default';
     const accept = element('button', rich?.action || 'Usar en el campo');
-    accept.className = 'btn btn-primary me-2';
+    accept.type = 'button';
+    accept.className = 'btn btn-primary';
     accept.disabled = true;
     const cancel = element('button', 'Cerrar');
+    cancel.type = 'button';
     cancel.className = 'btn btn-default';
     cancel.addEventListener('click', () => dialog.close());
+
+    const footer = element('div');
+    footer.className = 'modal-footer';
+    footer.append(cancel, generate, accept);
     const abort = new AbortController();
     dialog.addEventListener('close', () => {
       abort.abort();
@@ -147,9 +178,9 @@ export default class EditorialFieldDialog {
       dialog.close();
     });
 
-    dialog.append(title, notice, labeled('Texto original o notas', source), labeled('Operación', operation),
-      labeled('Confirmo que este texto puede compartirse y no contiene información personal o confidencial.', confirmation),
-      labeled('Propuesta editable', proposal), observations, status, generate, accept, cancel);
+    body.append(notice, labeled('Texto original o notas', source), labeled('Operación', operation),
+      confirmWrap, labeled('Propuesta editable', proposal), observations, status);
+    dialog.append(header, body, footer);
     document.body.append(dialog);
     dialog.showModal();
   }
