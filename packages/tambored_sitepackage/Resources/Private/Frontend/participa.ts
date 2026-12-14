@@ -1,9 +1,10 @@
 import { loadLeaflet } from './leaflet';
-import { CATEGORY_LABELS, PUERTO_MALDONADO, publicReportSnapshot } from './public-report-data';
+import { CATEGORY_LABELS, PUERTO_MALDONADO } from './public-report-data';
 import { refreshLiveIndicators } from './ui';
 import { animateFeedbackReveal } from './motion';
 import { showCauceAlert } from './alerts';
 import { KoriMascotController } from './mascot';
+import { reportStatusView } from './report-status';
 
 const MADRE_DE_DIOS_BOUNDS = { minLat: -13.5, maxLat: -9.8, minLng: -72.5, maxLng: -68.5 };
 
@@ -17,22 +18,15 @@ const CATEGORY_SCOPE_MAP: Record<string, string> = {
   otro: 'ambos',
 };
 
-const SEGMENTATION_CONCEPTS: Partial<Record<string, string>> = {
-  bache: 'pothole',
-  residuos: 'pile of garbage',
-  inundacion: 'standing water',
-  alumbrado: 'streetlight',
-  senalizacion: 'traffic sign',
-};
-
-const SAM_CONCEPT_ALTERNATIVES: Record<string, string[]> = {
-  bache: ['pothole', 'hole in road', 'puddle', 'damaged asphalt'],
-  residuos: ['pile of garbage', 'trash bags', 'garbage', 'litter'],
-  inundacion: ['standing water', 'flooded road', 'puddle', 'muddy water'],
-  alumbrado: ['streetlight', 'light pole', 'lamp post'],
-  senalizacion: ['traffic sign', 'road sign', 'broken sign'],
-  espacio_publico: ['damaged sidewalk', 'park bench', 'broken pavement'],
-  otro: ['damaged road', 'debris', 'obstacle'],
+// Labels remain in Spanish. Each preset sends a single nominal phrase to SAM.
+const SAM_CONCEPTS: Record<string, ReadonlyArray<readonly [string, string]>> = {
+  bache: [['bache', 'pothole'], ['hueco en la calzada', 'hole in road'], ['asfalto dañado', 'damaged asphalt']],
+  residuos: [['montón de basura', 'pile of garbage'], ['bolsas de basura', 'trash bags'], ['residuos dispersos', 'litter']],
+  inundacion: [['agua estancada', 'standing water'], ['calle inundada', 'flooded road'], ['agua turbia', 'muddy water']],
+  alumbrado: [['luminaria pública', 'streetlight'], ['poste de alumbrado', 'light pole']],
+  senalizacion: [['señal de tránsito', 'traffic sign'], ['señal rota', 'broken sign']],
+  espacio_publico: [['vereda dañada', 'damaged sidewalk'], ['banca de parque', 'park bench']],
+  otro: [['escombros', 'debris'], ['obstáculo', 'obstacle']],
 };
 
 const EVIDENCE_ISSUE_MESSAGES: Partial<Record<string, string>> = {
@@ -40,17 +34,6 @@ const EVIDENCE_ISSUE_MESSAGES: Partial<Record<string, string>> = {
   unrelated: 'La foto no parece mostrar una incidencia urbana o ambiental.',
   unclear: 'La incidencia no se distingue con claridad en la foto.',
 };
-
-function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6371000;
-  const toRad = (d: number) => (d * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-}
 
 function clampCoord(lat: number, lng: number): { lat: number; lng: number } {
   const safeLat = Math.min(MADRE_DE_DIOS_BOUNDS.maxLat, Math.max(MADRE_DE_DIOS_BOUNDS.minLat, lat));
@@ -67,15 +50,6 @@ function renderFeedback(container: HTMLElement, message: string, kind: 'warn' | 
   animateFeedbackReveal(div);
 }
 
-const receiptStatuses: Record<string, string> = {
-  in_review: 'Recibimos tu reporte. Está en revisión.',
-  action_needed: 'Se necesita información adicional para continuar la revisión. Puedes aclarar la situación o su ubicación desde aquí.',
-  published: 'El reporte está publicado. Puedes consultar su ficha con el código CAU.',
-  in_intervention: 'Se registró una intervención para este caso.',
-  resolved: 'El caso figura como resuelto.',
-  closed_without_publication: 'La revisión cerró y el caso quedó sin publicación.',
-};
-
 function initPrivateReceipt(): HTMLInputElement | null {
   const form = document.querySelector<HTMLFormElement>('[data-receipt-form]');
   const input = form?.querySelector<HTMLInputElement>('#cauce-receipt-token');
@@ -87,8 +61,29 @@ function initPrivateReceipt(): HTMLInputElement | null {
   const note = clarification?.querySelector<HTMLTextAreaElement>('textarea');
   const noteSubmit = clarification?.querySelector<HTMLButtonElement>('button');
   let confirmedReceipt = '';
+  const tracking = form.closest<HTMLElement>('[data-tracking-modes]');
+  const paintStatus = (state: string, code = '') => {
+    const view = tracking && reportStatusView(tracking, state, code);
+    if (!view) {
+      status.textContent = 'Estado no disponible.';
+      return;
+    }
+    status.replaceChildren(view);
+    if (['published', 'in_intervention', 'resolved'].includes(state) && code) {
+      const link = document.createElement('button');
+      link.type = 'button';
+      link.className = 'ed-text-link';
+      link.textContent = 'Consultar ficha pública';
+      link.addEventListener('click', () => {
+        window.dispatchEvent(new CustomEvent('cauce:track-code', { detail: { code } }));
+        document.querySelector<HTMLElement>('[data-tracker-input]')?.focus({ preventScroll: true });
+      });
+      status.append(link);
+    }
+  };
   input.addEventListener('input', () => {
     confirmedReceipt = '';
+    status.textContent = '';
     if (clarification) clarification.hidden = true;
   });
   clarification?.addEventListener('submit', async (event) => {
@@ -97,11 +92,13 @@ function initPrivateReceipt(): HTMLInputElement | null {
     noteSubmit.disabled = true;
     status.textContent = 'Guardando la aclaración…';
     try {
+      const checkedReceipt = confirmedReceipt;
       const response = await fetch(clarification.action, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ receiptToken: confirmedReceipt, note: note.value.trim() }),
       });
+      if (input.value.trim() !== checkedReceipt) return;
       if (!response.ok) {
         status.textContent = response.status === 400
           ? 'Revisa el texto y retira cualquier dato personal.'
@@ -110,7 +107,7 @@ function initPrivateReceipt(): HTMLInputElement | null {
       }
       clarification.hidden = true;
       note.value = '';
-      status.textContent = 'Guardamos tu aclaración. El reporte volvió a revisión.';
+      paintStatus('in_review');
     } catch {
       status.textContent = 'No se pudo conectar. Intenta enviar la aclaración nuevamente.';
     } finally {
@@ -137,6 +134,7 @@ function initPrivateReceipt(): HTMLInputElement | null {
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ receiptToken }),
       });
+      if (input.value.trim() !== receiptToken) return;
       if (response.status === 404) {
         status.textContent = 'El comprobante es incorrecto o ya caducó.';
         return;
@@ -151,7 +149,7 @@ function initPrivateReceipt(): HTMLInputElement | null {
         confirmedReceipt = receiptToken;
         clarification.hidden = false;
       }
-      status.textContent = `${result.publicCode} · ${receiptStatuses[result.status] || 'Estado no disponible.'}`;
+      if (input.value.trim() === receiptToken) paintStatus(result.status, result.publicCode);
     } catch {
       status.textContent = 'No se pudo consultar el comprobante. Inténtalo nuevamente.';
     } finally {
@@ -192,6 +190,14 @@ function initTrackingModes(): void {
     }
   });
   window.addEventListener('hashchange', followAnchor);
+  window.addEventListener('cauce:follow-receipt', () => {
+    show(false);
+    if (location.hash !== '#seguimiento-privado') history.pushState(null, '', '#seguimiento-privado');
+    receipt.scrollIntoView({ block: 'start', behavior: 'instant' });
+    const input = receipt.querySelector<HTMLInputElement>('#cauce-receipt-token');
+    input?.focus({ preventScroll: true });
+    if (input?.value) input.form?.requestSubmit();
+  });
   window.addEventListener('cauce:track-code', () => show(true), { capture: true });
   show(Boolean(new URLSearchParams(location.search).get('codigo')));
   followAnchor();
@@ -300,7 +306,7 @@ export function initReportStudio(): void {
     btnAnalyze.classList.toggle('cta--outline', photoAnalyzed);
   };
 
-  const setWizardStep = (step: StudioStep) => {
+  const setWizardStep = (step: StudioStep, moveFocus = true) => {
     syncWizardLocks();
     if (step === 'details' && !currentImageBase64) return;
     if (step === 'location' && (!currentImageBase64 || !titleInput.value.trim() || !descInput.value.trim())) {
@@ -317,7 +323,14 @@ export function initReportStudio(): void {
     wizardPanes.forEach((pane) => {
       const active = pane.getAttribute('data-studio-pane') === step;
       pane.hidden = !active;
-      if (active) animateFeedbackReveal(pane);
+      if (active && moveFocus) {
+        const heading = pane.querySelector('h2');
+        if (heading) {
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+          heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+        }
+      }
     });
 
     if (step === 'location') void showPickerMap();
@@ -353,31 +366,39 @@ export function initReportStudio(): void {
       const val = btn.getAttribute('data-cat-val') || 'bache';
       categorySelect.value = val;
       syncCategoryChips(val);
+      syncSamPromptSuggestions(val);
       const catScope = CATEGORY_SCOPE_MAP[val] || 'ambos';
       if (catScope !== 'ambos') scopeSelect.value = catScope;
     });
   });
 
-  const syncSamPromptSuggestions = (categoryKey: string, overwriteInput: boolean) => {
-    const concepts = SAM_CONCEPT_ALTERNATIVES[categoryKey] || SAM_CONCEPT_ALTERNATIVES.otro;
-    const primary = SEGMENTATION_CONCEPTS[categoryKey] || concepts[0];
-    if (segPromptInput && (overwriteInput || !segPromptInput.value.trim())) {
-      segPromptInput.value = primary;
-    }
+  let segmentationEpoch = 0;
+  const resetSegmentation = () => {
+    segmentationEpoch++;
+    segSvg?.replaceChildren();
+    if (btnSegRerun) btnSegRerun.disabled = false;
+    if (segHint) segHint.textContent = 'Elige un concepto para la detección visual. Sin medidas físicas.';
+  };
+
+  const syncSamPromptSuggestions = (categoryKey: string) => {
+    resetSegmentation();
+    const concepts = SAM_CONCEPTS[categoryKey] || SAM_CONCEPTS.otro;
+    if (segPromptInput) segPromptInput.value = concepts[0][0];
     if (!segPromptChips) return;
-    segPromptChips.innerHTML = '';
-    concepts.forEach((concept) => {
+    segPromptChips.replaceChildren();
+    for (const [label] of concepts) {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'seg-chip mono';
-      chip.textContent = concept;
+      chip.textContent = label;
       chip.addEventListener('click', () => {
-        if (segPromptInput) segPromptInput.value = concept;
+        if (segPromptInput) segPromptInput.value = label;
         void requestSegmentation();
       });
       segPromptChips.appendChild(chip);
-    });
+    }
   };
+  segPromptInput?.addEventListener('input', resetSegmentation);
 
   const requestedCategory = new URLSearchParams(window.location.search).get('categoria');
   if (scopeSelect.value === 'ambiente' && requestedCategory && ['residuos', 'inundacion', 'espacio_publico'].includes(requestedCategory)) {
@@ -387,11 +408,11 @@ export function initReportStudio(): void {
     categorySelect.value = 'residuos';
     syncCategoryChips(categorySelect.value);
   }
-  syncSamPromptSuggestions(categorySelect.value, true);
+  syncSamPromptSuggestions(categorySelect.value);
 
   categorySelect.addEventListener('change', () => {
     syncCategoryChips(categorySelect.value);
-    syncSamPromptSuggestions(categorySelect.value, true);
+    syncSamPromptSuggestions(categorySelect.value);
   });
 
   // Toggle de capa de segmentación visual (SAM 3.1 vía /cauce/api/reports/segment, sin medidas físicas)
@@ -502,6 +523,7 @@ export function initReportStudio(): void {
 
   const clearSelectedImage = () => {
     currentImageBase64 = '';
+    resetSegmentation();
     photoAnalyzed = false;
     manualBypass = false;
     fileInput.value = '';
@@ -527,6 +549,7 @@ export function initReportStudio(): void {
   const setImageDataUrl = (dataUrl: string) => {
     const parts = dataUrl.split(',');
     currentImageBase64 = parts.length > 1 ? parts[1] : dataUrl;
+    resetSegmentation();
     photoAnalyzed = false;
     manualBypass = false;
     previewImg.src = dataUrl;
@@ -603,20 +626,25 @@ export function initReportStudio(): void {
     const catScope = CATEGORY_SCOPE_MAP[categorySelect.value] || 'ambos';
     if (catScope !== 'ambos' && catScope !== selectedScope) {
       categorySelect.value = selectedScope === 'ambiente' ? 'residuos' : 'bache';
+      syncCategoryChips(categorySelect.value);
+      syncSamPromptSuggestions(categorySelect.value);
     }
   });
 
   const requestSegmentation = async () => {
     if (!currentImageBase64 || !segSvg) return;
     const customPrompt = (segPromptInput?.value || '').trim();
-    const promptText = customPrompt || SEGMENTATION_CONCEPTS[categorySelect.value] || '';
+    const concepts = SAM_CONCEPTS[categorySelect.value] || SAM_CONCEPTS.otro;
+    const concept = customPrompt || concepts[0][0];
+    const promptText = concepts.find(([label]) => label === concept.toLocaleLowerCase('es'))?.[1] || concept;
     if (!promptText) {
       segSvg.replaceChildren();
       if (segHint) segHint.textContent = 'Escribe o elige un concepto visual corto para segmentar.';
       return;
     }
+    const epoch = ++segmentationEpoch;
     if (btnSegRerun) btnSegRerun.disabled = true;
-    if (segHint) segHint.textContent = `Analizando «${promptText}» en la fotografía…`;
+    if (segHint) segHint.textContent = `Buscando «${concept}» en la fotografía…`;
 
     try {
       const response = await fetch('/cauce/api/reports/segment', {
@@ -628,6 +656,7 @@ export function initReportStudio(): void {
         }),
       });
       const data = await response.json();
+      if (epoch !== segmentationEpoch) return;
       const boxes = data.proposal?.boxes;
       segSvg.innerHTML = '';
 
@@ -642,8 +671,8 @@ export function initReportStudio(): void {
       if (boxes.length === 0) {
         if (segHint) {
           segHint.textContent = isLive
-            ? `Detección visual · Sin coincidencias para «${promptText}». Prueba otro concepto sugerido.`
-            : `Vista de prueba · Sin zonas referenciales para «${promptText}».`;
+            ? `Detección visual · Sin coincidencias para «${concept}». Prueba otro concepto sugerido.`
+            : `Vista de prueba · Sin zonas referenciales para «${concept}».`;
         }
         return;
       }
@@ -691,11 +720,11 @@ export function initReportStudio(): void {
           : `Vista de prueba · ${boxes.length} ${boxes.length === 1 ? 'zona referencial' : 'zonas referenciales'} · Sin medidas físicas`;
       }
     } catch {
-      if (segHint) {
+      if (epoch === segmentationEpoch && segHint) {
         segHint.textContent = 'No se pudo consultar la segmentación · Puedes continuar manualmente.';
       }
     } finally {
-      if (btnSegRerun) btnSegRerun.disabled = false;
+      if (epoch === segmentationEpoch && btnSegRerun) btnSegRerun.disabled = false;
     }
   };
 
@@ -728,6 +757,7 @@ export function initReportStudio(): void {
     const scanStartTimer = window.setTimeout(() => kori?.setState('scanning'), 260);
     const thinkingTimer = window.setTimeout(() => kori?.setState('thinking'), 1800);
     const startedAt = performance.now();
+    const analyzedImage = currentImageBase64;
 
     try {
       const response = await fetch('/cauce/api/reports/analyze', {
@@ -750,6 +780,7 @@ export function initReportStudio(): void {
       window.clearTimeout(thinkingTimer);
       if (scanBeam) scanBeam.hidden = true;
 
+      if (analyzedImage !== currentImageBase64) return;
       aiPanel.hidden = false;
       privacyWarning.hidden = true;
 
@@ -775,8 +806,7 @@ export function initReportStudio(): void {
       }
 
       const catLabel = CATEGORY_LABELS[p.category] || p.category;
-      const pct = Math.round((Number(p.confidence) || 0) * 100);
-      aiSummary.textContent = `Sugerencia: ${catLabel} · Prioridad ${p.severity_proposal} · Nivel de certeza ${pct}%. Revisa y edita cualquier dato antes de confirmar.`;
+      aiSummary.textContent = `Sugerencia: ${catLabel} · Prioridad ${p.severity_proposal}. Revisa y edita cualquier dato antes de confirmar.`;
 
       if (p.is_valid_urban_incident === false) {
         const evidenceRejected = data.evidenceRejected === true;
@@ -823,7 +853,7 @@ export function initReportStudio(): void {
       }
 
       if (overlayCategory) overlayCategory.textContent = `${catLabel} · ${data.mode === 'simulated' ? 'Simulado' : 'Sugerido'}`;
-      if (overlayMeta) overlayMeta.textContent = `Prioridad: ${p.severity_proposal} · ${pct}%`;
+      if (overlayMeta) overlayMeta.textContent = `Prioridad: ${p.severity_proposal}`;
       overlayHud.hidden = false;
       if (segToolbar) segToolbar.hidden = false;
 
@@ -831,6 +861,7 @@ export function initReportStudio(): void {
       if (p.category && CATEGORY_LABELS[p.category]) {
         categorySelect.value = p.category;
         syncCategoryChips(p.category);
+        syncSamPromptSuggestions(p.category);
       }
       if (p.suggested_department) deptSelect.value = p.suggested_department;
       if (p.suggested_title) titleInput.value = p.suggested_title;
@@ -1036,7 +1067,30 @@ export function initReportStudio(): void {
     );
   });
 
-  const submitReportPayload = async (duplicateOf: string) => {
+  const reportPayload = () => ({
+    scope: scopeSelect.value,
+    territory: 'tambopata',
+    category: categorySelect.value,
+    department: deptSelect.value,
+    title: titleInput.value.trim(),
+    description: descInput.value.trim(),
+    note: noteInput.value.trim(),
+    latitude: Number(latInput.value),
+    longitude: Number(lngInput.value),
+    locationConsent: consentInput.checked,
+    imageBase64: currentImageBase64,
+  });
+  let lastSubmission: { serialized: string; key: string } | undefined;
+  const submitReportPayload = async (duplicateConfirmation?: string) => {
+    if (btnSubmit.disabled) return;
+    const payload = reportPayload();
+    const serialized = JSON.stringify(payload);
+    if (lastSubmission?.serialized !== serialized) {
+      const bytes = crypto.getRandomValues(new Uint8Array(32));
+      const key = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      lastSubmission = { serialized, key };
+      duplicateConfirmation = undefined;
+    }
     btnSubmit.disabled = true;
     btnSubmit.textContent = 'Enviando reporte…';
 
@@ -1044,23 +1098,20 @@ export function initReportStudio(): void {
       const response = await fetch('/cauce/api/reports', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          scope: scopeSelect.value,
-          territory: 'tambopata',
-          category: categorySelect.value,
-          department: deptSelect.value,
-          title: titleInput.value.trim(),
-          description: descInput.value.trim(),
-          note: noteInput.value.trim(),
-          latitude: Number(latInput.value),
-          longitude: Number(lngInput.value),
-          locationConsent: true,
-          imageBase64: currentImageBase64,
-          duplicateOf,
-        }),
+        body: JSON.stringify({ ...payload, submissionKey: lastSubmission.key, duplicateConfirmation }),
       });
-
       const data = await response.json();
+      if (response.status === 409 && data.error === 'possible_duplicate' && typeof data.duplicateConfirmation === 'string') {
+        showCauceAlert({
+          variant: 'warn',
+          title: 'Puede que esta incidencia ya esté registrada',
+          message: 'Revisa la foto, la ubicación y la descripción. Si estás reportando una incidencia diferente, confirma para continuar.',
+          confirmLabel: 'Enviar como incidencia diferente',
+          onConfirm: () => { void submitReportPayload(data.duplicateConfirmation); },
+          secondaryButton: { label: 'Volver al formulario', onClick: () => btnSubmit.focus() },
+        });
+        return;
+      }
       if (!response.ok) {
         const message = data.error === 'unrelated_evidence'
           ? 'Sube una fotografía donde se vea la incidencia y vuelve a enviar el reporte.'
@@ -1075,35 +1126,38 @@ export function initReportStudio(): void {
         return;
       }
 
-      const duplicates = Array.isArray(data.possibleDuplicates) ? data.possibleDuplicates : [];
       if (receiptInput && typeof data.receiptToken === 'string') {
         receiptInput.value = data.receiptToken;
+        receiptInput.dispatchEvent(new Event('input'));
+        const tracking = receiptInput.closest<HTMLElement>('[data-tracking-modes]');
+        const received = tracking && reportStatusView(tracking, 'received', data.publicCode);
+        if (received) tracking.querySelector('#cauce-receipt-result')?.replaceChildren(received);
       }
 
+      lastSubmission = undefined;
       form.reset();
       noteInput.value = '';
       clearSelectedImage();
-      syncCategoryChips('bache');
+      syncCategoryChips(categorySelect.value);
+      syncSamPromptSuggestions(categorySelect.value);
       updatePickerPosition(PUERTO_MALDONADO.lat, PUERTO_MALDONADO.lng, true, 'Plaza de Armas, Puerto Maldonado');
       feedbackEl.innerHTML = '';
-      setWizardStep('evidence');
+      setWizardStep('evidence', false);
 
       showCauceAlert({
         variant: 'success',
-        eyebrow: 'Reporte registrado · En revisión',
-        title: 'Tu reporte fue recibido correctamente',
-        message:
-          'Queda en revisión humana. Abre el seguimiento privado y guarda el comprobante. El código CAU identifica el caso cuando sea público.',
-        code: String(data.publicCode || ''),
-        detailsTitle: duplicates.length > 0 ? 'Reportes cercanos detectados (≤ 80 m)' : undefined,
-        details: duplicates.map((d: any) => ({
-          label: String(d.publicCode || ''),
-          value: `a ${d.distanceMeters} m`,
-        })),
-        confirmLabel: 'Registrar otro reporte',
-        secondaryAction: {
-          label: 'Ver comprobante privado',
-          href: '#seguimiento-privado',
+        eyebrow: 'Reporte registrado',
+        title: 'Recibimos tu reporte',
+        message: 'Guarda este comprobante privado para consultar el estado del reporte y responder si el equipo solicita una aclaración.',
+        code: String(data.receiptToken ?? ''),
+        codeLabel: 'Comprobante privado',
+        copyLabel: 'Copiar comprobante',
+        details: [{ label: 'Código CAU', value: String(data.publicCode ?? '') }],
+        confirmLabel: 'Consultar comprobante',
+        onConfirm: () => window.dispatchEvent(new Event('cauce:follow-receipt')),
+        secondaryButton: {
+          label: 'Registrar otro reporte',
+          onClick: () => setWizardStep('evidence'),
         },
       });
       refreshLiveIndicators();
@@ -1127,7 +1181,7 @@ export function initReportStudio(): void {
       showCauceAlert({
         variant: 'warn',
         title: 'Falta la fotografía de evidencia',
-        message: 'Selecciona una fotografía desde tu dispositivo o pulsa «Usar imagen de prueba» antes de enviar el reporte.',
+        message: 'Selecciona una fotografía desde tu dispositivo antes de enviar el reporte.',
       });
       return;
     }
@@ -1149,45 +1203,6 @@ export function initReportStudio(): void {
       return;
     }
 
-    // Aviso preventivo de duplicado cercano (≤ 80 m) dejando la decisión en la persona
-    const lat = Number(latInput.value);
-    const lng = Number(lngInput.value);
-    const nearby = publicReportSnapshot.reports
-      .filter((r) => r.scope === scopeSelect.value && r.category === categorySelect.value)
-      .map((r) => ({
-        publicCode: String(r.publicCode),
-        title: String(r.title),
-        distance: haversineMeters(lat, lng, Number(r.latitude), Number(r.longitude)),
-      }))
-      .filter((r) => r.distance <= 80)
-      .sort((a, b) => a.distance - b.distance);
-
-    if (nearby.length > 0) {
-      showCauceAlert({
-        variant: 'info',
-        eyebrow: 'Posible duplicado cercano · Tú decides',
-        title: 'Encontramos reportes similares muy cerca',
-        message:
-          'A menos de 80 metros ya existe un caso de la misma categoría. Puedes enviarlo como reporte independiente o vincularlo al caso más cercano.',
-        detailsTitle: 'Casos públicos cercanos',
-        details: nearby.slice(0, 3).map((n) => ({
-          label: n.publicCode,
-          value: `${n.title} (a ${n.distance} m)`,
-        })),
-        confirmLabel: 'Enviar como reporte nuevo',
-        onConfirm: () => {
-          void submitReportPayload('');
-        },
-        secondaryButton: {
-          label: `Vincular a ${nearby[0].publicCode}`,
-          onClick: () => {
-            void submitReportPayload(nearby[0].publicCode);
-          },
-        },
-      });
-      return;
-    }
-
-    await submitReportPayload('');
+    await submitReportPayload();
   });
 }

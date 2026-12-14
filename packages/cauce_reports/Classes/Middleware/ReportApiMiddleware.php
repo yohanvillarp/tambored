@@ -15,6 +15,7 @@ use Cauce\Reports\Service\CommuniqueService;
 use Cauce\Reports\Service\ReportWorkflow;
 use Cauce\Reports\Service\PortalAssistance;
 use Cauce\Reports\Service\PrivateTrackingLimit;
+use Cauce\Reports\Service\PossibleDuplicate;
 use Cauce\Reports\Service\PublishedResourceSearch;
 use Cauce\Reports\Service\WorkflowException;
 use Psr\Http\Message\ResponseInterface;
@@ -173,8 +174,15 @@ final class ReportApiMiddleware implements MiddlewareInterface
 
     private function submit(ServerRequestInterface $request): JsonResponse
     {
-        $created = $this->workflow->submit($this->json($request));
-        return new JsonResponse($created, 201, ['Cache-Control' => 'private, no-store']);
+        $headers = ['Cache-Control' => 'private, no-store'];
+        try {
+            $created = $this->workflow->submit($this->json($request));
+        } catch (PossibleDuplicate $exception) {
+            return new JsonResponse(['error' => 'possible_duplicate', 'duplicateConfirmation' => $exception->confirmation], 409, $headers);
+        } catch (WorkflowException $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], $exception->getMessage() === 'submission_conflict' ? 409 : 400, $headers);
+        }
+        return new JsonResponse($created, $created['replayed'] ? 200 : 201, $headers);
     }
 
     private function resourceSearch(ServerRequestInterface $request): JsonResponse

@@ -16,6 +16,7 @@ return [
         ],
     ],
     'columns' => [
+        'visual_hash' => ['config' => ['type' => 'passthrough']],
         'publicly_visible' => ['label' => 'Visible en el caso público', 'config' => ['type' => 'check', 'default' => 1]],
         'report' => [
             'label' => 'Reporte',

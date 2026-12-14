@@ -727,3 +727,7 @@
   outline: 2px dashed var(--portal-accent);
   outline-offset: -4px;
 }
+
+[data-studio-pane] .studio-panel__head h2 {
+  scroll-margin-block-start: 6rem;
+}

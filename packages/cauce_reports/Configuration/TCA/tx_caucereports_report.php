@@ -26,6 +26,7 @@ return [
             ]],
         ],
         'receipt_digest' => ['config' => ['type' => 'passthrough']],
+        'submission_fingerprint' => ['config' => ['type' => 'passthrough']],
         'public_code' => [
             'label' => 'Código',
             'config' => ['type' => 'input'],

@@ -104,6 +104,48 @@
             <trans-unit id="footer.copyLinkError" resname="footer.copyLinkError">
                 <source>Copia el enlace desde la barra de direcciones.</source>
             </trans-unit>
+            <trans-unit id="receipt.received.title" resname="receipt.received.title">
+                <source>Recibimos tu reporte</source>
+            </trans-unit>
+            <trans-unit id="receipt.received.message" resname="receipt.received.message">
+                <source>Conserva tu comprobante para consultar la revisión.</source>
+            </trans-unit>
+            <trans-unit id="receipt.in_review.title" resname="receipt.in_review.title">
+                <source>En revisión</source>
+            </trans-unit>
+            <trans-unit id="receipt.in_review.message" resname="receipt.in_review.message">
+                <source>Tu reporte está pendiente de revisión editorial. Puedes volver a consultar con tu comprobante.</source>
+            </trans-unit>
+            <trans-unit id="receipt.action_needed.title" resname="receipt.action_needed.title">
+                <source>Hace falta una aclaración</source>
+            </trans-unit>
+            <trans-unit id="receipt.action_needed.message" resname="receipt.action_needed.message">
+                <source>Usa el formulario para precisar lo ocurrido o la ubicación.</source>
+            </trans-unit>
+            <trans-unit id="receipt.published.title" resname="receipt.published.title">
+                <source>Caso publicado</source>
+            </trans-unit>
+            <trans-unit id="receipt.published.message" resname="receipt.published.message">
+                <source>La ficha pública está disponible con el código CAU.</source>
+            </trans-unit>
+            <trans-unit id="receipt.in_intervention.title" resname="receipt.in_intervention.title">
+                <source>En intervención</source>
+            </trans-unit>
+            <trans-unit id="receipt.in_intervention.message" resname="receipt.in_intervention.message">
+                <source>Hay una intervención registrada. Consulta los detalles públicos del caso.</source>
+            </trans-unit>
+            <trans-unit id="receipt.resolved.title" resname="receipt.resolved.title">
+                <source>Caso resuelto</source>
+            </trans-unit>
+            <trans-unit id="receipt.resolved.message" resname="receipt.resolved.message">
+                <source>El caso figura como resuelto. Consulta el registro público de su atención.</source>
+            </trans-unit>
+            <trans-unit id="receipt.closed_without_publication.title" resname="receipt.closed_without_publication.title">
+                <source>Cerrado sin publicación</source>
+            </trans-unit>
+            <trans-unit id="receipt.closed_without_publication.message" resname="receipt.closed_without_publication.message">
+                <source>Se cerró la revisión y el reporte quedó sin publicación.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

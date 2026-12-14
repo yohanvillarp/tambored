@@ -33,6 +33,7 @@ CREATE TABLE tx_caucereports_report (
     self_check smallint(5) unsigned DEFAULT '0' NOT NULL,
     provenance varchar(16) DEFAULT 'unverified' NOT NULL,
     receipt_digest char(64) DEFAULT NULL,
+    submission_fingerprint char(64) DEFAULT '' NOT NULL,
     UNIQUE KEY report_receipt (receipt_digest),
     KEY report_code (public_code)
 );
@@ -41,9 +42,11 @@ CREATE TABLE tx_caucereports_evidence (
     report int(11) DEFAULT '0' NOT NULL,
     role varchar(32) DEFAULT '' NOT NULL,
     sha256 varchar(64) DEFAULT '' NOT NULL,
+    visual_hash char(16) DEFAULT '' NOT NULL,
     publicly_visible smallint unsigned DEFAULT 1 NOT NULL,
     mime_type varchar(128) DEFAULT '' NOT NULL,
-    file_reference int(11) DEFAULT '0' NOT NULL
+    file_reference int(11) DEFAULT '0' NOT NULL,
+    KEY report_role (report,role)
 );
 
 CREATE TABLE tx_caucereports_status_event (

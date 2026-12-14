@@ -1,4 +1,5 @@
 import { animateStageSwap } from './motion';
+import { reportStatusView } from './report-status';
 
 const STATUS_LABELS: Record<string, string> = {
   pending_moderation: 'En revisión',
@@ -72,8 +73,11 @@ function renderReportResult(stage: HTMLElement, report: any): void {
   badge.textContent = STATUS_LABELS[String(report.status || '')] || String(report.status || '');
 
   head.appendChild(code);
-  head.appendChild(badge);
+  const modes = stage.closest<HTMLElement>('[data-tracking-modes]');
+  const visualStatus = modes && reportStatusView(modes, String(report.status || ''));
+  if (!visualStatus) head.appendChild(badge);
   card.appendChild(head);
+  if (visualStatus) card.appendChild(visualStatus);
 
   const title = document.createElement('h3');
   title.className = 'cauce-tracker__title';

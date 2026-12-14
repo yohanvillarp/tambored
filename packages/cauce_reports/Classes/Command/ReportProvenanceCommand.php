@@ -25,11 +25,16 @@ final class ReportProvenanceCommand extends Command
 
     protected function configure(): void
     {
-        $this->addOption('apply', null, InputOption::VALUE_NONE, 'Guarda la clasificación verificable');
+        $this->addOption('apply', null, InputOption::VALUE_NONE, 'Guarda la clasificación verificable')
+            ->addOption('test-code', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY,
+                'Código exacto de una prueba editorial confirmada. Puede repetirse.');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if ($input->getOption('test-code') !== []) {
+            return $this->excludeConfirmedTests(array_unique($input->getOption('test-code')), (bool)$input->getOption('apply'), $output);
+        }
         $query = $this->connections->getQueryBuilderForTable(self::TABLE);
         $rows = $query->select('uid', 'self_check')->addSelectLiteral(
             'CASE WHEN receipt_digest IS NULL THEN 0 ELSE 1 END AS has_receipt',
@@ -51,5 +56,36 @@ final class ReportProvenanceCommand extends Command
         }
         $output->writeln(sprintf('%d clasificables. %d requieren revisión humana.', count($changes), count($rows) - count($changes)));
         return self::SUCCESS;
+    }
+
+    private function excludeConfirmedTests(array $codes, bool $apply, OutputInterface $output): int
+    {
+        $db = $this->connections->getConnectionForTable(self::TABLE);
+        return $db->transactional(function () use ($db, $codes, $apply, $output): int {
+            $changes = [];
+            foreach ($codes as $code) {
+                if (!preg_match('/^CAU-\d{8}-[A-Z0-9]{4,12}$/D', $code)) {
+                    $output->writeln('Indica únicamente códigos CAU completos de pruebas confirmadas.');
+                    return self::INVALID;
+                }
+                $row = $db->fetchAssociative(
+                    'SELECT uid, provenance FROM ' . self::TABLE . ' WHERE public_code = ? AND deleted = 0 FOR UPDATE', [$code],
+                );
+                if ($row === false || !in_array($row['provenance'], ['operational', 'reference'], true)) {
+                    $output->writeln($code . ' no es un reporte operativo ni una referencia existente.');
+                    return self::INVALID;
+                }
+                if ($row['provenance'] === 'operational') {
+                    $changes[(int)$row['uid']] = ['provenance' => 'reference'];
+                }
+            }
+            if ($apply && $changes !== []) {
+                Bootstrap::initializeBackendAuthentication();
+                $this->writer->update([self::TABLE => $changes]);
+            }
+            $output->writeln(sprintf('%d reportes %s como referencias fuera de los indicadores operativos.',
+                count($changes), $apply ? 'clasificados' : 'por clasificar'));
+            return self::SUCCESS;
+        });
     }
 }

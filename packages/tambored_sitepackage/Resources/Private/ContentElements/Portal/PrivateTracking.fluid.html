@@ -22,7 +22,7 @@
                         maxlength="43" pattern="[A-Za-z0-9_-]{43}" required aria-describedby="cauce-receipt-result" />
                     <button type="submit" class="cta cta--solid" disabled="disabled">Consultar</button>
                 </div>
-                <p id="cauce-receipt-result" role="status"></p>
+                <div id="cauce-receipt-result" role="status"></div>
             </form>
             <form data-receipt-clarification method="post" action="/cauce/api/reports/receipt/clarify" hidden>
                 <label for="cauce-receipt-note">Aclaración para la revisión</label>
@@ -36,5 +36,33 @@
             <p>Consulta el estado, las intervenciones y las evidencias autorizadas de un caso publicado.</p>
             <f:render partial="ReportTrackerForm" arguments="{trackerId: 'participa', visibleLabel: 1}" />
         </div>
+        <template data-report-status-copy="received">
+            <strong><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:receipt.received.title" /></strong>
+            <p><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:receipt.received.message" /></p>
+        </template>
+        <template data-report-status-copy="in_review">
+            <strong><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:receipt.in_review.title" /></strong>
+            <p><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:receipt.in_review.message" /></p>
+        </template>
+        <template data-report-status-copy="action_needed">
+            <strong><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:receipt.action_needed.title" /></strong>
+            <p><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:receipt.action_needed.message" /></p>
+        </template>
+        <template data-report-status-copy="published">
+            <strong><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:receipt.published.title" /></strong>
+            <p><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:receipt.published.message" /></p>
+        </template>
+        <template data-report-status-copy="in_intervention">
+            <strong><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:receipt.in_intervention.title" /></strong>
+            <p><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:receipt.in_intervention.message" /></p>
+        </template>
+        <template data-report-status-copy="resolved">
+            <strong><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:receipt.resolved.title" /></strong>
+            <p><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:receipt.resolved.message" /></p>
+        </template>
+        <template data-report-status-copy="closed_without_publication">
+            <strong><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:receipt.closed_without_publication.title" /></strong>
+            <p><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:receipt.closed_without_publication.message" /></p>
+        </template>
     </div>
 </section>

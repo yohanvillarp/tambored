@@ -13,6 +13,8 @@ export interface CauceAlertOptions {
   title: string;
   message: string;
   code?: string;
+  codeLabel?: string;
+  copyLabel?: string;
   detailsTitle?: string;
   details?: CauceAlertDetail[];
   confirmLabel?: string;
@@ -47,7 +49,7 @@ function getOrCreateDialog(): HTMLDialogElement {
   return dialog;
 }
 
-function createKoriMiniSvg(variant: CauceAlertVariant): SVGSVGElement {
+export function createKoriMiniSvg(variant: CauceAlertVariant): SVGSVGElement {
   const wrapper = document.createElement('div');
   const haloColor =
     variant === 'success'
@@ -164,11 +166,12 @@ export function showCauceAlert(options: CauceAlertOptions): void {
   if (options.code) {
     const codeWrap = document.createElement('div');
     codeWrap.className = 'cauce-dialog__code-box';
+    if (options.copyLabel) codeWrap.classList.add('cauce-dialog__code-box--private');
 
     const codeMeta = document.createElement('div');
     const codeLabel = document.createElement('span');
     codeLabel.className = 'mono cauce-dialog__code-label';
-    codeLabel.textContent = 'Código de seguimiento';
+    codeLabel.textContent = options.codeLabel ?? 'Código de seguimiento';
     const codeVal = document.createElement('strong');
     codeVal.className = 'mono cauce-dialog__code-val';
     codeVal.textContent = options.code;
@@ -178,16 +181,16 @@ export function showCauceAlert(options: CauceAlertOptions): void {
     const copyBtn = document.createElement('button');
     copyBtn.type = 'button';
     copyBtn.className = 'cta cta--outline cauce-dialog__copy';
-    copyBtn.textContent = 'Copiar código';
+    copyBtn.textContent = options.copyLabel ?? 'Copiar código';
     copyBtn.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(options.code || '');
         copyBtn.textContent = 'Copiado';
         window.setTimeout(() => {
-          copyBtn.textContent = 'Copiar código';
+          copyBtn.textContent = options.copyLabel ?? 'Copiar código';
         }, 2000);
       } catch {
-        copyBtn.textContent = options.code || '';
+        copyBtn.textContent = options.copyLabel ? 'Copia el valor manualmente' : options.code || '';
       }
     });
 

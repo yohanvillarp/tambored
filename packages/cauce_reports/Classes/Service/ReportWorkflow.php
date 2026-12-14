@@ -12,9 +12,12 @@ use Cauce\Reports\Domain\IndicatorSummary;
 use Cauce\Reports\Domain\ReportEvidence;
 use Cauce\Reports\Domain\ReportStatus;
 use Cauce\Reports\Domain\ReportReceipt;
+use Cauce\Reports\Image\ImageFingerprint;
 use Cauce\Reports\Image\ImageInspector;
 use Cauce\Reports\Image\ImageRejected;
 use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Crypto\HashAlgo;
+use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior;
@@ -34,6 +37,8 @@ final class ReportWorkflow
         private readonly ImageInspector $images,
         private readonly OperationService $operations,
         private readonly EditorialCatalog $catalog,
+        private readonly DuplicateReportCheck $duplicateCheck,
+        private readonly HashService $hashes,
     ) {}
 
     /** @param array{sha256: string, bytes: string} $image */
@@ -49,7 +54,7 @@ final class ReportWorkflow
 
     /**
      * @param array<string, mixed> $input
-     * @return array{publicCode: string, receiptToken: string, status: string, possibleDuplicates: list<array{publicCode: string, distanceMeters: int}>}
+     * @return array{publicCode: string, receiptToken: string, status: string, possibleDuplicates: array, replayed: bool}
      */
     public function submit(array $input, bool $selfCheck = false): array
     {
@@ -80,26 +85,74 @@ final class ReportWorkflow
         }
         $note = is_string($input['note'] ?? null) ? $input['note'] : '';
         $analysis = $this->analyzeImage($scope, $note, $image, cacheOnly: true);
-        if (ReportEvidence::isClearlyUnrelated($analysis)) {
-            throw new WorkflowException('unrelated_evidence');
+        $key = $input['submissionKey'] ?? ReportReceipt::issue();
+        if (!is_string($key) || ReportReceipt::digest($key) === null) {
+            throw new WorkflowException('invalid_submission_key');
         }
-        $duplicates = $this->possibleDuplicates($scope, (int)$category['uid'], $latitude, $longitude);
-        $duplicateUid = 0;
-        $duplicateCode = trim((string)($input['duplicateOf'] ?? ''));
-        if ($duplicateCode !== '') {
-            $linked = $this->findReportByCode($duplicateCode);
-            $duplicateUid = ($linked['provenance'] ?? '') === 'operational' && ReportStatus::isPublic($linked['status']) ? (int)$linked['uid'] : 0;
-        }
-        $publicCode = $this->newPublicCode();
-        $token = ReportReceipt::issue();
+        $token = rtrim(strtr(base64_encode(hex2bin($this->hashes->hmac(
+            $key, 'cauce-report-receipt-v1', HashAlgo::SHA256,
+        ))), '+/', '-_'), '=');
+        $digest = ReportReceipt::digest($token);
+        $image['visualHash'] = ImageFingerprint::visual($image['bytes']);
+        $duplicateCode = is_string($input['duplicateOf'] ?? null) ? trim($input['duplicateOf']) : '';
+        $confirmation = is_string($input['duplicateConfirmation'] ?? null) ? $input['duplicateConfirmation'] : '';
+        $fingerprint = $this->hashes->hmac(json_encode([
+            $scope, $territory['uid'], $category['uid'], $department['uid'], $title, $description, $note,
+            round($latitude, 7), round($longitude, 7), $image['sha256'], $duplicateCode, $selfCheck,
+        ], JSON_THROW_ON_ERROR), 'cauce-report-payload-v1', HashAlgo::SHA256);
         $connection = $this->connectionPool->getConnectionForTable(self::REPORT);
-        $connection->transactional(function () use ($publicCode, $token, $scope, $territory, $category, $department, $title, $description, $latitude, $longitude, $duplicateUid, $selfCheck, $image): void {
+        foreach (['tx_caucereports_territory', 'tx_caucereports_evidence', 'tx_caucereports_status_event'] as $table) {
+            if ($this->connectionPool->getConnectionForTable($table) !== $connection) {
+                throw new \RuntimeException('El registro de incidencias requiere una conexión transaccional común.');
+            }
+        }
+
+        return $connection->transactional(function () use (
+            $connection, $token, $digest, $scope, $territory, $category, $department, $title,
+            $description, $latitude, $longitude, $image, $selfCheck, $analysis, $fingerprint,
+            $confirmation, $duplicateCode,
+        ): array {
+            // Serialize the definitive check and write, including when two distinct senders report the same case.
+            $connection->fetchOne('SELECT uid FROM tx_caucereports_territory WHERE uid = ? FOR UPDATE', [(int)$territory['uid']]);
+            $previous = $connection->select(['public_code', 'status', 'deleted', 'submission_fingerprint'], self::REPORT, [
+                'receipt_digest' => $digest,
+            ])->fetchAssociative();
+            if ($previous !== false) {
+                if ((int)$previous['deleted'] !== 0 || !hash_equals($previous['submission_fingerprint'], $fingerprint)) {
+                    throw new WorkflowException('submission_conflict');
+                }
+                return $this->submissionResult($previous['public_code'], $token, $previous['status'], true);
+            }
+            if (ReportEvidence::isClearlyUnrelated($analysis)) {
+                throw new WorkflowException('unrelated_evidence');
+            }
+            $duplicates = $selfCheck ? [] : $this->duplicateCheck->candidates(
+                (int)$territory['uid'], (int)$category['uid'], $latitude, $longitude, "$title $description", $image,
+            );
+            if ($duplicates !== []) {
+                $proof = $this->hashes->hmac(
+                    $digest . ':' . $fingerprint . ':' . implode(',', $duplicates), 'cauce-report-duplicate-v1', HashAlgo::SHA256,
+                );
+                if (!hash_equals($proof, $confirmation)) {
+                    throw new PossibleDuplicate($proof);
+                }
+            }
+            $duplicateUid = 0;
+            if ($duplicateCode !== '') {
+                $linked = $this->findReportByCode($duplicateCode);
+                if (($linked['provenance'] ?? '') === 'operational' && ReportStatus::isPublic($linked['status'])
+                    && in_array((int)$linked['uid'], $duplicates, true)) {
+                    $duplicateUid = (int)$linked['uid'];
+                }
+            }
+            $publicCode = $this->newPublicCode();
             $ids = $this->writer->insert([
                 self::REPORT => [
                     'NEWREPORT' => [
                         'pid' => self::FOLDER_UID,
                         'public_code' => $publicCode,
-                        'receipt_digest' => ReportReceipt::digest($token),
+                        'receipt_digest' => $digest,
+                        'submission_fingerprint' => $fingerprint,
                         'scope' => $scope,
                         'territory' => (int)$territory['uid'],
                         'category' => (int)$category['uid'],
@@ -119,12 +172,18 @@ final class ReportWorkflow
             $reportUid = $ids['NEWREPORT'] ?? throw new \RuntimeException('Falta el UID del reporte guardado.');
             $this->addEvent($reportUid, '', ReportStatus::PENDING, 'citizen', 'Alta confirmada por la persona.');
             $this->storeEvidence($reportUid, 'before', $image);
+            return $this->submissionResult($publicCode, $token, ReportStatus::PENDING, false);
         });
+    }
+
+    private function submissionResult(string $code, string $token, string $status, bool $replayed): array
+    {
         return [
-            'publicCode' => $publicCode,
+            'publicCode' => $code,
             'receiptToken' => $token,
-            'status' => ReportStatus::PENDING,
-            'possibleDuplicates' => $duplicates,
+            'status' => $status,
+            'possibleDuplicates' => [],
+            'replayed' => $replayed,
         ];
     }
 
@@ -731,6 +790,7 @@ final class ReportWorkflow
         $query = $this->connectionPool->getQueryBuilderForTable(self::REPORT);
         $allRows = $query->select('status', 'scope', 'category', 'provenance')->from(self::REPORT)
             ->where($query->expr()->in('provenance', $query->createNamedParameter(['operational', 'synthetic', 'historical'], Connection::PARAM_STR_ARRAY)))
+            ->andWhere($query->expr()->eq('self_check', 0))
             ->executeQuery()->fetchAllAssociative();
         $countsByProvenance = ['operational' => 0, 'synthetic' => 0, 'historical' => 0];
         $participationRows = ['operational' => [], 'synthetic' => []];
@@ -869,7 +929,7 @@ final class ReportWorkflow
      */
     private function storeEvidence(int $reportUid, string $role, array $image): void
     {
-        $fileUid = $this->storePrivateFile($image['bytes'], $image['sha256'] . '.jpg');
+        $fileUid = $this->storePrivateFile($image['bytes'], $image['sha256'] . '.jpg', reuseExisting: true);
         $this->writer->insert([
             'tx_caucereports_evidence' => [
                 'NEWEIDENCE' => [
@@ -877,6 +937,7 @@ final class ReportWorkflow
                     'report' => $reportUid,
                     'role' => $role,
                     'sha256' => $image['sha256'],
+                    'visual_hash' => $image['visualHash'] ?? ImageFingerprint::visual($image['bytes']),
                     'mime_type' => $image['mime'],
                     'publicly_visible' => 0,
                     'file_reference' => $fileUid,
@@ -989,38 +1050,6 @@ final class ReportWorkflow
                 (int)$row['uid'] => ['status' => 'done'],
             ],
         ]);
-    }
-
-    /**
-     * @return list<array{publicCode: string, distanceMeters: int}>
-     */
-    private function possibleDuplicates(string $scope, int $categoryUid, float $latitude, float $longitude): array
-    {
-        $query = $this->connectionPool->getQueryBuilderForTable(self::REPORT);
-        $rows = $query
-            ->select('public_code', 'latitude', 'longitude', 'status')
-            ->from(self::REPORT)
-            ->where($query->expr()->eq('provenance', $query->createNamedParameter('operational')))
-            ->andWhere(
-                $query->expr()->eq('scope', $query->createNamedParameter($scope)),
-                $query->expr()->eq('category', $query->createNamedParameter($categoryUid, Connection::PARAM_INT)),
-            )
-            ->executeQuery()
-            ->fetchAllAssociative();
-        $found = [];
-        foreach ($rows as $row) {
-            if ((string)$row['status'] === ReportStatus::REJECTED) {
-                continue;
-            }
-            $distance = Geo::distanceMeters($latitude, $longitude, (float)$row['latitude'], (float)$row['longitude']);
-            if ($distance <= Geo::DUPLICATE_RADIUS_METERS) {
-                $found[] = [
-                    'publicCode' => (string)$row['public_code'],
-                    'distanceMeters' => (int)round($distance),
-                ];
-            }
-        }
-        return $found;
     }
 
     /**

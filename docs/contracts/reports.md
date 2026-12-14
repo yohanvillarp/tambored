@@ -54,11 +54,11 @@ Crea un reporte en `pending_moderation`.
   "locationConsent": true,
   "imageBase64": "<bytes en base64>",
   "note": "",
-  "duplicateOf": ""
+  "submissionKey": "<32 bytes aleatorios en base64url sin relleno>"
 }
 ```
 
-`locationConsent` tiene que ser `true`. `duplicateOf` es un `publicCode` opcional. La imagen es obligatoria en este contrato.
+`locationConsent` tiene que ser `true`. La imagen es obligatoria. Conserva `submissionKey` durante los reintentos del mismo envío. La clave tiene 43 caracteres y viaja en el cuerpo. Se trata como dato privado. El campo opcional `duplicateOf` solo puede vincular una coincidencia operativa pública validada por el servidor.
 
 El servidor comprueba la foto antes de crear el reporte o guardar su evidencia. `note` es opcional. Enviar la misma nota y el mismo ámbito que en `analyze` permite reutilizar el análisis de la imagen regrabada. El servidor pide otra foto solo si un análisis en vivo validado determina que la imagen es ajena a una incidencia, con confianza de al menos 0.90. Las fotos ambiguas y los envíos sin análisis en vivo disponible siguen a moderación. `evidenceRejected` en `analyze` anticipa esa misma decisión.
 
@@ -67,14 +67,15 @@ Respuesta 201:
 ```json
 {
   "publicCode": "CAU-20261203-AB12CD",
+  "receiptToken": "<comprobante privado>",
   "status": "pending_moderation",
-  "possibleDuplicates": [
-    {"publicCode": "CAU-...", "distanceMeters": 42}
-  ]
+  "replayed": false
 }
 ```
 
-Los posibles duplicados son reportes del mismo ámbito y categoría, no rechazados, a 80 m o menos. No se fusionan solos.
+En un reintento idéntico con la misma clave, HTTP 200 devuelve el reporte y comprobante originales con `replayed: true`. Una clave reutilizada con datos distintos devuelve HTTP 409 `submission_conflict`. Envíos sin clave conservan compatibilidad y quedan sujetos a la comprobación de coincidencias.
+
+Antes de guardar, el servidor compara las huellas de las fotos, la distancia, la categoría, el texto, la antigüedad y el estado de los reportes operativos. Una coincidencia devuelve HTTP 409 con `error: "possible_duplicate"` y `duplicateConfirmation`, sin datos del caso existente. Para confirmar que es una incidencia diferente, repite el mismo envío con ese valor. El servidor vuelve a comprobar las coincidencias.
 
 Errores 400: `invalid_json`, `invalid_report_text`, `invalid_scope`, `inactive_territory`, `unknown_category`, `category_scope`, `unknown_department`, `location_required`, `outside_area`, `invalid_image`, `unrelated_evidence`. `invalid_report_text` pide título y descripción con texto. `unrelated_evidence` pide una fotografía donde se vea la incidencia.
 
@@ -195,6 +196,7 @@ Las rutas HTTP de transcripción y orientación devuelven `Cache-Control: privat
 Estas operaciones no están en el HTTP público. Las usa el backend y la CLI:
 
 - `cauce:reports:transition <publicCode> publish|reject|intervene|resolve [nota]` añade una fila de historial.
+- `cauce:reports:provenance --test-code=<código>` muestra el efecto de separar un reporte de prueba confirmado. Repite `--test-code` para especificar varios códigos y añade `--apply` para clasificarlos como referencias. Conserva el reporte y su historial.
 - `cauce:reports:seed-reference` instala cuatro casos ambientales, un caso vial y tres comunicados simulados usando el catálogo de Tambopata. En una instalación nueva, ejecuta primero `cauce:reports:ensure`. Los códigos de referencia son estables y la semilla respeta ediciones, bajas y cambios de estado. Cada comunicado inicial lleva el código y las cifras calculadas al publicarlo. Las ubicaciones son referencias geográficas públicas, y los incidentes y avances se identifican como simulados en los títulos, descripciones y comunicados. [MINCETUR](https://transparencia.mincetur.gob.pe/documentos/newweb/portals/0/transparencia/pmi/Anexo_4-CPS-CB-ZonaDesarrolloTuristico-17092025.pdf#page=36), [Universidad Nacional Amazónica de Madre de Dios](https://repositorio.unamad.edu.pe/server/api/core/bitstreams/e6da6d62-6c11-4301-9ef8-a5e576c59cb6/content#page=41), [estadio](https://mapcarta.com/W307662509), [mercado](https://es.maps.me/maps/country-peru/city-puerto-maldonado-268802158/).
 - `cauce:documents:extract <identifier> [--accept=<operationUid>]` prepara o publica una extracción revisada. El flujo completo está en [ai.md](ai.md#extracción-y-publicación-de-pdf).
 - `cauce:documents:seed-reference` adjunta tres PDF de referencia para mantenimiento vial, residuos y drenajes, y ejecución presupuestal. Verifica cada cita contra la página correspondiente con Poppler, conserva el identificador del plan vial y sustituye únicamente el marcador original de la semilla. Las repeticiones respetan los documentos modificados o eliminados. `cauce:reports:ensure` también instala estos documentos al preparar el catálogo.
