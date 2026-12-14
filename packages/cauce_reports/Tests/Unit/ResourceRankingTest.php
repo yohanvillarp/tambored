@@ -21,8 +21,8 @@ final class ResourceRankingTest extends TestCase
             $resources,
         );
         self::assertFalse($result['direct']);
-        self::assertSame(['lake'], array_column($result['manual'], 'id'));
-        self::assertSame('lake', $result['ranked'][0]['id']);
+        self::assertNotContains('legal', array_column($result['manual'], 'id'));
+        self::assertContains('lake', array_column(ResourceRanking::pool($result['ranked'], 3), 'id'));
     }
 
     public function testExactPublishedTitleCanResolveWithoutAProvider(): void
@@ -33,6 +33,40 @@ final class ResourceRankingTest extends TestCase
         ]);
         self::assertTrue($result['direct']);
         self::assertSame(['lake'], array_column($result['manual'], 'id'));
+    }
+
+    public function testCorpusRarityBeatsRepeatedCommonWordsAndSamePageFragments(): void
+    {
+        $ranking = ResourceRanking::rank('certificación sanitaria', [
+            ['id' => 'summary', 'group' => 'guide', 'title' => 'Servicios', 'text' => 'Certificación certificación certificación.', 'category' => 'Página'],
+            ['id' => 'section', 'group' => 'guide', 'title' => 'Certificación', 'text' => 'Orientación sobre certificación.', 'category' => 'Sección'],
+            ['id' => 'health', 'title' => 'Guía sanitaria', 'text' => 'Requisitos de certificación sanitaria.', 'category' => 'Trámite'],
+            ['id' => 'other', 'title' => 'Documentos', 'text' => 'Registro de certificación.', 'category' => 'Documento'],
+        ]);
+        self::assertSame('health', $ranking['manual'][0]['id']);
+        self::assertCount(3, $ranking['ranked']);
+        self::assertCount(3, ResourceRanking::pool($ranking['ranked'], 10));
+    }
+
+    public function testSingleSharedTermDoesNotResolveAmbiguousOrUnsupportedIntent(): void
+    {
+        $resources = [
+            ['id' => 'business', 'title' => 'Licencia comercial', 'text' => 'Apertura de establecimientos.', 'category' => 'Trámite'],
+            ['id' => 'construction', 'title' => 'Licencia de construcción', 'text' => 'Orientación para titulares de predios.', 'category' => 'Trámite'],
+        ];
+        self::assertFalse(ResourceRanking::rank('licencia', $resources)['direct']);
+        $ranking = ResourceRanking::rank('¿Cómo solicito una licencia para pilotar helicópteros?', $resources);
+        self::assertFalse($ranking['direct']);
+        self::assertSame([], $ranking['manual']);
+    }
+
+    public function testPassageRetainsTheMostCompleteEvidence(): void
+    {
+        $page = str_repeat('Resumen de seguimiento de obras del municipio. ', 25)
+            . 'La evaluación de drenajes identifica tres puntos críticos.';
+        $passage = ResourceRanking::passage('evaluación drenajes puntos críticos', $page);
+        self::assertIsString($passage);
+        self::assertStringContainsString('evaluación de drenajes identifica tres puntos críticos', $passage);
     }
 
     public function testShortlistReservesPlacesForEachCatalogWithoutDuplicates(): void

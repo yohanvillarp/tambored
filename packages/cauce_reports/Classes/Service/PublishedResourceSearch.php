@@ -48,11 +48,10 @@ final class PublishedResourceSearch
             throw new WorkflowException('invalid_query');
         }
         $terms = ResourceRanking::terms($query);
-        $expanded = ResourceRanking::expand(ResourceRanking::contentTerms($query));
         $resources = $terms === [] ? [] : match ($scope) {
-            'transparencia' => $this->passages($expanded),
+            'transparencia' => $this->passages($query),
             'turismo' => $this->attractions($visitMinutes, $landOnly),
-            'ambiente' => [...$this->environmentCategories(), ...$this->resources($scope), ...$this->passages($expanded, environmentalOnly: true)],
+            'ambiente' => [...$this->environmentCategories(), ...$this->resources($scope), ...$this->passages($query, environmentalOnly: true)],
             'cauce' => [...$this->resources($scope), ...$this->attractions(0, false), ...$this->documents(), ...$this->environmentCategories()],
             default => $this->resources($scope),
         };
@@ -70,7 +69,7 @@ final class PublishedResourceSearch
             self::isPromptInjection($query) => 'unsafe_instructions',
             $easterEgg !== null => 'off_purpose',
             $resources === [] => 'no_candidates',
-            $ranking['direct'] => 'title_match',
+            $ranking['direct'] => 'lexical_confidence',
             default => 'needs_intent',
         };
         $assistanceNeeded = $reason === 'needs_intent';
@@ -92,7 +91,7 @@ final class PublishedResourceSearch
                     $result = $this->operations->run('resources.select', [
                         'query' => $query,
                         'scope' => $scope,
-                        'candidates' => array_map(self::modelCandidate(...), $pool),
+                        'candidates' => array_map(static fn (array $candidate): array => self::modelCandidate($candidate, $query), $pool),
                     ]);
                     $operationUid = $result->operationUid;
                     $ids = $result->proposal['ids'] ?? null;
@@ -122,7 +121,8 @@ final class PublishedResourceSearch
             'candidateCounts' => array_count_values(array_column($resources, 'category')),
             'topScores' => array_map(static fn (array $candidate): array => [
                 'id' => $candidate['id'],
-                'score' => $ranking['scores'][$candidate['id']],
+                'score' => round($ranking['scores'][$candidate['id']], 3),
+                'coverage' => round($ranking['coverage'][$candidate['id']], 3),
             ], array_slice($ranking['ranked'], 0, 5)),
             'shortlist' => array_column($pool, 'id'),
             'selected' => array_column($selection, 'id'),
@@ -135,14 +135,20 @@ final class PublishedResourceSearch
             'selectionSource' => $source,
             'assistedUnavailable' => $assistanceNeeded && $source === 'direct',
             'easterEgg' => $selection === [] ? $easterEgg : null,
-            'results' => array_map(static function (array $resource): array {
-                unset($resource['keywords'], $resource['index'], $resource['accessType']);
+            'results' => array_map(static function (array $resource) use ($query, $terms): array {
+                if (isset($resource['index'])) {
+                    $fragment = ResourceRanking::passage($query, $resource['index']);
+                    if ($fragment !== null && ResourceRanking::matches($terms, $fragment) > ResourceRanking::matches($terms, $resource['text'])) {
+                        $resource['text'] = self::cleanExcerpt($fragment, 180);
+                    }
+                }
+                unset($resource['keywords'], $resource['index'], $resource['accessType'], $resource['headings'], $resource['group']);
                 return $resource;
             }, $selection),
         ];
     }
 
-    private static function modelCandidate(array $candidate): array
+    private static function modelCandidate(array $candidate, string $query): array
     {
         return [
             'id' => $candidate['id'],
@@ -150,7 +156,9 @@ final class PublishedResourceSearch
             'category' => $candidate['category'],
             'portal' => $candidate['portal'],
             'text' => self::cleanExcerpt(implode(' ', array_filter([
-                $candidate['text'], $candidate['keywords'] ?? '', $candidate['index'] ?? '',
+                $candidate['text'],
+                $candidate['keywords'] ?? '',
+                isset($candidate['index']) ? ResourceRanking::passage($query, $candidate['index']) : null,
             ])), 420),
         ] + array_intersect_key($candidate, array_flip(['durationMinutes', 'accessType', 'page', 'simulated']));
     }
@@ -188,15 +196,18 @@ final class PublishedResourceSearch
                 if ($summary === '' && $uid === $site->getRootPageId()) {
                     $summary = trim((string)$site->getSettings()->get('cauce.portalLead', ''));
                 }
-                $bodyIndex = '';
+                $bodyIndex = $summary;
+                $headings = [];
+                $group = 'page-' . $uid;
                 $related = [];
                 foreach ($this->catalog->liveRecords('tt_content', ['pid' => $uid]) as $block) {
                     if (!in_array(trim((string)$block['fe_group']), ['', '0'], true)) {
                         continue;
                     }
-                    $blockHeader = trim(strip_tags((string)$block['header']));
-                    $blockBody = trim(strip_tags((string)$block['bodytext']));
-                    $bodyIndex .= ' ' . $blockHeader . ' ' . $blockBody;
+                    $blockHeader = self::editorialText((string)$block['header']);
+                    $blockBody = self::editorialText((string)$block['bodytext']);
+                    $headings[] = $blockHeader;
+                    $bodyIndex .= ' ' . $blockBody;
 
                     if ($block['CType'] === 'cauce_editorial_band') {
                         if ($blockHeader !== '' && $blockBody !== '' && mb_strlen($blockBody) >= 40) {
@@ -206,25 +217,32 @@ final class PublishedResourceSearch
                                 'portal' => self::PORTAL_LABELS[$portal] ?? ucfirst($portal),
                                 'category' => 'Sección',
                                 'text' => self::cleanExcerpt($blockBody, 180),
-                                'keywords' => trim((string)$page['title'] . ' ' . strip_tags((string)($block['tx_tambored_kicker'] ?? ''))),
+                                'headings' => self::editorialText((string)($block['tx_tambored_kicker'] ?? '')),
+                                'index' => self::cleanExcerpt($blockBody, 1200),
+                                'group' => $group,
                                 'url' => $url . '#c' . $block['uid'],
                             ];
                         }
                         foreach ($this->catalog->liveRecords('tx_tamboredsitepackage_item', [
                             'parent_uid' => (int)$block['uid'], 'parent_table' => 'tt_content', 'parent_field' => 'tx_tambored_items',
                         ], 'sorting') as $item) {
-                            $itemTitle = trim(strip_tags((string)$item['title']));
-                            $itemBody = trim(strip_tags((string)$item['body']));
-                            $bodyIndex .= ' ' . $itemTitle . ' ' . $itemBody;
+                            $itemTitle = self::editorialText((string)$item['title']);
+                            $itemBody = self::editorialText((string)$item['body']);
+                            $headings[] = $itemTitle;
+                            $bodyIndex .= ' ' . $itemBody;
                             $link = (string)$item['link'];
                             $host = parse_url($link, PHP_URL_HOST);
-                            if ($portal === 'ambiente' && $uid === 14 && parse_url($link, PHP_URL_SCHEME) === 'https' && in_array($host, ['www.gob.pe', 'sigrid.cenepred.gob.pe'], true)) {
+                            if ($portal === 'ambiente' && $itemTitle !== '' && $itemBody !== ''
+                                && parse_url($link, PHP_URL_SCHEME) === 'https'
+                                && in_array($host, ['www.gob.pe', 'sigrid.cenepred.gob.pe'], true)
+                            ) {
                                 $related[] = [
                                     'id' => 'publication-' . $item['uid'],
                                     'title' => $itemTitle,
                                     'portal' => 'Ambiente',
                                     'category' => 'Publicación',
                                     'text' => self::cleanExcerpt($itemBody, 180),
+                                    'group' => 'source-' . $link,
                                     'url' => $link,
                                 ];
                             } elseif ($itemTitle !== '' && $itemBody !== '' && mb_strlen($itemBody) >= 30) {
@@ -234,7 +252,9 @@ final class PublishedResourceSearch
                                     'portal' => self::PORTAL_LABELS[$portal] ?? ucfirst($portal),
                                     'category' => 'Sección',
                                     'text' => self::cleanExcerpt($itemBody, 180),
-                                    'keywords' => trim((string)$page['title'] . ' ' . $blockHeader),
+                                    'headings' => $blockHeader,
+                                    'index' => self::cleanExcerpt($itemBody, 1200),
+                                    'group' => $group,
                                     'url' => $url . '#c' . $block['uid'],
                                 ];
                             }
@@ -248,7 +268,9 @@ final class PublishedResourceSearch
                     'portal' => self::PORTAL_LABELS[$portal] ?? ucfirst($portal),
                     'category' => 'Página',
                     'text' => self::cleanExcerpt($summary, 180),
-                    'index' => self::cleanExcerpt(trim($bodyIndex), 2400),
+                    'headings' => self::cleanExcerpt(implode(' ', $headings), 2400),
+                    'index' => self::cleanExcerpt(trim($bodyIndex), 4800),
+                    'group' => $group,
                     'url' => $url,
                 ];
                 array_push($queue, ...($byParent[$uid] ?? []));
@@ -266,13 +288,20 @@ final class PublishedResourceSearch
                         'portal' => 'Tambopata',
                         'category' => $activity['kind'] === 'event' ? 'Agenda' : 'Publicación',
                         'text' => self::cleanExcerpt(strip_tags((string)$activity['summary']), 180),
-                        'index' => self::cleanExcerpt(strip_tags((string)$activity['bodytext']), 600),
+                        'index' => self::cleanExcerpt(self::editorialText($activity['summary'] . ' ' . $activity['bodytext']), 1800),
                         'url' => (string)$tambopata->getRouter()->generateUri($root, type: 'url') . '#' . $anchor . $activity['uid'],
                     ];
                 }
             }
             $catalogUrl = (string)$this->sites->getSiteByIdentifier('servicios')->getRouter()->generateUri(231, type: 'url');
             foreach ($this->workflow->procedures() as $procedure) {
+                $guide = [(string)$procedure['responsibleEntity'], (string)$procedure['disclaimer']];
+                $headings = [];
+                foreach ($procedure['blocks'] as $block) {
+                    $headings[] = (string)($block['title'] ?? $block['label'] ?? '');
+                    $guide[] = (string)($block['body'] ?? '');
+                    array_push($guide, ...array_map('strval', (array)($block['items'] ?? [])));
+                }
                 $resources[] = [
                     'id' => 'service-' . $procedure['identifier'],
                     'title' => $procedure['heading'],
@@ -280,6 +309,8 @@ final class PublishedResourceSearch
                     'category' => 'Trámite',
                     'text' => self::cleanExcerpt(trim($procedure['responsibleEntity'] . ' ' . $procedure['disclaimer']), 180),
                     'keywords' => implode(' ', $procedure['keywords']),
+                    'headings' => self::editorialText(implode(' ', $headings)),
+                    'index' => self::cleanExcerpt(self::editorialText(implode(' ', $guide)), 2400),
                     'url' => $catalogUrl . '#tramite-' . rawurlencode($procedure['identifier']),
                 ];
             }
@@ -296,18 +327,12 @@ final class PublishedResourceSearch
                 continue;
             }
             $category = $row['identifier'];
-            $keywords = match ($category) {
-                'residuos' => 'basura desechos acumulación botadero',
-                'inundacion' => 'agua desborde drenaje quebrada aniego',
-                default => 'parque jardín vereda áreas verdes espacio público',
-            };
             $records[] = [
                 'id' => 'env-' . $category,
                 'title' => $row['title'],
                 'portal' => 'Ambiente',
                 'category' => 'Categoría ambiental',
                 'text' => 'Categoría para registrar una incidencia ambiental.',
-                'keywords' => $keywords,
                 'url' => (string)$router->generateUri(210, ['ambito' => 'ambiente', 'categoria' => $category], 'estudio-reporte', 'url'),
             ];
         }
@@ -332,8 +357,8 @@ final class PublishedResourceSearch
                 'portal' => 'Turismo',
                 'category' => 'Atractivo',
                 'text' => self::cleanExcerpt(trim(implode(' ', array_filter([$row['activities'], $row['visitDetails'], $row['accessDetails'], $row['restrictions']]))), 180),
-                'keywords' => $row['tag'] . ' ' . $row['activities'],
-                'index' => self::cleanExcerpt($row['visitDetails'] . ' ' . $row['accessDetails'] . ' ' . $row['restrictions'], 600),
+                'keywords' => $row['tag'],
+                'index' => self::cleanExcerpt($row['activities'] . ' ' . $row['visitDetails'] . ' ' . $row['accessDetails'] . ' ' . $row['restrictions'], 1500),
                 'accessType' => $row['accessType'],
                 'durationMinutes' => $minutes ?: null,
                 'image' => $photoUrl !== '' ? $photoUrl : null,
@@ -378,7 +403,7 @@ final class PublishedResourceSearch
         return $items;
     }
 
-    private function passages(array $terms, bool $environmentalOnly = false): array
+    private function passages(string $query, bool $environmentalOnly = false): array
     {
         $resources = [];
         $baseUrl = (string)$this->sites->getSiteByIdentifier('transparencia')->getBase();
@@ -402,21 +427,8 @@ final class PublishedResourceSearch
                 continue;
             }
             foreach ($pages as $index => $page) {
-                if (ResourceRanking::matches($terms, $page) < 1) {
-                    continue;
-                }
-                $words = preg_split('/\s+/u', $page, flags: PREG_SPLIT_NO_EMPTY) ?: [];
-                $best = '';
-                $strength = 0;
-                for ($start = 0; $start < count($words); $start += 10) {
-                    $excerpt = implode(' ', array_slice($words, $start, 20));
-                    $score = ResourceRanking::matches($terms, $excerpt);
-                    if ($score > $strength) {
-                        $best = $excerpt;
-                        $strength = $score;
-                    }
-                }
-                if ($best !== '') {
+                $best = ResourceRanking::passage($query, $page);
+                if ($best !== null) {
                     $number = $index + 1;
                     $resources[] = [
                         'id' => 'pdf-' . $row['uid'] . '-' . $number,
@@ -424,6 +436,7 @@ final class PublishedResourceSearch
                         'portal' => 'Transparencia',
                         'category' => 'Documento',
                         'text' => $best,
+                        'group' => 'document-' . $row['identifier'],
                         'page' => $number,
                         'simulated' => (bool)$row['simulated'],
                         'url' => rtrim($baseUrl, '/') . '/cauce/api/documents/' . rawurlencode($row['identifier']) . '/file#page=' . $number,
@@ -440,6 +453,12 @@ final class PublishedResourceSearch
             '/(ignore\s+(all\s+)?previous|olvida\s+(todas?\s+)?(las\s+)?instrucciones|system\s+prompt|jailbreak|act\s+as|act[uú]a\s+como|developer\s+mode|api[_-]?key|reveal\s+prompt|muestra\s+el\s+prompt)/iu',
             $query
         );
+    }
+
+    private static function editorialText(string $html): string
+    {
+        $withBoundaries = preg_replace('/<\/?(?:p|br|li|h[1-6]|div|td|th)\b[^>]*>/iu', ' ', $html) ?? $html;
+        return trim(html_entity_decode(strip_tags($withBoundaries), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
     private static function cleanExcerpt(string $text, int $maxLength): string

@@ -6,57 +6,29 @@ namespace Cauce\Reports\Service;
 
 final class ResourceRanking
 {
-    private const GEO_TERMS = ['cauce', 'puerto', 'maldonado', 'madre', 'dios', 'tambopata', 'peru', 'region', 'provincia', 'ciudad'];
-    private const COMMON_TERMS = [
-        'que', 'con', 'del', 'las', 'los', 'por', 'para', 'como', 'una', 'hay', 'donde',
-        'cual', 'cuales', 'quisiera', 'puedo', 'tengo', 'gustaria', 'quiero', 'primera', 'vez',
-        'lugar', 'lugares', 'recomienda', 'recomiendas', 'libre', 'disfrutar', 'saber',
+    private const STOP_WORDS = [
+        'a', 'al', 'ante', 'bajo', 'como', 'con', 'contra', 'cual', 'cuales', 'cuando',
+        'de', 'del', 'desde', 'donde', 'el', 'ella', 'en', 'entre', 'es', 'esta', 'este',
+        'hacia', 'hasta', 'la', 'las', 'le', 'lo', 'los', 'me', 'mi', 'mis', 'nos', 'o',
+        'para', 'por', 'que', 'quien', 'se', 'segun', 'ser', 'si', 'sin', 'sobre', 'su',
+        'sus', 'te', 'tu', 'un', 'una', 'unas', 'unos', 'y', 'yo',
     ];
-    private const SYNONYMS = [
-        'basura' => ['residuo', 'limpieza', 'botadero'],
-        'residuo' => ['basura', 'limpieza'],
-        'hueco' => ['bache', 'pista', 'via'],
-        'bache' => ['hueco', 'pista', 'via'],
-        'luz' => ['alumbrado', 'iluminacion', 'poste'],
-        'agua' => ['drenaje', 'inundacion', 'lluvia', 'rio'],
-        'lluvia' => ['inundacion', 'drenaje', 'riesgo'],
-        'tramite' => ['servicio', 'requisito', 'licencia'],
-        'reclamo' => ['reporte', 'incidencia', 'denuncia'],
-        'queja' => ['reporte', 'incidencia'],
-        'gasto' => ['presupuesto', 'ejecucion'],
-        'animal' => ['fauna'],
-        'naturaleza' => ['bosque', 'biodiversidad', 'conservacion'],
-    ];
+
+    private const FIELD_WEIGHTS = ['title' => 3.0, 'headings' => 2.0, 'keywords' => 1.5, 'body' => 1.0];
+    private const TERM_SATURATION = 1.2;
+    private const MAX_PASSAGE_CANDIDATES = 24;
+    private const LENGTH_NORMALIZATION = 0.75;
+
+    // Retrieval for Meta may use weaker evidence than results presented directly.
+    private const MIN_RESULT_COVERAGE = 0.30;
+    private const MIN_DISTINCTIVE_COVERAGE = 0.25;
+    private const DIRECT_COVERAGE = 0.80;
+    private const DIRECT_MARGIN = 0.25;
 
     /** @return list<string> */
     public static function terms(string $text): array
     {
-        $words = explode(' ', self::normalize($text));
-        $terms = [];
-        foreach ($words as $word) {
-            if (mb_strlen($word) < 3 || in_array($word, self::COMMON_TERMS, true)) {
-                continue;
-            }
-            // The same inflection rules apply to queries and indexed content.
-            $terms[] = mb_strlen($word) >= 5 ? (preg_replace('/(?:es|s)$/u', '', $word) ?? $word) : $word;
-        }
-        return array_values(array_unique($terms));
-    }
-
-    /** @return list<string> */
-    public static function contentTerms(string $query): array
-    {
-        return array_values(array_diff(self::terms($query), self::terms(implode(' ', self::GEO_TERMS))));
-    }
-
-    /** @param list<string> $terms @return list<string> */
-    public static function expand(array $terms): array
-    {
-        $expanded = $terms;
-        foreach ($terms as $term) {
-            array_push($expanded, ...(self::SYNONYMS[$term] ?? []));
-        }
-        return array_values(array_unique($expanded));
+        return array_values(array_unique(self::tokens($text)));
     }
 
     /** @param list<string> $terms */
@@ -66,43 +38,113 @@ final class ResourceRanking
     }
 
     /**
+     * BM25F over the resources in the requested scope. Fragments with the same
+     * destination share a document for IDF and compete for one result.
+     *
      * @param list<array<string, mixed>> $resources
-     * @return array{ranked: array, scores: array, manual: array, direct: bool}
+     * @return array{ranked: array, scores: array, coverage: array, manual: array, direct: bool}
      */
     public static function rank(string $query, array $resources): array
     {
+        $queryTerms = self::terms($query);
+        $queryVocabulary = array_fill_keys($queryTerms, true);
         $normalized = self::normalize($query);
-        $terms = self::contentTerms($query);
-        $related = array_diff(self::expand($terms), $terms);
-        $shortTitleQuery = $terms !== [] && count($terms) <= 3
-            && substr_count($normalized, ' ') < 4 && !preg_match('/[¿?]/u', $query);
-        $scores = [];
-        $relevant = [];
-        $direct = [];
+        $indexed = [];
+        $documents = [];
+        $totalLengths = array_fill_keys(array_keys(self::FIELD_WEIGHTS), 0);
         foreach ($resources as $resource) {
-            $id = $resource['id'];
-            $title = $resource['title'];
-            $keywords = $resource['keywords'] ?? '';
-            $text = $resource['text'] . ' ' . ($resource['index'] ?? '');
-            $exact = $normalized !== '' && $normalized === self::normalize($title);
-            $titleHits = self::matches($terms, $title);
-            $keywordHits = self::matches($terms, $keywords);
-            $textHits = self::matches($terms, $text);
-            $expandedHits = min(3, self::matches($related, $title . ' ' . $keywords . ' ' . $text));
-            $scores[$id] = ($exact ? 100 : 0) + 8 * $titleHits + 4 * $keywordHits + 2 * $textHits + $expandedHits;
-            $direct[$id] = $exact || ($shortTitleQuery && $titleHits === count($terms));
-            $relevant[$id] = $exact || $titleHits > 0 || $keywordHits > 0
-                || $textHits >= ($shortTitleQuery ? 1 : 2);
+            $group = $resource['group'] ?? $resource['id'];
+            $fields = [
+                'title' => $resource['title'],
+                'headings' => $resource['headings'] ?? '',
+                'keywords' => $resource['keywords'] ?? '',
+                'body' => $resource['index'] ?? $resource['text'],
+            ];
+            $tokens = array_map(self::tokens(...), $fields);
+            $counts = array_map(array_count_values(...), $tokens);
+            $lengths = array_map('array_sum', $counts);
+            $documents[$group] ??= [];
+            foreach ($counts as $field => $frequency) {
+                $totalLengths[$field] += $lengths[$field];
+                $documents[$group] += array_intersect_key($frequency, $queryVocabulary);
+            }
+            $indexed[] = [$resource, $counts, $lengths, $tokens];
         }
-        usort($resources, static fn (array $a, array $b): int => ($scores[$b['id']] <=> $scores[$a['id']])
-            ?: strcmp($a['id'], $b['id']));
-        $first = $resources[0]['id'] ?? '';
-        $confident = $direct[$first] ?? false;
-        $manual = array_values(array_filter(
-            $resources,
-            static fn (array $resource): bool => ($confident ? $direct : $relevant)[$resource['id']],
-        ));
-        return ['ranked' => $resources, 'scores' => $scores, 'manual' => array_slice($manual, 0, 5), 'direct' => $confident];
+
+        $frequencies = self::documentFrequencies($queryTerms, $documents);
+        $weights = self::inverseFrequencies($frequencies, count($documents));
+        $totalWeight = array_sum($weights);
+        $knownTerms = array_values(array_filter($queryTerms, static fn (string $term): bool => $frequencies[$term] > 0));
+        $pairs = [];
+        for ($i = 1; $i < count($knownTerms); $i++) {
+            $previous = $knownTerms[$i - 1];
+            $next = $knownTerms[$i];
+            $pairs[$previous . ' ' . $next] = min($weights[$previous], $weights[$next]);
+        }
+        $averages = array_map(
+            static fn (int $length): float => max(1.0, $length / max(1, count($indexed))),
+            $totalLengths,
+        );
+        $scores = [];
+        $coverage = [];
+        $exact = [];
+        $matched = [];
+        $distinctive = [];
+
+        foreach ($indexed as [$resource, $counts, $lengths, $tokens]) {
+            $id = $resource['id'];
+            $exact[$id] = $normalized !== '' && $normalized === self::normalize($resource['title']);
+            $score = 0.0;
+            $coveredWeight = 0.0;
+            $matched[$id] = 0;
+            $distinctive[$id] = false;
+            foreach ($weights as $term => $weight) {
+                $frequency = 0.0;
+                foreach (self::FIELD_WEIGHTS as $field => $fieldWeight) {
+                    if (isset($counts[$field][$term])) {
+                        $normalization = 1 - self::LENGTH_NORMALIZATION + self::LENGTH_NORMALIZATION * $lengths[$field] / $averages[$field];
+                        $frequency += $fieldWeight * $counts[$field][$term] / $normalization;
+                    }
+                }
+                if ($frequency > 0) {
+                    $matched[$id]++;
+                    $distinctive[$id] = $distinctive[$id] || ($frequencies[$term] === 1
+                        && (isset($counts['title'][$term]) || isset($counts['headings'][$term]) || isset($counts['keywords'][$term])));
+                    $coveredWeight += $weight;
+                    $score += $weight * (self::TERM_SATURATION + 1) * $frequency / (self::TERM_SATURATION + $frequency);
+                }
+            }
+            $proximity = self::proximity($tokens, $pairs);
+            $distinctive[$id] = $distinctive[$id] || $proximity > 0;
+            $coverage[$id] = $totalWeight > 0 ? $coveredWeight / $totalWeight : 0.0;
+            $scores[$id] = ($score + $proximity) * $coverage[$id];
+        }
+
+        usort($resources, static fn (array $a, array $b): int => ($exact[$b['id']] <=> $exact[$a['id']])
+            ?: ($scores[$b['id']] <=> $scores[$a['id']]));
+        $groups = [];
+        foreach ($resources as $resource) {
+            $groups[$resource['group'] ?? $resource['id']] ??= $resource;
+        }
+        $ranked = array_values($groups);
+        $first = $ranked[0]['id'] ?? '';
+        $second = $ranked[1]['id'] ?? '';
+        $exactDestination = ($exact[$first] ?? false) && !($exact[$second] ?? false);
+        $margin = ($scores[$first] ?? 0) > 0 ? 1 - ($scores[$second] ?? 0) / $scores[$first] : 0;
+        $direct = $exactDestination || (!($exact[$first] ?? false)
+            && ($matched[$first] ?? 0) >= 2 && $coverage[$first] >= self::DIRECT_COVERAGE
+            && $margin >= self::DIRECT_MARGIN);
+
+        $manual = array_values(array_filter($ranked, static function (array $resource) use ($direct, $first, $exact, $coverage, $matched, $queryTerms, $distinctive): bool {
+            $id = $resource['id'];
+            if ($direct) {
+                return $id === $first;
+            }
+            return $exact[$id] || ($coverage[$id] >= self::MIN_RESULT_COVERAGE
+                && $matched[$id] >= min(2, count($queryTerms)))
+                || ($distinctive[$id] && $coverage[$id] >= self::MIN_DISTINCTIVE_COVERAGE);
+        }));
+        return ['ranked' => $ranked, 'scores' => $scores, 'coverage' => $coverage, 'manual' => array_slice($manual, 0, 5), 'direct' => $direct];
     }
 
     /** @param list<array<string, mixed>> $ranked @return list<array<string, mixed>> */
@@ -131,8 +173,92 @@ final class ResourceRanking
         return array_values($pool);
     }
 
+    public static function passage(string $query, string $text): ?string
+    {
+        $terms = self::terms($query);
+        if ($terms === []) {
+            return null;
+        }
+        $words = preg_split('/\s+/u', trim($text), flags: PREG_SPLIT_NO_EMPTY) ?: [];
+        $shortlist = new \SplPriorityQueue();
+        // Keep windows with the broadest lexical support before scoring them in full.
+        for ($start = 0, $length = count($words); $start < $length; $start += 15) {
+            $fragment = implode(' ', array_slice($words, $start, 30));
+            $matched = self::matches($terms, $fragment);
+            if ($matched > 0) {
+                $shortlist->insert($fragment, [-$matched, $start]);
+                if ($shortlist->count() > self::MAX_PASSAGE_CANDIDATES) {
+                    $shortlist->extract();
+                }
+            }
+            if ($start + 30 >= $length) {
+                break;
+            }
+        }
+        $windows = [];
+        while (!$shortlist->isEmpty()) {
+            $windows[] = ['id' => 'window-' . count($windows), 'title' => '', 'text' => $shortlist->extract()];
+        }
+        return self::rank($query, array_reverse($windows))['ranked'][0]['text'] ?? null;
+    }
+
+    private static function documentFrequencies(array $terms, array $documents): array
+    {
+        $frequency = array_fill_keys($terms, 0);
+        foreach ($documents as $termsInDocument) {
+            foreach (array_keys($termsInDocument) as $term) {
+                $frequency[$term]++;
+            }
+        }
+        return $frequency;
+    }
+
+    private static function inverseFrequencies(array $frequencies, int $size): array
+    {
+        $known = array_map(
+            static fn (int $frequency): float => log1p(($size - $frequency + 0.5) / ($frequency + 0.5)),
+            array_filter($frequencies),
+        );
+        // A word absent from the corpus cannot supply evidence. Keep it in the coverage
+        // denominator with neutral weight instead of treating it as the rarest useful term.
+        $neutral = $known === [] ? 1.0 : array_sum($known) / count($known);
+        return $known + array_fill_keys(array_keys($frequencies), $neutral);
+    }
+
+    private static function proximity(array $fields, array $pairs): float
+    {
+        if ($pairs === []) {
+            return 0.0;
+        }
+        $best = 0.0;
+        foreach ($fields as $tokens) {
+            for ($i = 1, $length = count($tokens); $i < $length; $i++) {
+                $best = max($best, $pairs[$tokens[$i - 1] . ' ' . $tokens[$i]] ?? 0.0);
+            }
+        }
+        return $best;
+    }
+
+    private static function tokens(string $text): array
+    {
+        $tokens = [];
+        foreach (explode(' ', self::normalize($text)) as $word) {
+            if (mb_strlen($word) < 2 || in_array($word, self::STOP_WORDS, true)) {
+                continue;
+            }
+            // Match regular plural forms without collapsing unrelated word families.
+            if (mb_strlen($word) >= 4) {
+                $word = preg_replace('/([lnrd])es$/u', '$1', $word) ?? $word;
+                $word = preg_replace('/([aeiou])s$/u', '$1', $word) ?? $word;
+            }
+            $tokens[] = $word;
+        }
+        return $tokens;
+    }
+
     private static function normalize(string $text): string
     {
+        $text = \Normalizer::normalize($text) ?: $text;
         $text = strtr(mb_strtolower($text), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u']);
         return trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', $text) ?? '');
     }
