@@ -10,6 +10,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Crypto\PasswordHashing\PasswordHashFactory;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 
 /**
@@ -23,30 +24,32 @@ final class CitizenReportSpace
     public function __construct(
         private readonly ConnectionPool $connectionPool,
         private readonly PasswordHashFactory $passwordHashFactory,
+        private readonly ReportWorkflow $workflow,
     ) {}
 
     /** @return array{uid:int,username:string,name:string}|null */
     public function currentUser(ServerRequestInterface $request): ?array
     {
         $feUser = $request->getAttribute('frontend.user');
-        if (!$feUser instanceof FrontendUserAuthentication || !is_array($feUser->user)) {
+        if (!$this->isParticipa($request) || !$feUser instanceof FrontendUserAuthentication || !is_array($feUser->user)) {
             return null;
         }
         $uid = (int)($feUser->user['uid'] ?? 0);
         if ($uid <= 0) {
             return null;
         }
-        return [
-            'uid' => $uid,
-            'username' => (string)($feUser->user['username'] ?? ''),
-            'name' => trim((string)($feUser->user['name'] ?: $feUser->user['username'] ?? '')),
-        ];
+        $row = $this->authorizedUser($request, 'uid', $uid);
+        if ($row === null) {
+            $feUser->logoff();
+            return null;
+        }
+        return $this->profile($row);
     }
 
     /** @return array{uid:int,username:string,name:string}|null */
     public function authenticate(ServerRequestInterface $request, string $username, string $password): ?array
     {
-        $username = trim($username);
+        $username = mb_strtolower(trim($username));
         if ($username === '' || $password === '' || mb_strlen($username) > 120 || mb_strlen($password) > 200) {
             return null;
         }
@@ -54,23 +57,10 @@ final class CitizenReportSpace
         if (!$feUser instanceof FrontendUserAuthentication) {
             return null;
         }
-
-        $qb = $this->connectionPool->getQueryBuilderForTable('fe_users');
-        $row = $qb->select('uid', 'pid', 'username', 'password', 'name', 'usergroup', 'disable', 'deleted')
-            ->from('fe_users')
-            ->where(
-                $qb->expr()->eq('username', $qb->createNamedParameter($username)),
-                $qb->expr()->eq('disable', 0),
-                $qb->expr()->eq('deleted', 0),
-            )
-            ->setMaxResults(1)
-            ->executeQuery()
-            ->fetchAssociative();
-
-        if ($row === false || !is_string($row['password'] ?? null) || $row['password'] === '') {
+        $row = $this->authorizedUser($request, 'username', $username);
+        if ($row === null || !is_string($row['password'] ?? null) || $row['password'] === '') {
             return null;
         }
-
         try {
             $checker = $this->passwordHashFactory->get($row['password'], 'FE');
             if (!$checker->checkPassword($password, $row['password'])) {
@@ -80,14 +70,57 @@ final class CitizenReportSpace
             return null;
         }
 
+        // Discard the old identity and let TYPO3 issue a new authenticated session cookie.
+        $feUser->logoff();
         $feUser->createUserSession($row);
         $feUser->user = $row;
-        $feUser->setAndSaveSessionData('cauce_citizen_uid', (int)$row['uid']);
+        $feUser->enforceNewSessionId();
+        return $this->profile($row);
+    }
 
+    public function isParticipa(ServerRequestInterface $request): bool
+    {
+        $site = $request->getAttribute('site');
+        return $site instanceof Site && $site->getIdentifier() === 'participa';
+    }
+
+    private function authorizedUser(ServerRequestInterface $request, string $field, int|string $value): ?array
+    {
+        $site = $request->getAttribute('site');
+        if (!$site instanceof Site || $site->getIdentifier() !== 'participa') {
+            return null;
+        }
+        $pid = (int)$site->getSettings()->get('cauce.citizen.storagePid', 0);
+        $groupUid = (int)$site->getSettings()->get('cauce.citizen.groupUid', 0);
+        if ($pid <= 0 || $groupUid <= 0) {
+            return null;
+        }
+        $qb = $this->connectionPool->getQueryBuilderForTable('fe_users');
+        $row = $qb->select('uid', 'pid', 'username', 'name', 'usergroup')
+            ->from('fe_users')->where(
+                $qb->expr()->eq($field, $qb->createNamedParameter($value, is_int($value) ? Connection::PARAM_INT : Connection::PARAM_STR)),
+                $qb->expr()->eq('pid', $pid),
+            )->setMaxResults(1);
+        if ($field === 'username') {
+            $qb->addSelect('password');
+        }
+        $row = $qb->executeQuery()->fetchAssociative();
+        if ($row === false || !in_array($groupUid, array_map('intval', explode(',', (string)$row['usergroup'])), true)) {
+            return null;
+        }
+        $groups = $this->connectionPool->getQueryBuilderForTable('fe_groups');
+        return $groups->count('uid')->from('fe_groups')
+            ->where($groups->expr()->eq('uid', $groupUid), $groups->expr()->eq('pid', $pid))
+            ->executeQuery()->fetchOne() ? $row : null;
+    }
+
+    /** @return array{uid:int,username:string,name:string} */
+    private function profile(array $row): array
+    {
         return [
             'uid' => (int)$row['uid'],
             'username' => (string)$row['username'],
-            'name' => trim((string)($row['name'] ?: $row['username'])),
+            'name' => trim((string)$row['name']) ?: (string)$row['username'],
         ];
     }
 
@@ -137,7 +170,7 @@ final class CitizenReportSpace
             $events = $eventsByReport[$uid] ?? [];
             $latestNote = $events !== [] ? (string)($events[count($events) - 1]['note'] ?? '') : '';
             $isPublic = ReportStatus::isPublic($status);
-            $canClarify = $status === ReportStatus::PENDING || $status === 'action_needed';
+            $canClarify = in_array($status, [ReportStatus::PENDING, ReportStatus::NEEDS_INFORMATION], true);
 
             $items[] = [
                 'uid' => $uid,
@@ -174,69 +207,31 @@ final class CitizenReportSpace
         }
 
         $conn = $this->connectionPool->getConnectionForTable(self::REPORT);
-        $row = $conn->fetchAssociative(
-            'SELECT uid, fe_user, title, status, public_code FROM ' . self::REPORT . ' WHERE receipt_digest = ? AND deleted = 0',
-            [$digest]
-        );
-        if ($row === false) {
-            throw new WorkflowException('unknown_report');
-        }
-
-        $currentOwner = (int)($row['fe_user'] ?? 0);
-        if ($currentOwner !== 0 && $currentOwner !== $feUserUid) {
-            // Do not disclose that another user owns this receipt
-            throw new WorkflowException('unknown_report');
-        }
-
-        if ($currentOwner === 0) {
-            $conn->update(self::REPORT, ['fe_user' => $feUserUid, 'tstamp' => time()], ['uid' => (int)$row['uid']]);
-        }
-
-        return [
-            'linked' => true,
-            'uid' => (int)$row['uid'],
-            'title' => (string)$row['title'],
-            'status' => (string)$row['status'],
-        ];
+        return $conn->transactional(function () use ($conn, $digest, $feUserUid): array {
+            $row = $conn->fetchAssociative(
+                'SELECT uid, fe_user, title, status FROM ' . self::REPORT
+                . ' WHERE receipt_digest = ? AND deleted = 0 AND crdate >= ? FOR UPDATE',
+                [$digest, time() - ReportReceipt::LIFETIME],
+            );
+            if ($row === false || !in_array((int)$row['fe_user'], [0, $feUserUid], true)) {
+                throw new WorkflowException('unknown_report');
+            }
+            if ((int)$row['fe_user'] === 0) {
+                $conn->update(self::REPORT, ['fe_user' => $feUserUid, 'tstamp' => time()], ['uid' => (int)$row['uid']]);
+            }
+            return [
+                'linked' => true,
+                'uid' => (int)$row['uid'],
+                'title' => (string)$row['title'],
+                'status' => (string)$row['status'],
+            ];
+        });
     }
 
-    /**
-     * Submits a clarification note for a report strictly owned by the authenticated citizen.
-     *
-     * @return array{recorded:bool,uid:int}
-     */
+    /** @return array{recorded:bool,uid:int} */
     public function clarifyOwned(int $feUserUid, int $reportUid, string $note): array
     {
-        $note = trim(strip_tags($note));
-        if ($feUserUid <= 0 || $reportUid <= 0 || $note === '' || mb_strlen($note) > 800) {
-            throw new WorkflowException('invalid_clarification');
-        }
-
-        $conn = $this->connectionPool->getConnectionForTable(self::REPORT);
-        $row = $conn->fetchAssociative(
-            'SELECT uid, pid, status, fe_user FROM ' . self::REPORT . ' WHERE uid = ? AND deleted = 0',
-            [$reportUid]
-        );
-        if ($row === false || (int)$row['fe_user'] !== $feUserUid) {
-            throw new WorkflowException('unknown_report');
-        }
-        $status = (string)$row['status'];
-        if ($status !== ReportStatus::PENDING && $status !== 'action_needed') {
-            throw new WorkflowException('clarification_not_allowed');
-        }
-
-        $now = time();
-        $this->connectionPool->getConnectionForTable('tx_caucereports_status_event')->insert('tx_caucereports_status_event', [
-            'pid' => (int)$row['pid'],
-            'crdate' => $now,
-            'tstamp' => $now,
-            'report' => $reportUid,
-            'from_status' => $status,
-            'to_status' => ReportStatus::PENDING,
-            'actor' => 'citizen_account',
-            'note' => 'Aclaración ciudadana: ' . $note,
-        ]);
-
+        $this->workflow->addOwnedClarification($feUserUid, $reportUid, $note);
         return ['recorded' => true, 'uid' => $reportUid];
     }
 

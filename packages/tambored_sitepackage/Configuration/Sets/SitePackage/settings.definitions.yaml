@@ -56,3 +56,16 @@ settings:
     category: cauce
     type: string
     default: '#0E3D2C'
+
+
+  cauce.citizen.storagePid:
+    label: 'Mis reportes · UID de la carpeta de usuarios'
+    category: cauce
+    type: int
+    default: 0
+
+  cauce.citizen.groupUid:
+    label: 'Mis reportes · UID del grupo ciudadano'
+    category: cauce
+    type: int
+    default: 0

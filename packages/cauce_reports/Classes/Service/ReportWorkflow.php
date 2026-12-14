@@ -115,11 +115,11 @@ final class ReportWorkflow
         ): array {
             // Serialize the definitive check and write, including when two distinct senders report the same case.
             $connection->fetchOne('SELECT uid FROM tx_caucereports_territory WHERE uid = ? FOR UPDATE', [(int)$territory['uid']]);
-            $previous = $connection->select(['public_code', 'status', 'deleted', 'submission_fingerprint'], self::REPORT, [
+            $previous = $connection->select(['public_code', 'status', 'deleted', 'submission_fingerprint', 'fe_user'], self::REPORT, [
                 'receipt_digest' => $digest,
             ])->fetchAssociative();
             if ($previous !== false) {
-                if ((int)$previous['deleted'] !== 0 || !hash_equals($previous['submission_fingerprint'], $fingerprint)) {
+                if ((int)$previous['deleted'] !== 0 || (int)$previous['fe_user'] !== $feUserUid || !hash_equals($previous['submission_fingerprint'], $fingerprint)) {
                     throw new WorkflowException('submission_conflict');
                 }
                 return $this->submissionResult($previous['public_code'], $token, $previous['status'], true);
@@ -230,12 +230,7 @@ final class ReportWorkflow
         if ($digest === null) {
             return null;
         }
-        $note = trim($note);
-        if ($note === '' || !mb_check_encoding($note, 'UTF-8') || mb_strlen($note) > 800
-            || preg_match('/[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b\d{8,}\b/iu', $note)
-        ) {
-            throw new WorkflowException('invalid_clarification');
-        }
+        $note = $this->clarificationText($note);
         $connection = $this->connectionPool->getConnectionForTable(self::REPORT);
         return $connection->transactional(function () use ($connection, $token, $digest, $note): ?array {
             $row = $connection->fetchAssociative(
@@ -248,11 +243,51 @@ final class ReportWorkflow
             if ($row['status'] !== ReportStatus::NEEDS_INFORMATION) {
                 throw new WorkflowException('clarification_not_requested');
             }
-            $uid = (int)$row['uid'];
-            $this->writer->update([self::REPORT => [$uid => ['status' => ReportStatus::PENDING]]]);
-            $this->addEvent($uid, ReportStatus::NEEDS_INFORMATION, ReportStatus::PENDING, 'citizen', $note);
+            $this->recordClarification($row, $note, 'citizen');
             return $this->privateStatus($token);
         });
+    }
+
+    public function addOwnedClarification(int $feUserUid, int $reportUid, string $note): void
+    {
+        if ($feUserUid <= 0 || $reportUid <= 0) {
+            throw new WorkflowException('unknown_report');
+        }
+        $note = $this->clarificationText(strip_tags($note));
+        $connection = $this->connectionPool->getConnectionForTable(self::REPORT);
+        $connection->transactional(function () use ($connection, $feUserUid, $reportUid, $note): void {
+            $row = $connection->fetchAssociative(
+                'SELECT uid, status FROM ' . self::REPORT . ' WHERE uid = ? AND fe_user = ? AND deleted = 0 FOR UPDATE',
+                [$reportUid, $feUserUid],
+            );
+            if ($row === false) {
+                throw new WorkflowException('unknown_report');
+            }
+            if (!in_array($row['status'], [ReportStatus::PENDING, ReportStatus::NEEDS_INFORMATION], true)) {
+                throw new WorkflowException('clarification_not_allowed');
+            }
+            $this->recordClarification($row, $note, 'citizen_account');
+        });
+    }
+
+    private function clarificationText(string $note): string
+    {
+        $note = trim($note);
+        if ($note === '' || !mb_check_encoding($note, 'UTF-8') || mb_strlen($note) > 800
+            || preg_match('/[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b\d{8,}\b/iu', $note)
+        ) {
+            throw new WorkflowException('invalid_clarification');
+        }
+        return $note;
+    }
+
+    private function recordClarification(array $row, string $note, string $actor): void
+    {
+        $uid = (int)$row['uid'];
+        if ($row['status'] === ReportStatus::NEEDS_INFORMATION) {
+            $this->writer->update([self::REPORT => [$uid => ['status' => ReportStatus::PENDING]]]);
+        }
+        $this->addEvent($uid, (string)$row['status'], ReportStatus::PENDING, $actor, $note);
     }
 
     public function transition(string $publicCode, string $action, string $note = '', string $publicSummary = '', string $citizenMessage = '', int $backendActor = 0, ?int $revision = null): string

@@ -25,6 +25,7 @@ return [
                 ['label' => 'Referencia', 'value' => 'reference'],
             ]],
         ],
+        'fe_user' => ['config' => ['type' => 'passthrough']],
         'receipt_digest' => ['config' => ['type' => 'passthrough']],
         'submission_fingerprint' => ['config' => ['type' => 'passthrough']],
         'public_code' => [

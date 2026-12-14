@@ -1180,6 +1180,7 @@ export function initReportStudio(): void {
           onClick: () => setWizardStep('evidence'),
         },
       });
+      if (data.savedToAccount === true) window.dispatchEvent(new Event('cauce:citizen-report-saved'));
       refreshLiveIndicators();
     } catch {
       showCauceAlert({

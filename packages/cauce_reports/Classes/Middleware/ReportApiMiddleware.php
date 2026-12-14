@@ -24,6 +24,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use TYPO3\CMS\Core\Http\JsonResponse;
+use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\Stream;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -48,6 +49,14 @@ final class ReportApiMiddleware implements MiddlewareInterface
         $path = $request->getUri()->getPath();
         if (!str_starts_with($path, '/cauce/api/')) {
             return $handler->handle($request);
+        }
+        if (str_starts_with($path, '/cauce/api/citizen/')) {
+            if (!$this->citizenSpace->isParticipa($request)) {
+                return new JsonResponse(['error' => 'not_found'], 404, ['Cache-Control' => 'private, no-store']);
+            }
+            if ($request->getMethod() === 'POST' && !$this->trustedCitizenPost($request)) {
+                return new JsonResponse(['error' => 'origin'], 403, ['Cache-Control' => 'private, no-store']);
+            }
         }
         if ($request->getMethod() === 'POST' && !$this->sameOrigin($request)) {
             return new JsonResponse(['error' => 'origin'], 403);
@@ -109,7 +118,8 @@ final class ReportApiMiddleware implements MiddlewareInterface
             }
             return new JsonResponse(['error' => 'not_found'], 404);
         } catch (WorkflowException | ImageRejected $exception) {
-            return new JsonResponse(['error' => $exception->getMessage()], $exception->getMessage() === 'unknown_report' ? 404 : 400);
+            return new JsonResponse(['error' => $exception->getMessage()], $exception->getMessage() === 'unknown_report' ? 404 : 400,
+                ['Cache-Control' => 'private, no-store']);
         }
     }
 
@@ -184,6 +194,9 @@ final class ReportApiMiddleware implements MiddlewareInterface
     {
         $headers = ['Cache-Control' => 'private, no-store', 'Vary' => 'Cookie'];
         $citizen = $this->citizenSpace->currentUser($request);
+        if ($citizen !== null && !$this->trustedCitizenPost($request)) {
+            return new JsonResponse(['error' => 'origin'], 403, $headers);
+        }
         try {
             $created = $this->workflow->submit($this->json($request), false, $citizen['uid'] ?? 0);
         } catch (PossibleDuplicate $exception) {
@@ -269,8 +282,14 @@ final class ReportApiMiddleware implements MiddlewareInterface
         if ($user === null) {
             return new JsonResponse(['error' => 'unauthorized'], 401, $headers);
         }
+        if (!$this->privateTrackingLimit->consume((string)$user['uid'], 'citizen:clarify', 10)) {
+            return new JsonResponse(['error' => 'limit'], 429, $headers + ['Retry-After' => '60']);
+        }
         $data = $this->json($request);
-        $recorded = $this->citizenSpace->clarifyOwned($user['uid'], (int)($data['reportUid'] ?? 0), (string)($data['note'] ?? ''));
+        if (!is_int($data['reportUid'] ?? null) || !is_string($data['note'] ?? null)) {
+            return new JsonResponse(['error' => 'invalid_clarification'], 400, $headers);
+        }
+        $recorded = $this->citizenSpace->clarifyOwned($user['uid'], $data['reportUid'], $data['note']);
         return new JsonResponse($recorded, 200, $headers);
     }
 
@@ -324,6 +343,17 @@ final class ReportApiMiddleware implements MiddlewareInterface
         return $status === null
             ? new JsonResponse(['error' => 'receipt_not_available'], 404, $headers)
             : new JsonResponse($status, 200, $headers);
+    }
+
+    private function trustedCitizenPost(ServerRequestInterface $request): bool
+    {
+        $site = $request->getAttribute('site');
+        if (!$site instanceof Site || strtolower(trim(explode(';', $request->getHeaderLine('Content-Type'), 2)[0])) !== 'application/json') {
+            return false;
+        }
+        $base = $site->getBase();
+        $origin = $base->getScheme() . '://' . $base->getAuthority();
+        return $request->getHeaderLine('Origin') === $origin;
     }
 
     private function sameOrigin(ServerRequestInterface $request): bool

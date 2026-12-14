@@ -1,6 +1,6 @@
 const CITIZEN_STATUS: Record<string, string> = {
   pending_moderation: 'En revisión',
-  action_needed: 'Requiere aclaración',
+  needs_information: 'Requiere aclaración',
   published: 'Publicado',
   in_intervention: 'En intervención',
   resolved: 'Resuelto',
@@ -54,6 +54,9 @@ export function initCitizenSpace(): void {
   const panel = root.querySelector<HTMLElement>('[data-citizen-panel]');
   const nameEl = root.querySelector<HTMLElement>('[data-citizen-name]');
   const logoutBtn = root.querySelector<HTMLButtonElement>('[data-citizen-logout]');
+  const sessionStatus = root.querySelector<HTMLElement>('[data-citizen-session-status]');
+  let sessionRevision = 0;
+  let authenticated = false;
   const listEl = root.querySelector<HTMLElement>('[data-citizen-reports]');
   const claimForm = root.querySelector<HTMLFormElement>('[data-citizen-claim-form]');
   const claimStatus = root.querySelector<HTMLElement>('[data-citizen-claim-status]');
@@ -147,23 +150,39 @@ export function initCitizenSpace(): void {
   };
 
   const loadReports = async () => {
-    if (!listEl) return;
+    if (!listEl || !authenticated) return;
+    const revision = sessionRevision;
     listEl.innerHTML = '<p class="field__hint">Cargando tus reportes…</p>';
     try {
       const res = await fetch('/cauce/api/citizen/reports', { headers: { Accept: 'application/json' } });
+      if (revision !== sessionRevision) return;
+      if (res.status === 401) {
+        setAuthenticated(false);
+        if (loginStatus) loginStatus.textContent = 'Tu sesión terminó. Vuelve a ingresar.';
+        return;
+      }
       if (!res.ok) throw new Error('reports');
       const data = await res.json() as { reports?: CitizenReportItem[] };
-      renderReports(data.reports || []);
+      if (revision === sessionRevision) renderReports(data.reports || []);
     } catch {
+      if (revision !== sessionRevision) return;
       listEl.innerHTML = '<div class="cauce-state-box cauce-state-box--error" role="alert"><strong>No se pudieron cargar tus reportes</strong><p>Intenta nuevamente en unos momentos.</p></div>';
     }
   };
 
-  const setAuthenticated = (authenticated: boolean, name = '') => {
-    if (loginForm) loginForm.hidden = authenticated;
-    if (panel) panel.hidden = !authenticated;
+  const setAuthenticated = (active: boolean, name = '') => {
+    sessionRevision++;
+    authenticated = active;
+    if (loginForm) loginForm.hidden = active;
+    if (panel) panel.hidden = !active;
     if (nameEl) nameEl.textContent = name;
-    if (authenticated) void loadReports();
+    if (active) {
+      void loadReports();
+    } else {
+      listEl?.replaceChildren();
+      claimForm?.reset();
+      if (claimStatus) claimStatus.textContent = '';
+    }
   };
 
   loginForm?.addEventListener('submit', async (ev) => {
@@ -194,9 +213,25 @@ export function initCitizenSpace(): void {
   });
 
   logoutBtn?.addEventListener('click', async () => {
-    await fetch('/cauce/api/citizen/logout', { method: 'POST', headers: { Accept: 'application/json' } }).catch(() => {});
-    setAuthenticated(false);
+    if (logoutBtn.disabled) return;
+    logoutBtn.disabled = true;
+    if (sessionStatus) sessionStatus.textContent = '';
+    try {
+      const res = await fetch('/cauce/api/citizen/logout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: '{}',
+      });
+      if (!res.ok) throw new Error('logout');
+      setAuthenticated(false);
+    } catch {
+      if (sessionStatus) sessionStatus.textContent = 'No se pudo cerrar la sesión. Vuelve a intentarlo.';
+    } finally {
+      logoutBtn.disabled = false;
+    }
   });
+
+  window.addEventListener('cauce:citizen-report-saved', () => { void loadReports(); });
 
   claimForm?.addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -230,7 +265,7 @@ export function initCitizenSpace(): void {
   fetch('/cauce/api/citizen/session', { headers: { Accept: 'application/json' } })
     .then((r) => (r.ok ? r.json() : { authenticated: false }))
     .then((data: { authenticated?: boolean; name?: string; username?: string }) => {
-      if (data.authenticated) {
+      if (sessionRevision === 0 && data.authenticated) {
         setAuthenticated(true, data.name || data.username || 'Cuenta ciudadana');
       }
     })

@@ -213,6 +213,13 @@ Moderación puede retirar un caso público y devolverlo a revisión con un motiv
 
 La ficha de moderación sirve cartografía local de Puerto Maldonado y Madre de Dios. Las coordenadas aparecen en la ficha autorizada. La vista no solicita teselas ni envía la posición fuera de Cauce. El extracto urbano utiliza vías y cursos de agua de [OpenStreetMap](https://www.openstreetmap.org/copyright), bajo ODbL, con cobertura entre −69.21 y −69.145 de longitud y −12.625 y −12.565 de latitud. El extracto regional recorta la capa de ríos a escala 1:10 millones de [Natural Earth](https://github.com/nvkelso/natural-earth-vector/blob/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_10m_rivers_lake_centerlines.geojson), de dominio público. Los datos cartográficos se distribuyen con el código y se consultan desde la ficha autenticada.
 
+### Mis reportes
+
+En Participación, `cauce.citizen.storagePid` y `cauce.citizen.groupUid` identifican una carpeta de usuarios del sitio y un grupo frontend activo de esa misma carpeta. Ambos ajustes parten de cero. El administrador crea los registros **Website Usergroup** y **Website User** en **Contenido → Registros** y asigna el grupo directamente a cada usuario. El módulo **Sitios → Configuración → Ajustes** permite configurar los UID para Participación. Los demás portales conservan sus flujos públicos.
+
+Los endpoints bajo `/cauce/api/citizen/` usan la sesión frontend de TYPO3. Las escrituras reciben JSON desde el origen de Participación. Solo la cuenta titular puede listar o aclarar un reporte vinculado. El alta autenticada guarda la titularidad en `fe_user`. Un reporte anónimo puede vincularse una sola vez con su comprobante privado vigente. Si Moderación solicitó una aclaración, la respuesta de la cuenta devuelve el caso a revisión y registra el evento. El comprobante sigue permitiendo la consulta privada a quien lo conserve.
+
+
 
 ## Catálogos editoriales
 
