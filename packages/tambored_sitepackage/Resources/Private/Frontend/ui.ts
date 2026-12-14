@@ -427,6 +427,19 @@ export async function refreshLiveIndicators(): Promise<void> {
           if (value !== null) el.removeAttribute('title');
         });
       });
+      let note = container.querySelector<HTMLElement>('[data-kpi-provenance-note]');
+      if (data.includesSynthetic && data.countsByProvenance) {
+        const p = data.countsByProvenance;
+        if (!note) {
+          note = document.createElement('p');
+          note.className = 'cauce-kpi-provenance';
+          note.setAttribute('data-kpi-provenance-note', '');
+          container.appendChild(note);
+        }
+        note.textContent = `Indicadores de demostración: incluyen ${p.synthetic ?? 0} registros simulados · Operativos reales: ${p.operational ?? 0} · Históricos oficiales: ${p.historical ?? 0}.`;
+      } else if (note) {
+        note.remove();
+      }
     });
   } catch {
     markUnavailable();

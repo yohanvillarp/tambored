@@ -92,7 +92,7 @@ final class CommuniqueService
     {
         $query = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
         $rows = $query
-            ->select('c.title', 'c.body', 'c.tstamp', 'r.public_code')
+            ->select('c.title', 'c.body', 'c.tstamp', 'r.public_code', 'r.provenance')
             ->addSelectLiteral('r.status AS report_status')
             ->from(self::TABLE, 'c')
             ->join(
@@ -102,7 +102,7 @@ final class CommuniqueService
                 $query->expr()->eq('r.uid', $query->quoteIdentifier('c.report')),
             )
             ->where($query->expr()->eq('c.status', $query->createNamedParameter('published')))
-            ->andWhere($query->expr()->eq('r.provenance', $query->createNamedParameter('operational')))
+            ->andWhere($query->expr()->in('r.provenance', $query->createNamedParameter(['operational', 'synthetic'], Connection::PARAM_STR_ARRAY)))
             ->andWhere($query->expr()->in('r.status', $query->createNamedParameter(ReportStatus::PUBLIC_STATUSES, Connection::PARAM_STR_ARRAY)))
             ->orderBy('c.tstamp', 'DESC')
             ->addOrderBy('c.uid', 'DESC')
@@ -113,12 +113,15 @@ final class CommuniqueService
         foreach ($rows as $row) {
             $body = (string)$row['body'];
             $paragraph = preg_split('/\R\h*\R/u', trim($body), 2)[0] ?? '';
+            $prov = (string)($row['provenance'] ?? 'operational');
             $items[] = [
                 'publicCode' => (string)$row['public_code'],
                 'title' => (string)$row['title'],
                 'summary' => mb_strimwidth(preg_replace('/\s+/u', ' ', $paragraph) ?? $paragraph, 0, 240, '…'),
                 'body' => $body,
                 'reportStatus' => (string)$row['report_status'],
+                'provenance' => $prov,
+                'simulated' => $prov === 'synthetic',
                 'updatedAt' => gmdate(DATE_ATOM, (int)$row['tstamp']),
             ];
         }

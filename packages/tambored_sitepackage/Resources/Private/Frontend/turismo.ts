@@ -58,6 +58,7 @@ export function initTurismoPortal(): void {
   let attractions: Attraction[] = [];
   let activeFilter = 'all';
   let searchQuery = '';
+  let visibleLimit = 12;
   const pinnedIds = new Set<string>();
 
   let map: any = null;
@@ -182,11 +183,19 @@ export function initTurismoPortal(): void {
   const renderDirectory = (): void => {
     if (!list) return;
     const q = normalize(searchQuery);
-    const filtered = attractions.filter((a) => {
-      if (activeFilter !== 'all' && a.tag !== activeFilter) return false;
-      if (!q) return true;
-      return normalize(`${a.name} ${a.note} ${a.activities || ''} ${a.accessDetails || ''}`).includes(q);
-    });
+    const filtered = attractions
+      .filter((a) => {
+        if (activeFilter !== 'all' && a.tag !== activeFilter) return false;
+        if (!q) return true;
+        return normalize(`${a.name} ${a.slot || ''} ${a.note} ${a.activities || ''} ${a.accessDetails || ''}`).includes(q);
+      })
+      .sort((a, b) => {
+        const photoDiff = (b.photos?.length ? 1 : 0) - (a.photos?.length ? 1 : 0);
+        if (photoDiff !== 0) return photoDiff;
+        const tamboA = normalize(a.slot || '').includes('tambopata') ? 1 : 0;
+        const tamboB = normalize(b.slot || '').includes('tambopata') ? 1 : 0;
+        return tamboB - tamboA;
+      });
 
     list.innerHTML = '';
     if (filtered.length === 0) {
@@ -197,12 +206,13 @@ export function initTurismoPortal(): void {
       return;
     }
 
-    filtered.forEach((item) => {
+    const slice = filtered.slice(0, visibleLimit);
+    slice.forEach((item) => {
       const li = document.createElement('li');
-      li.className = 'tur-editorial-item';
+      const photo = item.photos?.[0];
+      li.className = photo?.url ? 'tur-editorial-item' : 'tur-editorial-item tur-editorial-item--no-media';
       li.id = `atractivo-${item.id}`;
 
-      const photo = item.photos?.[0];
       if (photo?.url) {
         const fig = document.createElement('figure');
         fig.className = 'tur-editorial-item__media';
@@ -233,7 +243,8 @@ export function initTurismoPortal(): void {
 
       const meta = document.createElement('span');
       meta.className = 'tur-editorial-item__meta';
-      meta.textContent = [TAG_LABELS[item.tag] || item.tag, item.documentedDuration || item.slot].filter(Boolean).join(' · ');
+      const originLabel = item.id.startsWith('mincetur-') ? 'Referencia oficial MINCETUR' : 'Ficha curada';
+      meta.textContent = [originLabel, TAG_LABELS[item.tag] || item.tag, item.documentedDuration || item.slot].filter(Boolean).join(' · ');
 
       const h3 = document.createElement('h3');
       h3.textContent = item.name;
@@ -310,12 +321,30 @@ export function initTurismoPortal(): void {
       list.appendChild(li);
     });
 
+    if (filtered.length > slice.length) {
+      const pager = document.createElement('li');
+      pager.className = 'tur-pager';
+      const info = document.createElement('span');
+      info.textContent = `Mostrando ${slice.length} de ${filtered.length} atractivos`;
+      const moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'cta cta--outline';
+      moreBtn.textContent = 'Mostrar más atractivos';
+      moreBtn.addEventListener('click', () => {
+        visibleLimit += 12;
+        renderDirectory();
+      });
+      pager.append(info, moreBtn);
+      list.appendChild(pager);
+    }
+
     animateStageSwap(list);
   };
 
   tablist?.querySelectorAll<HTMLButtonElement>('[data-tur-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       activeFilter = btn.dataset.turFilter || 'all';
+      visibleLimit = 12;
       tablist.querySelectorAll<HTMLButtonElement>('[data-tur-filter]').forEach((b) => {
         const on = b === btn;
         b.classList.toggle('is-active', on);
@@ -327,6 +356,7 @@ export function initTurismoPortal(): void {
 
   searchInput?.addEventListener('input', () => {
     searchQuery = searchInput.value;
+    visibleLimit = 12;
     renderDirectory();
   });
 

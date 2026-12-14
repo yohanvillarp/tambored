@@ -2,7 +2,7 @@
     <div class="wrap">
         <div class="tambo-section-bar">
             <div>
-                <h2>Publicaciones y avances editoriales de Tambopata.</h2>
+                <h2>Publicaciones y referencias territoriales de Tambopata.</h2>
             </div>
             <div class="ecosystem-filters" role="tablist" aria-label="Filtrar publicaciones por categoría" data-tambo-pub-filters style="margin-bottom:0;" hidden></div>
         </div>
@@ -11,7 +11,12 @@
             <f:then>
                 <div class="tambo-editorial-feature" data-tambo-pub-grid>
                     <f:for each="{tambopataPublications}" as="pub" iteration="pubIter">
-                        <article id="publicacion-{pub.data.uid}" class="tambo-story {f:if(condition: pubIter.isFirst, then: 'tambo-story--lead', else: 'tambo-story--brief')}" data-motion-item data-pub-category="{pub.categories.0.data.title}">
+                        <article
+                            id="publicacion-{pub.data.uid}"
+                            class="tambo-story {f:if(condition: pubIter.isFirst, then: 'tambo-story--lead', else: 'tambo-story--brief')} {f:if(condition: pub.images.0, then: 'tambo-story--has-media', else: 'tambo-story--no-media')}"
+                            data-motion-item
+                            data-pub-category="{f:if(condition: pub.categories.0.data.title, then: pub.categories.0.data.title, else: 'Referencia')}"
+                        >
                             <f:if condition="{pub.images.0}">
                                 <figure class="tambo-story__media"{f:if(condition: pubIter.isFirst, then: ' data-scroll-clip')}>
                                     <f:render partial="ResponsivePhoto" arguments="{image: pub.images.0, alt: pub.images.0.alternative, widths: '320w, 640w, 960w', sizes: '(max-width: 720px) 92vw, 380px', fallbackWidth: 640}" />
@@ -19,9 +24,12 @@
                             </f:if>
                             <div class="tambo-story__body">
                                 <div class="tambo-story__meta">
-                                    <f:if condition="{pub.categories.0.data.title}">
-                                        <span class="tambo-story__cat">{pub.categories.0.data.title}</span>
-                                    </f:if>
+                                    <span class="tambo-story__cat">
+                                        <f:if condition="{pub.categories.0.data.title}">
+                                            <f:then>{pub.categories.0.data.title}</f:then>
+                                            <f:else>Referencia territorial</f:else>
+                                        </f:if>
+                                    </span>
                                     <f:if condition="{pub.data.activity_date}">
                                         <time datetime="{pub.data.activity_date -> f:format.date(format: 'c')}">
                                             {pub.data.activity_date -> f:format.date(format: 'd/m/Y')}
@@ -29,7 +37,6 @@
                                     </f:if>
                                 </div>
                                 <h3>{pub.data.title}</h3>
-                                <a href="#publicacion-{pub.data.uid}" class="ed-text-link">Enlace a la publicación</a>
                                 <f:if condition="{pub.data.summary}">
                                     <p class="tambo-story__summary">{pub.data.summary}</p>
                                 </f:if>

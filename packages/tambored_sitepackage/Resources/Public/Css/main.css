@@ -5653,3 +5653,44 @@ main input[type="radio"] {
   align-items: center;
   gap: 0.55rem;
 }
+
+/* ── Adaptive Photo / No-Photo Editorial Layouts & Pagination ── */
+.tambo-story--no-media {
+  grid-template-columns: 1fr !important;
+}
+
+.tur-editorial-item--no-media {
+  grid-template-columns: 1fr;
+  padding: 1.25rem 1.4rem;
+  background: #ffffff;
+  border: 1px solid rgba(18, 28, 23, 0.1);
+  border-radius: 6px;
+}
+
+.tur-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.75rem;
+  font-size: 0.88rem;
+  color: #52615a;
+}
+
+.cauce-kpi-provenance {
+  margin: 0.75rem auto 0;
+  max-width: var(--wrap-max, 1240px);
+  padding: 0.45rem 0.75rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #52615a;
+  background: rgba(18, 28, 23, 0.04);
+  border-left: 2px solid #c89b54;
+  border-radius: 3px;
+}
+
+.tambo-pulse--dark .cauce-kpi-provenance {
+  color: rgba(250, 249, 246, 0.78);
+  background: rgba(250, 249, 246, 0.06);
+}
