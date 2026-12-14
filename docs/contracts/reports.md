@@ -128,12 +128,6 @@ Detalle de un reporte público: los mismos campos de la lista, más `history` (`
 
 Devuelve el JPEG regrabado si la evidencia está autorizada para publicación. `role` es `before` o `after`.
 
-## `GET /cauce/api/reports/{publicCode}/consultation`
-
-Detalle del mapa de Participación. Incluye el resumen público, la procedencia, las transiciones hacia estados públicos con fecha y nota publicable, las intervenciones, la evidencia autorizada y los enlaces a los comunicados publicados para el mismo caso. Los casos sintéticos publicados mantienen su marca y sus ubicaciones aproximadas. Los casos pendientes, históricos o retirados devuelven 404. El endpoint opera por código público y entrega únicamente la información de consulta pública.
-
-Los comunicados incluyen `caseUrl` con el enlace a la ficha en el mapa. `GET /cauce/api/communiques/{publicCode}/{uid}` selecciona un comunicado publicado específico del caso. La ruta sin UID sigue devolviendo el comunicado publicado más reciente.
-
 ## `GET /cauce/api/reports/comparison`
 
 Lista los reportes públicos con evidencia autorizada. Incluye la referencia documental de Pariaman cuando está cerrada y se autorizaron ambas fotos. Esa ficha añade `credit` con autoría, fuente, licencia y modificaciones, y queda fuera del mapa público y de los indicadores de Tambopata. `cauce:reports:seed-comparison` instala esa ficha y sus dos evidencias.

@@ -10,7 +10,6 @@ El [corte de culminación funcional](14-culminacion-funcional.md) registra cambi
 
 - El buscador global descubre herramientas publicadas en Layout. Los formularios, mapas, planificadores y el seguimiento pueden aparecer junto a guías, fichas y documentos. El [contrato HTTP](contracts/reports.md#consulta-pública-compartida) describe cómo se priorizan los destinos de acción.
 - La misma búsqueda permite limitar los resultados al sitio actual. Los comunicados y las incidencias públicas conservan destinos separados para leer el comunicado o seleccionar el caso en el mapa.
-- El mapa de Participación permite consultar el historial público, las intervenciones y los comunicados relacionados desde la ficha del caso. Tambopata enlaza de vuelta a esa ficha a través de la ruta publicada en TYPO3.
 
 - Culminación territorial en DDEV con cinco páginas interiores, nueve fichas turísticas, nueve guías de Servicios y cabeceras compactas para Participación y Servicios. Las fuentes y pasos de instalación quedaron en el [inventario editorial](11-editorial-inventory.md#culminación-territorial).
 

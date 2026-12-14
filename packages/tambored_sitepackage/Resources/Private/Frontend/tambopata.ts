@@ -17,9 +17,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 interface PublishedCommunique {
-  uid: number;
   publicCode: string;
-  caseUrl: string | null;
   title: string;
   summary: string;
   body: string;
@@ -54,6 +52,13 @@ function formatDateEs(iso?: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function participaPortalBase(): string {
+  const { protocol, hostname, port } = window.location;
+  const suffix = port ? `:${port}` : '';
+  const root = hostname.includes('nikelyh.com') ? 'cauce.nikelyh.com' : 'cauce.ddev.site';
+  return `${protocol}//participa.${root}${suffix}`;
 }
 
 function categoryEditorialArt(category: string): string {
@@ -361,21 +366,20 @@ function initPublishedCommuniques(): void {
       scrollArea.appendChild(sec);
     }
 
-    if (item.caseUrl) {
-      const foot = document.createElement('footer');
-      foot.className = 'tambo-communique-detail__foot';
-      const caseLink = document.createElement('a');
-      caseLink.className = 'cta cta--solid';
-      caseLink.href = item.caseUrl;
-      caseLink.textContent = `Consultar ${item.publicCode} en Participación`;
-      foot.appendChild(caseLink);
-      scrollArea.appendChild(foot);
-    }
+    // Direct exact-case link to Participación map
+    const foot = document.createElement('footer');
+    foot.className = 'tambo-communique-detail__foot';
+    const caseLink = document.createElement('a');
+    caseLink.className = 'cta cta--solid';
+    caseLink.href = `${participaPortalBase()}/#incidencia-${encodeURIComponent(item.publicCode)}`;
+    caseLink.textContent = `Localizar ${item.publicCode} en Participación ↗`;
+    foot.appendChild(caseLink);
+    scrollArea.appendChild(foot);
 
     drawer.appendChild(scrollArea);
     backdrop!.hidden = false;
     document.body.classList.add('is-drawer-open');
-    history.replaceState(null, '', `#comunicado-${encodeURIComponent(item.publicCode)}~${item.uid}`);
+    history.replaceState(null, '', `#comunicado-${encodeURIComponent(item.publicCode)}`);
     requestAnimationFrame(() => closeBtn.focus());
   };
 
@@ -471,9 +475,7 @@ function initPublishedCommuniques(): void {
   };
 
   const parseCommunique = (i: any): PublishedCommunique => ({
-    uid: Number(i.uid),
     publicCode: String(i.publicCode || ''),
-    caseUrl: typeof i.caseUrl === 'string' ? i.caseUrl : null,
     title: String(i.title || ''),
     summary: String(i.summary || ''),
     body: String(i.body || ''),
@@ -490,15 +492,15 @@ function initPublishedCommuniques(): void {
 
   const openLinkedCommunique = async () => {
     const hash = location.hash;
-    const [, code, uid] = /^#comunicado-([a-z0-9-]{1,32})(?:~([1-9][0-9]{0,9}))?$/i.exec(hash) ?? [];
+    const code = /^#comunicado-([a-z0-9-]{1,32})$/i.exec(hash)?.[1];
     if (!code) return;
-    const listed = allItems.find((item) => item.publicCode === code && (!uid || item.uid === Number(uid)));
+    const listed = allItems.find((item) => item.publicCode === code);
     if (listed) {
       openDrawer(listed, document.getElementById(`comunicado-${code}`)?.querySelector('button'));
       return;
     }
     try {
-      const response = await fetch(`/cauce/api/communiques/${encodeURIComponent(code)}${uid ? `/${uid}` : ''}`, { headers: { Accept: 'application/json' } });
+      const response = await fetch(`/cauce/api/communiques/${encodeURIComponent(code)}`, { headers: { Accept: 'application/json' } });
       if (!response.ok) throw new Error('communique-unavailable');
       const { communique } = await response.json();
       if (location.hash === hash) openDrawer(parseCommunique(communique));

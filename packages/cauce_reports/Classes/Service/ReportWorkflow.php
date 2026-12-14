@@ -34,8 +34,6 @@ final class ReportWorkflow
         private readonly ImageInspector $images,
         private readonly OperationService $operations,
         private readonly EditorialCatalog $catalog,
-        private readonly CommuniqueService $communiques,
-        private readonly PublicCaseLinks $publicLinks,
     ) {}
 
     /** @param array{sha256: string, bytes: string} $image */
@@ -449,42 +447,6 @@ final class ReportWorkflow
         return $card;
     }
 
-    /** @return array<string, mixed> */
-    public function publicMapDetail(string $publicCode): array
-    {
-        $report = $this->findReportByCode($publicCode);
-        if ($report === null || !in_array($report['provenance'], ['operational', 'synthetic'], true)
-            || !ReportStatus::isPublic((string)$report['status'])) {
-            throw new WorkflowException('unknown_report');
-        }
-        $uid = (int)$report['uid'];
-        $category = $this->findByUid('tx_caucereports_category', (int)$report['category']);
-        $card = $this->publicCard($report, (string)($category['identifier'] ?? ''), $report['provenance'] === 'synthetic' ? [] : null);
-        $card['history'] = [];
-        foreach ($this->communiques->publicHistoryByReport([$uid])[$uid] ?? [] as $event) {
-            if (ReportStatus::isPublic($event['toStatus'])) {
-                $card['history'][] = [
-                    'toStatus' => $event['toStatus'],
-                    'note' => $event['note'],
-                    'createdAt' => $event['createdAt'],
-                ];
-            }
-        }
-        $card['interventions'] = $this->communiques->interventionsByReport([$uid])[$uid] ?? [];
-        $card['communiques'] = [];
-        foreach ($this->communiques->publicRecords($publicCode) as $row) {
-            $url = $this->publicLinks->communiqueUrl($publicCode, (int)$row['uid']);
-            if ($url !== null) {
-                $card['communiques'][] = [
-                    'title' => (string)$row['title'],
-                    'updatedAt' => gmdate(DATE_ATOM, (int)$row['tstamp']),
-                    'url' => $url,
-                ];
-            }
-        }
-        return $card;
-    }
-
     /**
      * @return array{bytes: string, mime: string}
      */
@@ -507,7 +469,6 @@ final class ReportWorkflow
                 $query->expr()->eq('role', $query->createNamedParameter($role)),
             )
             ->andWhere($query->expr()->eq('publicly_visible', 1))
-            ->andWhere($query->expr()->gt('file_reference', 0))
             ->orderBy('uid', 'DESC')
             ->setMaxResults(1)
             ->executeQuery()
@@ -837,7 +798,6 @@ final class ReportWorkflow
             ->from('tx_caucereports_evidence')
             ->where($query->expr()->in('report', $query->createNamedParameter($reportUids, Connection::PARAM_INT_ARRAY)))
             ->andWhere($query->expr()->eq('publicly_visible', 1))
-            ->andWhere($query->expr()->gt('file_reference', 0))
             ->andWhere($query->expr()->in('role', $query->createNamedParameter(['before', 'after'], Connection::PARAM_STR_ARRAY)))
             ->executeQuery()
             ->fetchAllAssociative();
