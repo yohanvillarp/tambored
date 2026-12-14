@@ -1,63 +1,30 @@
-<f:asset.css identifier="cauce-traceability" href="EXT:tambored_sitepackage/Resources/Public/Dist/traceability.css" />
-<f:render partial="ReportTracker" />
-
-<section class="section-band section-band--stone" data-motion-reveal>
+<f:asset.css identifier="cauce-transparency" href="EXT:tambored_sitepackage/Resources/Public/Css/transparency.css" />
+<section id="trazabilidad" class="section-band trans-sheet trans-sheet--tint" data-trans-traceability>
     <div class="wrap">
-        <div class="section-intro">
-            <div>
-                <h2>Sigue el recorrido de cada caso público.</h2>
-            </div>
-            <p>
-                Selecciona un reporte registrado para contrastar en qué etapa del circuito se encuentra y cómo impacta en las cifras de Transparencia.
-            </p>
+        <div class="trans-section-head">
+            <p class="trans-eyebrow">Trazabilidad</p>
+            <h2><f:if condition="{data.header}"><f:then>{data.header}</f:then><f:else>Explora los casos públicos</f:else></f:if></h2>
+            <p><f:if condition="{data.bodytext}"><f:then>{data.bodytext}</f:then><f:else>Consulta los eventos que sustentan las cifras y continúa en Participación para ver el seguimiento completo.</f:else></f:if></p>
         </div>
-
-        <div class="trace-grid" data-trans-traceability>
-            <div class="trace-list" data-trace-list role="listbox" aria-label="Casos públicos verificables">
-                <p style="color:var(--ink-muted);font-size:14px;">Cargando casos verificables…</p>
-            </div>
-
-            <div class="trace-stage" data-trace-stage aria-live="polite">
-                <div class="trace-stage__head">
-                    <span class="mono" data-trace-code>—</span>
-                    <span class="status-tag" data-trace-status>Selecciona un caso</span>
+        <div class="trans-workspace">
+            <section data-trace-browser aria-label="Listado de casos públicos">
+                <div class="trans-controls trans-controls--sidebar">
+                    <label>Código CAU <input type="search" data-trace-query placeholder="Buscar por código" /></label>
+                    <label>Procedencia <select data-trace-origin><option value="operational">Operativa</option><option value="synthetic">Simulada</option><option value="">Todas las procedencias públicas</option></select></label>
+                    <label>Estado <select data-trace-status><option value="">Todos los estados</option></select></label>
+                    <label>Categoría <select data-trace-category><option value="">Todas las categorías</option></select></label>
                 </div>
-                <h3 data-trace-title>Trazabilidad de reportes en Tambopata</h3>
-                <p data-trace-desc style="color:var(--ink-secondary);margin:0 0 24px;">
-                    Elige cualquiera de los registros de la columna izquierda para inspeccionar su recorrido completo.
-                </p>
-
-                <ol class="trace-steps" data-trace-steps>
-                    <li class="trace-step" data-step="1">
-                        <span class="mono trace-step__num">01</span>
-                        <div>
-                            <strong>Reporte recibido</strong>
-                            <span>Evidencia registrada con ubicación consentida en Tambopata.</span>
-                        </div>
-                    </li>
-                    <li class="trace-step" data-step="2">
-                        <span class="mono trace-step__num">02</span>
-                        <div>
-                            <strong>Revisión y publicación</strong>
-                            <span>Validación humana previa a su aparición en el mapa abierto.</span>
-                        </div>
-                    </li>
-                    <li class="trace-step" data-step="3">
-                        <span class="mono trace-step__num">03</span>
-                        <div>
-                            <strong>Intervención en campo</strong>
-                            <span>Asignación al área responsable y seguimiento de obra o atención.</span>
-                        </div>
-                    </li>
-                    <li class="trace-step" data-step="4">
-                        <span class="mono trace-step__num">04</span>
-                        <div>
-                            <strong>Cierre y actualización de cifras</strong>
-                            <span>Resolución reflejada automáticamente en los indicadores públicos.</span>
-                        </div>
-                    </li>
-                </ol>
-            </div>
+                <p data-trace-count role="status">Cargando casos públicos…</p>
+                <ul class="trans-records" data-trace-list></ul>
+                <div class="trans-pagination">
+                    <button class="cta cta--outline" type="button" data-trace-prev disabled>Anterior</button>
+                    <button class="cta cta--outline" type="button" data-trace-next disabled>Siguiente</button>
+                </div>
+            </section>
+            <article class="trans-detail" data-trace-stage tabindex="-1" aria-labelledby="trace-detail-title">
+                <button class="cta cta--outline trans-back" type="button" data-trace-back>Volver al listado</button>
+                <div data-trace-content><h3 id="trace-detail-title">Detalle del caso</h3><p>Selecciona un caso para ver su aporte a las cifras.</p></div>
+            </article>
         </div>
     </div>
 </section>

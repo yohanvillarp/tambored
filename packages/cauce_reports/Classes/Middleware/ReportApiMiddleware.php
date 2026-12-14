@@ -105,7 +105,7 @@ final class ReportApiMiddleware implements MiddlewareInterface
                     : new JsonResponse(['communique' => $communique]);
             }
             if ($request->getMethod() === 'GET' && preg_match('#^/cauce/api/reports/([A-Za-z0-9-]+)$#', $path, $match) === 1) {
-                return new JsonResponse($this->workflow->publicDetail($match[1]));
+                return new JsonResponse($this->workflow->publicDetail($match[1], ($request->getQueryParams()['scenario'] ?? '') === 'synthetic'));
             }
             if ($request->getMethod() === 'GET' && preg_match('#^/cauce/api/reports/([A-Za-z0-9-]+)/evidence/(before|after)$#', $path, $match) === 1) {
                 return $this->bytes($this->workflow->publicEvidence($match[1], $match[2]));

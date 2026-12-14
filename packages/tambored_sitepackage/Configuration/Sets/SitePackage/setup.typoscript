@@ -248,6 +248,22 @@ lib.caucePortalComponent {
 
 lib.caucePortalMenu < page.10.dataProcessing.20
 
+lib.cauceTransparencyTools = menu
+lib.cauceTransparencyTools {
+    special = directory
+    special.value.data = site:rootPageId
+    levels = 1
+    as = transparencyTools
+    dataProcessing.10 = database-query
+    dataProcessing.10 {
+        table = tt_content
+        pidInList.field = uid
+        where = {#CType} = 'cauce_document_room'
+        max = 1
+        as = documentRoom
+    }
+}
+
 lib.cauceTambopataActivities {
     30 = database-query
     30 {
@@ -311,6 +327,8 @@ tt_content {
     cauce_transparency_heading.templateName = TransparencyHeading
     cauce_transparency_summary < lib.caucePortalComponent
     cauce_transparency_summary.templateName = TransparencyOverview
+    cauce_transparency_heading.dataProcessing.20 < lib.cauceTransparencyTools
+    cauce_transparency_summary.dataProcessing.20 < lib.cauceTransparencyTools
     cauce_public_indicators < lib.caucePortalComponent
     cauce_public_indicators.templateName = TransparencyIndicators
     cauce_case_traceability < lib.caucePortalComponent

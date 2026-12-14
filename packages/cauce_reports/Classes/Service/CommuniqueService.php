@@ -337,7 +337,9 @@ final class CommuniqueService
     private function indicators(): array
     {
         $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_report');
-        $rows = $query->select('status', 'scope')->from('tx_caucereports_report')->executeQuery()->fetchAllAssociative();
+        $rows = $query->select('status', 'scope')->from('tx_caucereports_report')
+            ->where($query->expr()->eq('provenance', $query->createNamedParameter('operational')))
+            ->andWhere($query->expr()->eq('self_check', 0))->executeQuery()->fetchAllAssociative();
         return IndicatorSummary::fromRows($rows);
     }
 

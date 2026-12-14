@@ -94,11 +94,12 @@ type Resource = {
   category?: string;
   image?: string | null;
   page?: number;
+  documentIdentifier?: string;
   simulated?: boolean;
   durationMinutes?: number | null;
 };
 
-function resultItem(resource: Resource): HTMLLIElement {
+function resultItem(resource: Resource, inLibrary: boolean): HTMLLIElement {
   const item = document.createElement('li');
   item.className = 'resource-search__card';
   if (resource.category) {
@@ -127,6 +128,23 @@ function resultItem(resource: Resource): HTMLLIElement {
   const url = new URL(resource.url, document.baseURI);
   link.textContent = resource.title;
   if (url.protocol === 'https:' || url.origin === location.origin) link.href = url.href;
+  if (inLibrary && resource.documentIdentifier) {
+    const library = new URL(location.href);
+    library.searchParams.set('documento', resource.documentIdentifier);
+    if (resource.page) library.searchParams.set('pagina', String(resource.page)); else library.searchParams.delete('pagina');
+    library.hash = 'lectura-documental';
+    link.href = library.href;
+    link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const opened = !window.dispatchEvent(new CustomEvent('cauce:open-document', {
+        cancelable: true,
+        detail: {
+          identifier: resource.documentIdentifier, page: resource.page, excerpt: resource.page ? resource.text : undefined,
+        },
+      }));
+      if (opened) event.preventDefault();
+    });
+  }
   body.appendChild(link);
 
   if (resource.text) {
@@ -230,6 +248,20 @@ export function initResourceSearch(): void {
     if (!results || !status || !button) return;
 
     button.disabled = false;
+    form.querySelector('[data-trans-query-examples]')?.addEventListener('cauce:document-topics', event => {
+      const container = event.currentTarget;
+      if (!(container instanceof HTMLElement)) return;
+      const input = form.querySelector<HTMLInputElement>('input[name="query"]');
+      const topics = (event as CustomEvent<string[]>).detail;
+      container.replaceChildren(...topics.map(topic => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'cta cta--outline';
+        chip.textContent = topic;
+        chip.addEventListener('click', () => { if (input) { input.value = topic; input.focus(); } });
+        return chip;
+      }));
+    });
     form.querySelectorAll<HTMLButtonElement>('[data-resource-example]').forEach((chip) => {
       chip.addEventListener('click', () => {
         const inputEl = form.querySelector<HTMLInputElement>('input[name="query"]');
@@ -308,7 +340,8 @@ export function initResourceSearch(): void {
           badge.textContent = usedAi ? 'Selección asistida' : 'Búsqueda directa';
           status.append(text, badge);
         }
-        results.replaceChildren(...payload.results.map(resultItem));
+        const inLibrary = form.dataset.resourceSearch === 'transparencia' && Boolean(document.querySelector('[data-trans-doc-room]'));
+        results.replaceChildren(...payload.results.map(resource => resultItem(resource, inLibrary)));
       } catch {
         status.textContent = 'La búsqueda no está disponible en este momento. Puedes navegar por las secciones del portal.';
       } finally {

@@ -8,6 +8,7 @@ Los siete sitios y sus árboles ya existen en DDEV. Las portadas tienen bloques 
 
 El [corte de culminación funcional](14-culminacion-funcional.md) registra cambios aplicados y comprobaciones de edición, seguimiento ciudadano, páginas e IA.
 
+- Transparencia conserva sus componentes de Layout y separa la portada, el análisis de indicadores y la biblioteca. El cálculo operativo se comparte entre portales. Las simulaciones y fuentes oficiales se consultan por separado. El cambio usa los registros publicados y no requiere migrar contenido ni volver a importar conjuntos de datos.
 - El buscador global descubre herramientas publicadas en Layout. Los formularios, mapas, planificadores y el seguimiento pueden aparecer junto a guías, fichas y documentos. El [contrato HTTP](contracts/reports.md#consulta-pública-compartida) describe cómo se priorizan los destinos de acción.
 - La misma búsqueda permite limitar los resultados al sitio actual. Los comunicados y las incidencias públicas conservan destinos separados para leer el comunicado o seleccionar el caso en el mapa.
 - La composición de Participación concentra el reporte y el seguimiento en la portada, el mapa en `/mapa` y las seis etapas, la privacidad y el comparador en `/como-participar`. La [guía de despliegue](09-deployment.md) incluye la migración de Layout.

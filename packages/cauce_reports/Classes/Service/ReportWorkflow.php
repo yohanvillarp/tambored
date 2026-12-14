@@ -10,6 +10,7 @@ use Cauce\Ai\Runtime\OperationService;
 use Cauce\Reports\Domain\DocumentaryCleanup;
 use Cauce\Reports\Domain\Geo;
 use Cauce\Reports\Domain\IndicatorSummary;
+use Cauce\Reports\Domain\TerritorialDatasets;
 use Cauce\Reports\Domain\ReportEvidence;
 use Cauce\Reports\Domain\ReportStatus;
 use Cauce\Reports\Domain\ReportReceipt;
@@ -571,7 +572,8 @@ final class ReportWorkflow
             ->select('uid', 'public_code', 'title', 'description', 'scope', 'status', 'latitude', 'longitude', 'category', 'provenance')
             ->from(self::REPORT)
             ->where($query->expr()->in('provenance', $query->createNamedParameter(['operational', 'synthetic'], Connection::PARAM_STR_ARRAY)))
-            ->andWhere($query->expr()->in('status', $query->createNamedParameter(ReportStatus::PUBLIC_STATUSES, Connection::PARAM_STR_ARRAY)));
+            ->andWhere($query->expr()->in('status', $query->createNamedParameter(ReportStatus::PUBLIC_STATUSES, Connection::PARAM_STR_ARRAY)))
+            ->andWhere($query->expr()->eq('self_check', 0))->orderBy('crdate', 'DESC')->addOrderBy('uid', 'DESC');
         if ($scope !== null) {
             $query->andWhere($query->expr()->eq('scope', $query->createNamedParameter($this->requireScope($scope))));
         }
@@ -587,7 +589,7 @@ final class ReportWorkflow
             $items[] = $this->publicCard(
                 $row,
                 (string)($categories[$row['category']] ?? ''),
-                $rolesByReport[$row['uid']] ?? [],
+                $row['provenance'] === 'operational' ? ($rolesByReport[$row['uid']] ?? []) : [],
             );
         }
         return $items;
@@ -596,14 +598,17 @@ final class ReportWorkflow
     /**
      * @return array<string, mixed>
      */
-    public function publicDetail(string $publicCode): array
+    public function publicDetail(string $publicCode, bool $includeSynthetic = false): array
     {
         $report = $this->findReportByCode($publicCode);
-        if ($report === null || $report['provenance'] !== 'operational' || !ReportStatus::isPublic((string)$report['status'])) {
+        $provenance = $report['provenance'] ?? null;
+        if ($report === null || (int)$report['self_check'] !== 0
+            || ($provenance !== 'operational' && !($includeSynthetic && $provenance === 'synthetic'))
+            || !ReportStatus::isPublic((string)$report['status'])) {
             throw new WorkflowException('unknown_report');
         }
         $category = $this->findByUid('tx_caucereports_category', (int)$report['category']);
-        $card = $this->publicCard($report, (string)($category['identifier'] ?? ''));
+        $card = $this->publicCard($report, (string)($category['identifier'] ?? ''), $provenance === 'synthetic' ? [] : null);
         $card['history'] = $this->history((int)$report['uid'], publicOnly: true);
         $intervention = in_array($report['status'], [ReportStatus::INTERVENTION, ReportStatus::RESOLVED], true)
             ? $this->latestIntervention((int)$report['uid'])
@@ -876,53 +881,55 @@ final class ReportWorkflow
      */
     public function documents(): array
     {
-        return $this->catalogRows(EditorialCatalog::DOCUMENT, function (array $row): array {
-            $extraction = json_decode((string)$row['extraction_json'], true);
+        $datasets = TerritorialDatasets::bySourceUrl();
+        return $this->catalogRows(EditorialCatalog::DOCUMENT, function (array $row) use ($datasets): array {
+            $file = $this->publicDocumentPdf($row);
             $summary = $row['summary'];
-            if (isset($extraction['fileSha1'], $extraction['fileUid'])) {
-                try {
-                    $file = $this->catalog->documentFile($row);
-                    $current = $file !== null && (int)$extraction['fileUid'] === $file->getUid() && !$file->isMissing()
-                        && hash_equals((string)$extraction['fileSha1'], $file->getSha1());
-                } catch (\TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException) {
-                    $current = false;
-                }
-                if ($current) {
+            $extraction = json_decode((string)$row['extraction_json'], true);
+            if ($file !== null && isset($extraction['fileSha1'], $extraction['fileUid'])) {
+                if ((int)$extraction['fileUid'] === $file->getUid() && hash_equals((string)$extraction['fileSha1'], $file->getSha1())) {
                     $summary = $extraction['plain_language_summary'] ?? $summary;
                 } else {
                     $extraction = [];
                 }
             }
-            $findings = is_array($extraction['citations'] ?? null)
-                ? array_values(array_map(
+            $findings = [];
+            if ($file !== null && ((int)$row['structured_document'] === 1 || (int)$row['findings'] > 0)) {
+                $findings = $this->catalog->verifiedFindings($row);
+            } elseif ($file !== null && is_array($extraction['citations'] ?? null)) {
+                $findings = array_values(array_map(
                     static fn (array $citation): array => $citation + ['claim' => $citation['quote'] ?? ''],
                     array_filter($extraction['citations'], 'is_array'),
-                ))
-                : [];
-            if ((int)$row['structured_document'] === 1 || (int)$row['findings'] > 0) {
-                $findings = $this->catalog->verifiedFindings($row);
+                ));
             }
+            $annexes = [];
+            foreach ($this->catalog->references($row, EditorialCatalog::DOCUMENT, 'annexes') as $reference) {
+                if ($this->publicDocumentPdf($row, (int)$reference['uid']) !== null) {
+                    $annexes[] = [
+                        'title' => $reference['title'] ?: 'Anexo PDF',
+                        'url' => '/cauce/api/documents/' . rawurlencode($row['identifier']) . '/annex/' . (int)$reference['uid'],
+                    ];
+                }
+            }
+            $sourceUrl = self::httpsUrl($row['source_url']);
+            $dataset = (int)$row['simulated'] === 0 ? ($datasets[$sourceUrl] ?? null) : null;
             return [
                 'identifier' => $row['identifier'],
                 'title' => $row['title'],
                 'summary' => $summary,
                 'simulated' => (int)$row['simulated'] === 1,
-                'fileUrl' => (int)$row['pdf'] > 0 || ((int)$row['structured_document'] === 0 && (int)$row['file_reference'] > 0)
-                    ? '/cauce/api/documents/' . rawurlencode((string)$row['identifier']) . '/file'
-                    : null,
+                'fileUrl' => $file !== null ? '/cauce/api/documents/' . rawurlencode($row['identifier']) . '/file' : null,
                 'findings' => $findings,
                 'issuer' => $row['issuer'],
                 'issuedOn' => $row['issued_on'],
                 'topic' => $row['topic'],
                 'documentKind' => $row['document_kind'],
-                'sourceUrl' => self::httpsUrl($row['source_url']),
-                'annexes' => array_map(
-                    static fn (array $reference): array => [
-                        'title' => $reference['title'] ?: 'Anexo PDF',
-                        'url' => '/cauce/api/documents/' . rawurlencode($row['identifier']) . '/annex/' . (int)$reference['uid'],
-                    ],
-                    $this->catalog->references($row, EditorialCatalog::DOCUMENT, 'annexes'),
-                ),
+                'sourceUrl' => $sourceUrl,
+                'dataset' => $dataset,
+                'resourceType' => $dataset !== null || preg_match('/datos abiertos|conjunto de datos|dataset/iu', (string)$row['document_kind'])
+                    ? 'dataset'
+                    : ($file !== null ? 'pdf' : 'external'),
+                'annexes' => $annexes,
             ];
         });
     }
@@ -933,17 +940,23 @@ final class ReportWorkflow
     public function documentFile(string $identifier, int $annex = 0): array
     {
         $row = $this->catalog->liveRecords(EditorialCatalog::DOCUMENT, ['identifier' => $identifier])[0] ?? null;
-        try {
-            $file = $row === null ? null : ($annex > 0
-                ? $this->catalog->publishedFileReference($row, EditorialCatalog::DOCUMENT, 'annexes', $annex)
-                : $this->catalog->documentFile($row));
-        } catch (\TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException) {
-            $file = null;
-        }
-        if ($file === null || $file->isMissing() || $file->getMimeType() !== 'application/pdf') {
+        $file = $row === null ? null : $this->publicDocumentPdf($row, $annex);
+        if ($file === null) {
             throw new WorkflowException('unknown_report');
         }
         return ['bytes' => $file->getContents(), 'mime' => 'application/pdf'];
+    }
+
+    private function publicDocumentPdf(array $row, int $annex = 0): ?\TYPO3\CMS\Core\Resource\File
+    {
+        try {
+            $file = $annex > 0
+                ? $this->catalog->publishedFileReference($row, EditorialCatalog::DOCUMENT, 'annexes', $annex)
+                : $this->catalog->documentFile($row);
+        } catch (\TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException) {
+            return null;
+        }
+        return $file !== null && !$file->isMissing() && $file->getMimeType() === 'application/pdf' ? $file : null;
     }
 
     /**
@@ -1012,31 +1025,33 @@ final class ReportWorkflow
             ->executeQuery()
             ->fetchAllKeyValue();
         $query = $this->connectionPool->getQueryBuilderForTable(self::REPORT);
-        $allRows = $query->select('status', 'scope', 'category', 'provenance')->from(self::REPORT)
+        $allRows = $query->select('public_code', 'status', 'scope', 'category', 'provenance')->from(self::REPORT)
             ->where($query->expr()->in('provenance', $query->createNamedParameter(['operational', 'synthetic', 'historical'], Connection::PARAM_STR_ARRAY)))
             ->andWhere($query->expr()->eq('self_check', 0))
             ->executeQuery()->fetchAllAssociative();
         $countsByProvenance = ['operational' => 0, 'synthetic' => 0, 'historical' => 0];
         $participationRows = ['operational' => [], 'synthetic' => []];
-        $rows = [];
+        $historicalBySource = [];
         foreach ($allRows as $row) {
-            $prov = (string)$row['provenance'];
-            if (isset($countsByProvenance[$prov])) {
-                $countsByProvenance[$prov]++;
+            $origin = $row['provenance'];
+            $countsByProvenance[$origin]++;
+            if ($origin === 'historical') {
+                // The official-data loader uses these prefixes to identify each imported series.
+                $source = explode('-', (string)$row['public_code'], 2)[0];
+                if (in_array($source, TerritorialDatasets::HISTORICAL_PREFIXES, true)) {
+                    $historicalBySource[$source] = ($historicalBySource[$source] ?? 0) + 1;
+                }
+                continue;
             }
-            if ($prov === 'operational' || $prov === 'synthetic') {
-                $row['category'] = $categories[$row['category']] ?? 'sin_categoria';
-                $rows[] = $row;
-                $participationRows[$prov][] = $row;
-            }
+            $row['category'] = $categories[$row['category']] ?? 'sin_categoria';
+            $participationRows[$origin][] = $row;
         }
-        $summary = IndicatorSummary::fromRows($rows);
+        $byOrigin = array_map(IndicatorSummary::fromRows(...), $participationRows);
+        $summary = $byOrigin['operational'];
         $summary['countsByProvenance'] = $countsByProvenance;
-        $summary['includesSynthetic'] = $countsByProvenance['synthetic'] > 0;
-        $summary['participationByOrigin'] = array_map(static function (array $originRows): array {
-            $indicators = IndicatorSummary::fromRows($originRows);
-            return array_intersect_key($indicators, ['publicTotal' => true, 'countsByStatus' => true]);
-        }, $participationRows);
+        $summary['includesSynthetic'] = false;
+        $summary['participationByOrigin'] = $byOrigin;
+        $summary['historicalBySource'] = (object)$historicalBySource;
         return $summary;
     }
 

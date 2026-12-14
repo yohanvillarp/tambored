@@ -123,7 +123,7 @@ Lista hasta 20 comunicados publicados cuyo reporte sigue siendo público. El ord
 
 ## `GET /cauce/api/reports/{publicCode}`
 
-Detalle de un reporte público: los mismos campos de la lista, más `history` (`from`, `to`, `actor`, `note`) e `intervention` (`summary`, `status`) o `null`. Un código pendiente o desconocido responde 404.
+Detalle de un reporte público: los mismos campos de la lista, más `history` (`from`, `to`, `actor`, `note`) e `intervention` (`summary`, `status`) o `null`. Un código pendiente o desconocido responde 404. La consulta es operativa por defecto. `?scenario=synthetic` permite abrir un caso simulado que esté publicado. Su ficha identifica la simulación y omite los enlaces a evidencias.
 
 ## `GET /cauce/api/reports/{publicCode}/evidence/{role}`
 
@@ -155,7 +155,9 @@ La respuesta 200 usa el sobre de [ai.md](ai.md). Un éxito en vivo tiene `propos
 
 Lista documentos con `identifier`, `title`, `summary`, `simulated`, `fileUrl` y `findings` (`claim`, `page`, `quote`). `page` indica la página física del PDF, contando desde 1. Las citas verificadas se vinculan al archivo en FAL mediante su UID y huella. `simulated` identifica los datos de referencia del documento aunque las citas se hayan comprobado en el PDF.
 
-`GET /cauce/api/documents/{identifier}/file` devuelve el PDF original con `Content-Type: application/pdf`.
+`resourceType` distingue `pdf`, `external` y `dataset`. `fileUrl` y las citas solo se ofrecen para un PDF verificable en FAL. Los conjuntos validados añaden `dataset` con fuente, cobertura, periodo, unidad, descarga original y agregados disponibles. `sourceUrl` conserva la referencia original.
+
+`GET /cauce/api/documents/{identifier}/file` devuelve el PDF original con `Content-Type: application/pdf`. La búsqueda documental puede devolver `documentIdentifier` y `page` para llevar a la lectura y, cuando corresponda, al fragmento de un PDF.
 
 ## `GET /cauce/api/procedures` y `GET /cauce/api/attractions`
 
@@ -187,9 +189,9 @@ Las rutas HTTP de transcripción y orientación devuelven `Cache-Control: privat
 
 ## `GET /cauce/api/indicators`
 
-`countsByScope.ambiente` coincide con `ambiente.total`. El objeto `ambiente` añade los conteos `published`, `in_intervention`, `resolved` y `byCategory`, con claves del catálogo de categorías (`sin_categoria` si falta la referencia). Cada desglose suma el mismo total de reportes ambientales públicos y se puede contrastar con `GET /cauce/api/reports/public?scope=ambiente`. Ver [indicators.md](indicators.md).
+Las cifras principales corresponden a la actividad operativa. `countsByScope.ambiente` coincide con `ambiente.total`. El objeto `ambiente` desglosa sus casos públicos por estado actual y categoría. Para contrastarlo con `GET /cauce/api/reports/public?scope=ambiente`, filtra las fichas por procedencia operativa.
 
-`participationByOrigin` entrega `publicTotal` y `countsByStatus` para cada procedencia de la portada de Participación (`operational` y `synthetic`). El archivo histórico oficial queda fuera de ambas series.
+`participationByOrigin` entrega el mismo cálculo para `operational` y `synthetic`, incluido `receivedTotal`, los estados y los cruces de ámbito y categoría. Los históricos oficiales aparecen en `historicalBySource`. Ver [el contrato de indicadores](indicators.md).
 
 ## Seguimiento interno
 

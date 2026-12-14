@@ -1,4 +1,6 @@
-<section class="section" aria-labelledby="resource-search-{instance}">
+<f:if condition="{scope} == 'transparencia'"><f:asset.css identifier="cauce-transparency" href="EXT:tambored_sitepackage/Resources/Public/Css/transparency.css" /></f:if>
+<f:variable name="searchTheme"><f:if condition="{scope} == 'transparencia'">trans-assistance</f:if></f:variable>
+<section class="section {searchTheme}" aria-labelledby="resource-search-{instance}">
     <div class="wrap resource-search">
         <div class="search-sheet__title-wrap" style="margin-bottom:0.65rem;">
             <h2 id="resource-search-{instance}" style="margin:0;">{heading}</h2>
@@ -14,11 +16,7 @@
                 <button class="btn-solid" type="submit">Buscar</button>
             </div>
             <f:if condition="{scope} == 'transparencia'">
-                <div class="srv-presets" aria-label="Ejemplos de consulta documental">
-                    <button type="button" class="srv-preset-chip" data-resource-example="Ejecución presupuestal en Tambopata">Ejecución presupuestal</button>
-                    <button type="button" class="srv-preset-chip" data-resource-example="Plan vial y mantenimiento de vías">Plan vial y vías</button>
-                    <button type="button" class="srv-preset-chip" data-resource-example="Residuos sólidos y drenajes">Residuos y drenajes</button>
-                </div>
+                <div class="trans-presets" data-trans-query-examples aria-label="Temas del catálogo"></div>
             </f:if>
             <f:if condition="{scope} == 'turismo'">
                 <div class="srv-presets" aria-label="Ejemplos de preferencias turísticas">
@@ -48,7 +46,13 @@
             </f:if>
             <div class="resource-search__meta">
                 <span class="resource-search__hint">Búsqueda directa en contenidos publicados; asistencia inteligente solo ante consultas ambiguas.</span>
-                <label class="resource-search__assist"><input type="checkbox" name="directOnly" /> Solo búsqueda directa</label>
+                <label class="resource-search__assist">
+                    <f:if condition="{scope} == 'transparencia'">
+                        <f:then><input type="checkbox" name="directOnly" checked="checked" /></f:then>
+                        <f:else><input type="checkbox" name="directOnly" /></f:else>
+                    </f:if>
+                    Solo búsqueda directa
+                </label>
             </div>
         </form>
         <p class="resource-search__status" data-resource-status aria-live="polite"></p>

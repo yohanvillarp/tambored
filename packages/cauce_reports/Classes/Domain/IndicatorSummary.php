@@ -14,6 +14,7 @@ final class IndicatorSummary
     {
         $byStatus = [
             ReportStatus::PENDING => 0,
+            ReportStatus::NEEDS_INFORMATION => 0,
             ReportStatus::PUBLISHED => 0,
             ReportStatus::INTERVENTION => 0,
             ReportStatus::RESOLVED => 0,
@@ -22,6 +23,7 @@ final class IndicatorSummary
         $byScope = ['participacion' => 0, 'ambiente' => 0];
         $publicByScopeStatus = array_fill_keys(array_keys($byScope), array_fill_keys(ReportStatus::PUBLIC_STATUSES, 0));
         $environmentByCategory = [];
+        $publicByCategory = array_fill_keys(array_keys($byScope), []);
         foreach ($rows as $row) {
             $status = $row['status'];
             if (isset($byStatus[$status])) {
@@ -30,8 +32,9 @@ final class IndicatorSummary
             if (ReportStatus::isPublic($status) && isset($byScope[$row['scope']])) {
                 $byScope[$row['scope']]++;
                 $publicByScopeStatus[$row['scope']][$status]++;
+                $category = ($row['category'] ?? '') ?: 'sin_categoria';
+                $publicByCategory[$row['scope']][$category] = ($publicByCategory[$row['scope']][$category] ?? 0) + 1;
                 if ($row['scope'] === 'ambiente') {
-                    $category = ($row['category'] ?? '') ?: 'sin_categoria';
                     $environmentByCategory[$category] = ($environmentByCategory[$category] ?? 0) + 1;
                 }
             }
@@ -40,9 +43,11 @@ final class IndicatorSummary
         return [
             'source' => 'tx_caucereports_report',
             'generatedBy' => 'code',
+            'receivedTotal' => count($rows),
             'countsByStatus' => $byStatus,
             'countsByScope' => $byScope,
             'publicByScopeStatus' => $publicByScopeStatus,
+            'publicByCategory' => array_map(static fn (array $counts): object => (object)$counts, $publicByCategory),
             'publicTotal' => $byStatus[ReportStatus::PUBLISHED] + $byStatus[ReportStatus::INTERVENTION] + $byStatus[ReportStatus::RESOLVED],
             'ambiente' => ['total' => $byScope['ambiente']]
                 + $publicByScopeStatus['ambiente']

@@ -1,610 +1,158 @@
 import { getPublicIndicators } from './public-indicators';
-import { animateFeedbackReveal, animateStageSwap } from './motion';
+import { CATEGORY_LABELS } from './public-report-data';
+import { date, getDocuments, link, node, number, type PublishedDocument } from './transparency-data';
+import { initTransparencyCases } from './transparency-cases';
+import { initDocumentLibrary } from './transparency-library';
 
-interface DocumentFinding {
-  claim: string;
-  page: number;
-  quote: string;
-}
-
-interface PublishedDocument {
-  title: string;
-  meta: string;
-  date: string;
-  summary: string;
-  fileUrl?: string;
-  sourceUrl?: string;
-  findings: DocumentFinding[];
-}
-
-const STATUS_LABELS: Record<string, string> = {
+export const REPORT_STATES: Record<string, string> = {
+  pending_moderation: 'En revisión',
+  needs_information: 'Requiere información',
   published: 'Publicado',
   in_intervention: 'En intervención',
   resolved: 'Resuelto',
+  rejected: 'Cerrado sin publicación',
 };
 
-const STATUS_LEVEL: Record<string, number> = {
-  published: 2,
-  in_intervention: 3,
-  resolved: 4,
-};
+const SCOPE: Record<string, string> = { participacion: 'Ciudad y vía pública', ambiente: 'Medio ambiente' };
 
-function initProportionalBars(): void {
-  const container = document.querySelector<HTMLElement>('[data-trans-bars]');
-  if (!container) return;
-
-  getPublicIndicators()
-    .then((data) => {
-      if (!data) return;
-
-      const setBar = (key: string, count: number, denom: number) => {
-        const pct = denom > 0 ? Math.round((count / denom) * 100) : 0;
-        const seg = container.querySelector<HTMLElement>(`[data-seg="${key}"]`);
-        const pctEl = container.querySelector<HTMLElement>(`[data-pct="${key}"]`);
-        if (seg) seg.style.width = `${pct}%`;
-        if (pctEl) pctEl.textContent = `${pct}% (${count})`;
-      };
-
-      const filter = container.querySelector<HTMLSelectElement>('[data-indicator-scope]');
-      const renderByState = () => {
-        const scope = filter?.value || 'all';
-        const counts = scope === 'all' ? data.countsByStatus : data.publicByScopeStatus?.[scope];
-        const pub = Number(counts?.published || 0);
-        const active = Number(counts?.in_intervention || 0);
-        const closed = Number(counts?.resolved || 0);
-        const total = pub + active + closed;
-        const totalLabel = container.querySelector<HTMLElement>('[data-trans-total-label]');
-        if (totalLabel) totalLabel.textContent = `${total} casos públicos`;
-        setBar('published', pub, total);
-        setBar('in_intervention', active, total);
-        setBar('resolved', closed, total);
-      };
-      filter?.addEventListener('change', renderByState);
-      renderByState();
-      const urban = Number(data.countsByScope?.participacion ?? 0);
-      const env = Number(data.countsByScope?.ambiente ?? 0);
-      const scopeTotal = urban + env;
-
-      setBar('participacion', urban, scopeTotal);
-      setBar('ambiente', env, scopeTotal);
-    })
-    .catch(() => {});
+function countRows(list: HTMLElement, entries: [string, number][]): void {
+  list.replaceChildren(...entries.map(([label, count]) => {
+    const item = node('div');
+    item.append(node('dt', label), node('dd', number.format(count)));
+    return item;
+  }));
 }
 
-function initTraceabilityExplorer(): void {
-  const root = document.querySelector<HTMLElement>('[data-trans-traceability]');
-  if (!root) return;
-
-  const listEl = root.querySelector<HTMLElement>('[data-trace-list]');
-  const stageEl = root.querySelector<HTMLElement>('[data-trace-stage]');
-  const codeEl = root.querySelector<HTMLElement>('[data-trace-code]');
-  const statusEl = root.querySelector<HTMLElement>('[data-trace-status]');
-  const titleEl = root.querySelector<HTMLElement>('[data-trace-title]');
-  const descEl = root.querySelector<HTMLElement>('[data-trace-desc]');
-  const stepItems = root.querySelectorAll<HTMLElement>('[data-trace-steps] .trace-step');
-
-  if (!listEl) return;
-
-  const selectReport = (report: any, buttons: HTMLButtonElement[], activeBtn: HTMLButtonElement) => {
-    buttons.forEach((b) => b.setAttribute('aria-selected', String(b === activeBtn)));
-
-    if (codeEl) codeEl.textContent = String(report.publicCode || '—');
-    if (statusEl) {
-      statusEl.textContent = STATUS_LABELS[report.status] || String(report.status || '');
-      statusEl.className = `status-tag status-tag--${report.status}`;
-    }
-    if (titleEl) titleEl.textContent = String(report.title || '');
-    if (descEl) descEl.textContent = String(report.description || '');
-
-    const reached = STATUS_LEVEL[report.status] || 2;
-    stepItems.forEach((step) => {
-      const n = Number(step.getAttribute('data-step') || 0);
-      step.classList.toggle('is-reached', n <= reached);
-      step.classList.toggle('is-current', n === reached);
-    });
-
-    animateStageSwap(stageEl);
-
-    // Mostrar evidencias antes/después del caso seleccionado también en Transparencia
-    if (stageEl) {
-      let evBox = stageEl.querySelector<HTMLElement>('[data-trace-evidence]');
-      if (!evBox) {
-        evBox = document.createElement('div');
-        evBox.className = 'trace-evidence';
-        evBox.setAttribute('data-trace-evidence', '');
-        stageEl.appendChild(evBox);
-      }
-      evBox.innerHTML = '';
-
-      const evList = Array.isArray(report.evidence) ? report.evidence : [];
-      const before = evList.find((e: any) => e.role === 'before' && e.url);
-      const after = evList.find((e: any) => e.role === 'after' && e.url);
-
-      if (before && after) {
-        const compare = document.createElement('div');
-        compare.className = 'trace-compare';
-
-        const compareHead = document.createElement('div');
-        compareHead.className = 'trace-compare__head';
-        const compareTitle = document.createElement('strong');
-        compareTitle.textContent = 'Comparación visual antes y después';
-        const compareHint = document.createElement('span');
-        compareHint.textContent = 'Desliza para contrastar la evidencia inicial y la intervención';
-        compareHead.appendChild(compareTitle);
-        compareHead.appendChild(compareHint);
-
-        const stage = document.createElement('div');
-        stage.className = 'trace-compare__stage';
-        stage.style.setProperty('--compare-pos', '50%');
-
-        const afterImg = document.createElement('img');
-        afterImg.src = String(after.url);
-        afterImg.alt = `Después · Intervención — ${report.publicCode}`;
-        afterImg.className = 'trace-compare__img trace-compare__img--after';
-
-        const beforeLayer = document.createElement('div');
-        beforeLayer.className = 'trace-compare__before-clip';
-        const beforeImg = document.createElement('img');
-        beforeImg.src = String(before.url);
-        beforeImg.alt = `Antes · Evidencia inicial — ${report.publicCode}`;
-        beforeImg.className = 'trace-compare__img trace-compare__img--before';
-        beforeLayer.appendChild(beforeImg);
-
-        const divider = document.createElement('div');
-        divider.className = 'trace-compare__divider';
-        divider.setAttribute('aria-hidden', 'true');
-
-        const badgeBefore = document.createElement('span');
-        badgeBefore.className = 'trace-compare__tag trace-compare__tag--left';
-        badgeBefore.textContent = 'Antes';
-
-        const badgeAfter = document.createElement('span');
-        badgeAfter.className = 'trace-compare__tag trace-compare__tag--right';
-        badgeAfter.textContent = 'Después';
-
-        const range = document.createElement('input');
-        range.type = 'range';
-        range.min = '0';
-        range.max = '100';
-        range.value = '50';
-        range.className = 'trace-compare__range';
-        range.setAttribute('aria-label', `Comparar antes y después del caso ${report.publicCode}`);
-        range.addEventListener('input', () => {
-          stage.style.setProperty('--compare-pos', `${range.value}%`);
-        });
-
-        stage.appendChild(afterImg);
-        stage.appendChild(beforeLayer);
-        stage.appendChild(divider);
-        stage.appendChild(badgeBefore);
-        stage.appendChild(badgeAfter);
-        stage.appendChild(range);
-
-        compare.appendChild(compareHead);
-        compare.appendChild(stage);
-        evBox.appendChild(compare);
-      } else if (before || after) {
-        const grid = document.createElement('div');
-        grid.className = 'trace-evidence__grid';
-
-        const addSlot = (label: string, ev: any, emptyMsg: string) => {
-          const fig = document.createElement('figure');
-          fig.className = 'trace-evidence__item';
-          const cap = document.createElement('figcaption');
-          cap.textContent = label;
-          fig.appendChild(cap);
-
-          if (ev?.url) {
-            const img = document.createElement('img');
-            img.src = String(ev.url);
-            img.alt = `${label} — ${report.publicCode}`;
-            img.loading = 'lazy';
-            fig.appendChild(img);
-          } else {
-            const p = document.createElement('p');
-            p.className = 'trace-evidence__empty';
-            p.textContent = emptyMsg;
-            fig.appendChild(p);
-          }
-          grid.appendChild(fig);
-        };
-
-        addSlot('Antes · Evidencia inicial', before, 'Sin fotografía inicial pública');
-        addSlot('Después · Intervención', after, 'Pendiente de fotografía posterior');
-        evBox.appendChild(grid);
-      }
-    }
-  };
-
-  fetch('/cauce/api/reports/public', { headers: { Accept: 'application/json' } })
-    .then((r) => (r.ok ? r.json() : { reports: [] }))
-    .then((data) => {
-      const reports = Array.isArray(data.reports) ? data.reports : [];
-      listEl.innerHTML = '';
-
-      if (reports.length === 0) {
-        const empty = document.createElement('p');
-        empty.style.color = 'var(--ink-muted)';
-        empty.style.fontSize = '14px';
-        empty.textContent = 'No hay casos públicos disponibles para trazabilidad todavía.';
-        listEl.appendChild(empty);
-        return;
-      }
-
-      const buttons: HTMLButtonElement[] = [];
-      reports.forEach((report: any, idx: number) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'trace-btn';
-        btn.setAttribute('role', 'option');
-        btn.setAttribute('aria-selected', String(idx === 0));
-
-        const top = document.createElement('span');
-        top.className = 'trace-btn__top';
-
-        const code = document.createElement('span');
-        code.className = 'mono';
-        code.textContent = String(report.publicCode || '');
-
-        const tag = document.createElement('span');
-        tag.className = `status-tag status-tag--${report.status}`;
-        tag.textContent = STATUS_LABELS[report.status] || String(report.status || '');
-
-        top.appendChild(code);
-        top.appendChild(tag);
-
-        const title = document.createElement('strong');
-        title.textContent = String(report.title || '');
-
-        btn.appendChild(top);
-        btn.appendChild(title);
-        buttons.push(btn);
-        listEl.appendChild(btn);
-
-        btn.addEventListener('click', () => selectReport(report, buttons, btn));
-      });
-
-      selectReport(reports[0], buttons, buttons[0]);
-    })
-    .catch(() => {
-      listEl.textContent = 'No se pudo cargar la trazabilidad de casos.';
-    });
-}
-
-function initDocReadingRoom(): void {
-  const room = document.querySelector<HTMLElement>('[data-trans-doc-room]');
-  if (!room) return;
-
-  const sidebar = room.querySelector<HTMLElement>('.doc-room__sidebar');
-  const stageEl = room.querySelector<HTMLElement>('[data-doc-stage]');
-  const metaEl = room.querySelector<HTMLElement>('[data-doc-meta]');
-  const dateEl = room.querySelector<HTMLElement>('[data-doc-date]');
-  const titleEl = room.querySelector<HTMLElement>('[data-doc-title]');
-  const summaryEl = room.querySelector<HTMLElement>('[data-doc-summary]');
-  const findingsWrap = room.querySelector<HTMLElement>('[data-doc-findings-wrap]');
-  const findingsEl = room.querySelector<HTMLElement>('[data-doc-findings]');
-  const quoteBox = room.querySelector<HTMLElement>('[data-doc-quote-box]');
-  const quotePageEl = room.querySelector<HTMLElement>('[data-doc-quote-page]');
-  const quoteTextEl = room.querySelector<HTMLElement>('[data-doc-quote-text]');
-  const downloadEl = room.querySelector<HTMLAnchorElement>('[data-doc-download]');
-  const searchInput = room.querySelector<HTMLInputElement>('[data-doc-search]');
-  const modeTabs = room.querySelector<HTMLElement>('[data-doc-mode-tabs]');
-  const singleView = room.querySelector<HTMLElement>('[data-doc-single-view]');
-  const compareView = room.querySelector<HTMLElement>('[data-doc-compare-view]');
-  const selectA = room.querySelector<HTMLSelectElement>('[data-doc-select-a]');
-  const selectB = room.querySelector<HTMLSelectElement>('[data-doc-select-b]');
-  const compareGrid = room.querySelector<HTMLElement>('[data-doc-compare-grid]');
-
-  let activeDocs: PublishedDocument[] = [];
-  let filteredIndices: number[] = [];
-
-  const renderCompareCard = (doc: PublishedDocument): HTMLElement => {
-    const col = document.createElement('article');
-    col.className = 'doc-compare__card';
-
-    const meta = document.createElement('span');
-    meta.className = 'mono doc-compare__meta';
-    meta.textContent = `${doc.date} · ${doc.meta}`;
-
-    const h3 = document.createElement('h3');
-    h3.textContent = doc.title;
-
-    const summary = document.createElement('p');
-    summary.className = 'doc-compare__summary';
-    summary.textContent = doc.summary;
-
-    col.appendChild(meta);
-    col.appendChild(h3);
-    col.appendChild(summary);
-
-    if (doc.findings.length > 0) {
-      const ul = document.createElement('ul');
-      ul.className = 'doc-compare__findings';
-      doc.findings.forEach((f) => {
-        const li = document.createElement('li');
-        const pBadge = document.createElement('span');
-        pBadge.className = 'mono doc-compare__page';
-        pBadge.textContent = `Pág. ${f.page}`;
-        const claim = document.createElement('strong');
-        claim.textContent = f.claim;
-        const quote = document.createElement('p');
-        quote.textContent = `«${f.quote}»`;
-        li.appendChild(pBadge);
-        li.appendChild(claim);
-        li.appendChild(quote);
-        ul.appendChild(li);
-      });
-      col.appendChild(ul);
-    }
-
-    if (doc.fileUrl || doc.sourceUrl) {
-      const a = document.createElement('a');
-      a.className = 'cta cta--outline';
-      a.href = doc.fileUrl || doc.sourceUrl || '';
-      if (!doc.fileUrl) a.textContent = 'Consultar fuente oficial';
-      a.target = '_blank';
-      a.rel = 'noopener';
-      a.textContent = 'Abrir PDF original';
-      col.appendChild(a);
-    }
-
-    return col;
-  };
-
-  const renderCompare = () => {
-    if (!compareGrid || !selectA || !selectB || activeDocs.length < 2) return;
-    const idxA = Number(selectA.value) || 0;
-    const idxB = Number(selectB.value) || 1;
-    compareGrid.innerHTML = '';
-    if (activeDocs[idxA]) compareGrid.appendChild(renderCompareCard(activeDocs[idxA]));
-    if (activeDocs[idxB]) compareGrid.appendChild(renderCompareCard(activeDocs[idxB]));
-    animateStageSwap(compareGrid);
-  };
-
-  const populateCompareSelectors = () => {
-    if (!selectA || !selectB) return;
-    if (modeTabs) modeTabs.hidden = activeDocs.length < 2;
-    if (activeDocs.length < 2) return;
-
-    [selectA, selectB].forEach((sel, selIdx) => {
-      sel.innerHTML = '';
-      activeDocs.forEach((doc, idx) => {
-        const opt = document.createElement('option');
-        opt.value = String(idx);
-        opt.textContent = doc.title;
-        if (idx === Math.min(selIdx, activeDocs.length - 1)) opt.selected = true;
-        sel.appendChild(opt);
-      });
-    });
-
-    renderCompare();
-  };
-
-  const renderSidebarList = (indices: number[]) => {
-    if (!sidebar) return;
-    sidebar.innerHTML = '';
-    if (indices.length === 0) {
-      setSidebarState('empty', 'Sin coincidencias', 'Prueba con otra palabra clave para encontrar documentos o hallazgos.');
-      return;
-    }
-
-    indices.forEach((docIdx, pos) => {
-      const doc = activeDocs[docIdx];
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'doc-item';
-      btn.setAttribute('role', 'tab');
-      btn.setAttribute('aria-selected', String(pos === 0));
-      btn.setAttribute('data-doc-index', String(docIdx));
-
-      const wrap = document.createElement('span');
-      const strong = document.createElement('strong');
-      strong.className = 'doc-item__title';
-      strong.textContent = doc.title;
-      const meta = document.createElement('span');
-      meta.className = 'doc-item__meta';
-      meta.textContent = doc.meta;
-      wrap.appendChild(strong);
-      wrap.appendChild(meta);
-
-      btn.appendChild(wrap);
-      btn.addEventListener('click', () => renderDoc(docIdx));
-      sidebar.appendChild(btn);
-    });
-  };
-
-  const setSidebarState = (tone: 'loading' | 'empty' | 'error', title: string, detail: string, onRetry?: () => void) => {
-    if (!sidebar) return;
-    sidebar.innerHTML = '';
-    const box = document.createElement('div');
-    box.className = `cauce-state-box cauce-state-box--${tone}`;
-    box.setAttribute('role', tone === 'error' ? 'alert' : 'status');
-    const strong = document.createElement('strong');
-    strong.textContent = title;
-    const p = document.createElement('p');
-    p.textContent = detail;
-    box.appendChild(strong);
-    box.appendChild(p);
-    if (onRetry) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'cta cta--outline';
-      btn.style.marginTop = '12px';
-      btn.textContent = 'Reintentar carga';
-      btn.addEventListener('click', onRetry);
-      box.appendChild(btn);
-    }
-    sidebar.appendChild(box);
-  };
-
-  const showFinding = (finding: DocumentFinding) => {
-    if (quoteBox) quoteBox.hidden = false;
-    if (quotePageEl) quotePageEl.textContent = `Página ${finding.page} · Cita textual`;
-    if (quoteTextEl) quoteTextEl.textContent = finding.quote;
-    animateFeedbackReveal(quoteBox);
-  };
-
-  const renderDoc = (index: number) => {
-    const doc = activeDocs[index];
-    if (!doc || !findingsEl) return;
-
-    room.querySelectorAll<HTMLButtonElement>('[data-doc-index]').forEach((btn) => {
-      btn.setAttribute('aria-selected', String(Number(btn.getAttribute('data-doc-index')) === index));
-    });
-
-    if (metaEl) metaEl.textContent = doc.meta;
-    if (dateEl) dateEl.textContent = doc.date;
-    if (titleEl) titleEl.textContent = doc.title;
-    if (summaryEl) summaryEl.textContent = doc.summary;
-    if (downloadEl) {
-      if (doc.fileUrl || doc.sourceUrl) {
-        downloadEl.href = doc.fileUrl || doc.sourceUrl || '';
-        downloadEl.textContent = doc.fileUrl ? 'Descargar PDF' : 'Consultar fuente oficial';
-        downloadEl.hidden = false;
-      } else {
-        downloadEl.hidden = true;
-      }
-    }
-
-    findingsEl.innerHTML = '';
-    if (doc.findings.length > 0) {
-      if (findingsWrap) findingsWrap.hidden = false;
-      doc.findings.forEach((finding, idx) => {
-        const li = document.createElement('li');
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'doc-finding-btn';
-        btn.setAttribute('aria-pressed', String(idx === 0));
-
-        const pageBadge = document.createElement('span');
-        pageBadge.className = 'mono doc-finding-btn__page';
-        pageBadge.textContent = `Pág. ${finding.page}`;
-
-        const claimSpan = document.createElement('span');
-        claimSpan.textContent = finding.claim;
-
-        btn.appendChild(pageBadge);
-        btn.appendChild(claimSpan);
-        li.appendChild(btn);
-        findingsEl.appendChild(li);
-
-        btn.addEventListener('click', () => {
-          findingsEl.querySelectorAll('.doc-finding-btn').forEach((b) => b.setAttribute('aria-pressed', 'false'));
-          btn.setAttribute('aria-pressed', 'true');
-          showFinding(finding);
-        });
-      });
-      showFinding(doc.findings[0]);
-    } else {
-      if (findingsWrap) findingsWrap.hidden = true;
-      if (quoteBox) quoteBox.hidden = true;
-    }
-
-    animateStageSwap(stageEl);
-  };
-
-  const loadDocuments = () => {
-    setSidebarState('loading', 'Cargando documentos…', 'Consultando el repositorio documental de Cauce.');
-
-    fetch('/cauce/api/documents', { headers: { Accept: 'application/json' } })
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
-      .then((data) => {
-        const docs = Array.isArray(data?.documents) ? data.documents : [];
-        activeDocs = docs.map((d: any) => ({
-          title: String(d.title || ''),
-          meta: d.simulated ? 'Documento de referencia' : [d.issuer || 'Documento oficial', d.issuedOn].filter(Boolean).join(' · '),
-          date: String(d.identifier || 'Documento'),
-          summary: String(d.summary || ''),
-          fileUrl: d.fileUrl ? String(d.fileUrl) : undefined,
-          sourceUrl: String(d.sourceUrl || '').startsWith('https://') ? String(d.sourceUrl) : undefined,
-          findings: Array.isArray(d.findings)
-            ? d.findings.map((f: any) => ({
-                claim: String(f.claim || ''),
-                page: Number(f.page || 1),
-                quote: String(f.quote || ''),
-              }))
-            : [],
-        }));
-
-        if (activeDocs.length === 0) {
-          setSidebarState(
-            'empty',
-            'Sin documentos publicados',
-            'Actualmente no hay documentos públicos disponibles en el repositorio.'
-          );
-          if (metaEl) metaEl.textContent = 'Repositorio documental';
-          if (dateEl) dateEl.textContent = '';
-          if (titleEl) titleEl.textContent = 'No hay documentos publicados';
-          if (summaryEl) summaryEl.textContent = 'Cuando se publiquen documentos aparecerán aquí junto con su enlace al archivo original.';
-          if (findingsWrap) findingsWrap.hidden = true;
-          if (quoteBox) quoteBox.hidden = true;
-          if (downloadEl) downloadEl.hidden = true;
-          return;
-        }
-
-        filteredIndices = activeDocs.map((_, i) => i);
-        renderSidebarList(filteredIndices);
-        populateCompareSelectors();
-        renderDoc(0);
-      })
-      .catch(() => {
-        activeDocs = [];
-        setSidebarState(
-          'error',
-          'No se pudieron cargar los documentos',
-          'Ocurrió un error al consultar el repositorio documental.',
-          loadDocuments
-        );
-        if (metaEl) metaEl.textContent = 'Error de conexión';
-        if (dateEl) dateEl.textContent = '';
-        if (titleEl) titleEl.textContent = 'Sala documental temporalmente no disponible';
-        if (summaryEl) summaryEl.textContent = 'Intenta recargar la lista de documentos desde el panel lateral.';
-        if (findingsWrap) findingsWrap.hidden = true;
-        if (quoteBox) quoteBox.hidden = true;
-        if (downloadEl) downloadEl.hidden = true;
-      });
-  };
-
-  searchInput?.addEventListener('input', () => {
-    const q = searchInput.value.trim().toLowerCase();
-    filteredIndices = activeDocs
-      .map((doc, idx) => ({ doc, idx }))
-      .filter(({ doc }) => {
-        if (!q) return true;
-        const hay = `${doc.title} ${doc.summary} ${doc.date} ${doc.findings.map((f) => `${f.claim} ${f.quote}`).join(' ')}`.toLowerCase();
-        return hay.includes(q);
-      })
-      .map(({ idx }) => idx);
-
-    renderSidebarList(filteredIndices);
-    if (filteredIndices.length > 0) renderDoc(filteredIndices[0]);
-  });
-
-  if (modeTabs && singleView && compareView) {
-    const tabs = Array.from(modeTabs.querySelectorAll<HTMLButtonElement>('[data-doc-mode]'));
-    tabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        const mode = tab.getAttribute('data-doc-mode') || 'single';
-        tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
-        const isCompare = mode === 'compare';
-        singleView.hidden = isCompare;
-        compareView.hidden = !isCompare;
-        if (isCompare) renderCompare();
-      });
-    });
+function documentLink(document: PublishedDocument, library: string | undefined): HTMLAnchorElement | null {
+  if (library) {
+    const url = new URL(library, location.origin);
+    url.searchParams.set('documento', document.identifier);
+    url.hash = 'lectura-documental';
+    return link(url.href, document.title);
   }
+  return link(document.fileUrl ?? (document.sourceUrl || null), document.title);
+}
 
-  selectA?.addEventListener('change', renderCompare);
-  selectB?.addEventListener('change', renderCompare);
+function initOverview(root: HTMLElement): void {
+  const status = root.querySelector<HTMLElement>('[data-overview-status]')!;
+  void getPublicIndicators().then(data => {
+    root.querySelector('[data-overview-total]')!.textContent = number.format(data.receivedTotal);
+    root.querySelector('[data-overview-public]')!.textContent = number.format(data.publicTotal);
+    root.querySelector('[data-overview-resolved]')!.textContent = number.format(data.countsByStatus.resolved);
+    status.hidden = true;
+    const demo = root.querySelector<HTMLElement>('[data-overview-demo]')!;
+    if (data.participationByOrigin.synthetic.receivedTotal > 0) {
+      demo.hidden = false;
+      demo.textContent = `Escenario de demostración · ${number.format(data.participationByOrigin.synthetic.receivedTotal)} reportes simulados consultables en Indicadores.`;
+    }
+  }).catch(() => { status.textContent = 'Los indicadores están temporalmente fuera de servicio.'; });
+  const sources = root.querySelector('[data-overview-sources]')!;
+  const recent = root.querySelector('[data-overview-documents]')!;
+  const library = root.querySelector<HTMLAnchorElement>('[data-trans-library-link]')?.href;
+  const row = (title: string, meta: string, anchor: HTMLAnchorElement | null) => {
+    const item = node('li');
+    item.append(node('small', meta), anchor ?? node('strong', title));
+    return item;
+  };
+  void getDocuments().then(items => {
+    const sourcesFound = items.filter(doc => doc.dataset !== null);
+    const recentFound = items.filter(doc => doc.resourceType !== 'dataset')
+      .sort((a, b) => (b.issuedOn ?? '').localeCompare(a.issuedOn ?? '')).slice(0, 3);
+    sources.replaceChildren(...(sourcesFound.length ? sourcesFound.map(doc => row(
+      doc.title, doc.dataset?.publisher ?? doc.issuer, documentLink(doc, library),
+    )) : [node('li', 'Aún no hay fuentes territoriales publicadas.')]));
+    recent.replaceChildren(...(recentFound.length ? recentFound.map(doc => row(
+      doc.title, date(doc.issuedOn) || (doc.simulated ? 'Documento simulado' : 'Referencia externa'), documentLink(doc, library),
+    )) : [node('li', 'Aún no hay documentos publicados.')]));
+  }).catch(() => {
+    for (const list of [sources, recent]) list.replaceChildren(node('li', 'El repositorio no está disponible en este momento.'));
+  });
+}
 
-  loadDocuments();
+function distribution(el: HTMLElement, rows: [string, number][]): void {
+  const total = rows.reduce((sum, [, count]) => sum + count, 0);
+  const list = node('ul', '', 'trans-bars');
+  for (const [label, count] of rows) {
+    const ratio = total ? count / total * 100 : 0;
+    const row = node('li');
+    const line = node('div');
+    line.append(node('span', label), node('strong', `${number.format(count)} · ${Math.round(ratio)} %`));
+    const track = node('span', '', 'trans-bars__track');
+    track.setAttribute('aria-hidden', 'true');
+    const fill = node('span');
+    fill.style.inlineSize = `${ratio}%`;
+    track.append(fill);
+    row.append(line, track);
+    list.append(row);
+  }
+  el.replaceChildren(node('p', total ? `Base: ${number.format(total)} casos públicos` : 'Sin casos públicos para esta selección.', 'trans-note'));
+  if (total) el.append(list);
+}
+
+function initIndicators(root: HTMLElement): void {
+  const origin = root.querySelector<HTMLSelectElement>('[data-indicator-origin]')!;
+  const scope = root.querySelector<HTMLSelectElement>('[data-indicator-scope]')!;
+  const status = root.querySelector<HTMLElement>('[data-indicator-status]')!;
+  const description = root.querySelector<HTMLElement>('[data-indicator-description]')!;
+  const historical = root.querySelector('[data-indicator-sources]')!;
+  const publicData = getPublicIndicators();
+  void publicData.then(data => {
+    for (const [key, label] of Object.entries(SCOPE)) scope.add(new Option(label, key));
+    const render = () => {
+      const simulated = origin.value === 'synthetic';
+      const stats = data.participationByOrigin[simulated ? 'synthetic' : 'operational'];
+      description.hidden = false;
+      description.textContent = simulated
+        ? 'Escenario simulado. Estas cifras ilustran el recorrido editorial de los casos de demostración.'
+        : 'Actividad operativa de Cauce. Los casos de referencia y los históricos oficiales se consultan por separado.';
+      countRows(root.querySelector('[data-indicator-kpis]')!, [
+        ['Recibidos', stats.receivedTotal], ['En revisión', stats.countsByStatus.pending_moderation],
+        ['Requieren información', stats.countsByStatus.needs_information], ['Registros públicos', stats.publicTotal],
+        ['Cerrados sin publicación', stats.countsByStatus.rejected],
+      ]);
+      const selected = scope.value;
+      const states = selected ? stats.publicByScopeStatus[selected] : stats.countsByStatus;
+      distribution(root.querySelector('[data-indicator-states]')!, ['published', 'in_intervention', 'resolved'].map(key => [REPORT_STATES[key], states?.[key] ?? 0]));
+      const combined = new Map<string, number>();
+      for (const counts of (selected ? [stats.publicByCategory[selected]] : Object.values(stats.publicByCategory))) {
+        for (const [key, count] of Object.entries(counts ?? {})) combined.set(key, (combined.get(key) ?? 0) + count);
+      }
+      distribution(root.querySelector('[data-indicator-categories]')!, Array.from(combined)
+        .sort((a, b) => b[1] - a[1]).map(([key, count]) => [CATEGORY_LABELS[key] ?? 'Sin categoría', count]));
+      status.hidden = true;
+      root.querySelector<HTMLElement>('[data-indicator-charts]')!.hidden = false;
+    };
+    origin.addEventListener('change', render);
+    scope.addEventListener('change', render);
+    render();
+  }).catch(() => { status.textContent = 'No se pudieron cargar los indicadores operativos.'; });
+
+  void Promise.all([publicData, getDocuments()]).then(([data, items]) => {
+    const datasets = items.filter(doc => doc.dataset);
+    historical.replaceChildren(...(datasets.length ? datasets.map(doc => {
+      const dataset = doc.dataset!;
+      const unit = dataset.unit;
+      const section = node('article', '', 'trans-source');
+      section.append(node('p', dataset.publisher, 'trans-eyebrow'), node('h4', doc.title),
+        node('p', `${dataset.coverage} · ${dataset.period}`, 'trans-note'));
+      if (dataset.historicalPrefix !== null) {
+        const count = data.historicalBySource[dataset.historicalPrefix] ?? 0;
+        section.append(node('p', `${number.format(count)} ${unit} en el extracto importado.`, 'trans-source__figure'));
+      } else if (Object.keys(dataset.byProvince).length) {
+        const list = node('dl', '', 'trans-source__series');
+        countRows(list, Object.entries(dataset.byProvince));
+        section.append(node('p', 'Unidad: denuncias registradas por provincia, según el extracto agregado.'), list);
+      }
+      const original = link(doc.sourceUrl, 'Consultar fuente oficial ↗');
+      if (original) section.append(original);
+      return section;
+    }) : [node('p', 'Aún no hay conjuntos oficiales publicados.')]));
+  }).catch(() => { historical.textContent = 'No se pudieron consultar los conjuntos oficiales.'; });
 }
 
 export function initTransparenciaPortal(): void {
-  initProportionalBars();
-  initTraceabilityExplorer();
-  initDocReadingRoom();
+  document.querySelectorAll<HTMLElement>('[data-trans-overview]').forEach(initOverview);
+  document.querySelectorAll<HTMLElement>('[data-trans-indicators]').forEach(initIndicators);
+  document.querySelectorAll<HTMLElement>('[data-trans-traceability]').forEach(root => initTransparencyCases(root, REPORT_STATES));
+  document.querySelectorAll<HTMLElement>('[data-trans-doc-room]').forEach(initDocumentLibrary);
 }

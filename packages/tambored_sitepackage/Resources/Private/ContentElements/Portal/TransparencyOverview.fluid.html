@@ -1,13 +1,32 @@
-<section class="section-band">
+<f:asset.css identifier="cauce-transparency" href="EXT:tambored_sitepackage/Resources/Public/Css/transparency.css" />
+<section class="section-band trans-sheet" data-trans-overview>
     <div class="wrap">
-        <div class="section-intro">
-            <div><h2>Reportes en el registro público</h2></div>
-            <p>Consulta la distribución de casos, el historial de atención y los documentos que explican el contexto. Las cifras proceden de casos operativos.</p>
+        <div class="trans-section-head">
+            <p class="trans-eyebrow">Registro de Participación</p>
+            <h2><f:if condition="{data.header}"><f:then>{data.header}</f:then><f:else>Actividad registrada en Cauce</f:else></f:if></h2>
+            <p><f:if condition="{data.subheader}"><f:then>{data.subheader}</f:then><f:else>Los reportes recibidos incluyen los casos que aún están en revisión. Un caso entra al registro público cuando lo aprueba Moderación.</f:else></f:if></p>
         </div>
-        <div class="ledger-figures" data-cauce-live-indicators>
-            <div class="ledger-figure"><span class="ledger-figure__num tabular" data-kpi="publicTotal">—</span><span class="ledger-figure__label">Casos públicos</span></div>
-            <div class="ledger-figure"><span class="ledger-figure__num tabular" data-kpi="in_intervention">—</span><span class="ledger-figure__label">En intervención</span></div>
-            <div class="ledger-figure"><span class="ledger-figure__num tabular" data-kpi="resolved">—</span><span class="ledger-figure__label">Resueltos</span></div>
+        <dl class="trans-numbers">
+            <div><dt>Reportes recibidos</dt><dd data-overview-total>—</dd></div>
+            <div><dt>Casos en el registro público</dt><dd data-overview-public>—</dd></div>
+            <div><dt>Casos resueltos</dt><dd data-overview-resolved>—</dd></div>
+        </dl>
+        <p data-overview-status role="status">Cargando indicadores…</p>
+        <p class="trans-note" data-overview-demo hidden></p>
+        <div class="trans-index">
+            <section>
+                <h3>Fuentes territoriales</h3>
+                <p>Conjuntos y referencias publicados por sus entidades responsables.</p>
+                <ul class="trans-index-list" data-overview-sources></ul>
+            </section>
+            <section>
+                <h3>Lecturas del repositorio</h3>
+                <p>Documentos con fecha de publicación registrada o disponibles para lectura en PDF.</p>
+                <ul class="trans-index-list" data-overview-documents></ul>
+                <f:for each="{transparencyTools}" as="tool">
+                    <f:if condition="{tool.documentRoom}"><a class="trans-link" data-trans-library-link href="{tool.link}">Abrir la biblioteca <span aria-hidden="true">↗</span></a></f:if>
+                </f:for>
+            </section>
         </div>
     </div>
 </section>

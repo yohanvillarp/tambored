@@ -24,7 +24,7 @@ foreach (PortalComponents::TYPES as $type => [$label, $icon, $description, , $fi
     ];
     $search = PortalComponents::SEARCH[$type] ?? [];
     if ($search !== []) {
-        $fields = 'header;Título en el buscador,subheader;Términos de búsqueda,bodytext;Descripción en el buscador';
+        $fields = $fields ?: 'header;Título en el buscador,subheader;Términos de búsqueda,bodytext;Descripción en el buscador';
         $search += ['title' => $label, 'description' => $description];
     }
     if ($type === 'cauce_resource_search') {

@@ -8,6 +8,7 @@
   "generatedBy": "code",
   "countsByStatus": {
     "pending_moderation": 0,
+    "needs_information": 0,
     "published": 0,
     "in_intervention": 0,
     "resolved": 0,
@@ -17,6 +18,7 @@
     "participacion": 0,
     "ambiente": 0
   },
+  "receivedTotal": 0,
   "publicTotal": 0,
   "ambiente": {
     "total": 0,
@@ -28,8 +30,10 @@
 }
 ```
 
-`publicTotal` suma `published`, `in_intervention` y `resolved`. `countsByScope` y `ambiente` cuentan solo esos mismos estados. `ambiente.byCategory` usa los identificadores de categoría y agrupa las referencias ausentes en `sin_categoria`. Los reportes borrados quedan fuera. Los casos simulados publicados cuentan como registros del sistema.
+Los campos de primer nivel describen exclusivamente la actividad operativa. `receivedTotal` acumula los reportes vigentes de esa procedencia, incluidos los que esperan revisión, requieren información o fueron cerrados sin publicación. `countsByStatus` desglosa sus estados actuales.
 
-Cada cifra se puede contrastar con `GET /cauce/api/reports/public` para los estados públicos y con el módulo Lista para el resto.
+`publicTotal` suma `published`, `in_intervention` y `resolved`. `countsByScope`, `ambiente`, `publicByScopeStatus` y `publicByCategory` desglosan esos mismos casos por ámbito, estado o categoría. Las categorías ausentes se agrupan en `sin_categoria`.
 
-`publicByScopeStatus` cruza ámbito y estado visible para el filtro de Indicadores. Las claves son `participacion` y `ambiente`. Cada ámbito devuelve `published`, `in_intervention` y `resolved`, con ceros si no existen registros. El desglose general del portal permanece disponible.
+`participationByOrigin` contiene el mismo cálculo para `operational` y `synthetic`. Para comprobar su total público, filtra `GET /cauce/api/reports/public` por la procedencia correspondiente. Los registros de prueba, referencias y reportes borrados quedan fuera de ambas series.
+
+`historicalBySource` cuenta los registros históricos importados por conjunto oficial. La biblioteca documental conserva los metadatos, cobertura, unidades y enlaces originales de cada fuente. Las unidades de conjuntos diferentes se presentan por separado.

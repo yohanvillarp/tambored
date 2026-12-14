@@ -1,90 +1,46 @@
-<section class="section-band" data-motion-reveal>
+<f:asset.css identifier="cauce-transparency" href="EXT:tambored_sitepackage/Resources/Public/Css/transparency.css" />
+<section class="section-band trans-sheet" data-trans-indicators>
     <div class="wrap">
-        <details class="mb-3">
-            <summary>Definiciones y alcance</summary>
+        <div class="trans-section-head">
+            <p class="trans-eyebrow">Medición de la actividad</p>
+            <h2><f:if condition="{data.header}"><f:then>{data.header}</f:then><f:else>Indicadores de participación</f:else></f:if></h2>
+            <p><f:if condition="{data.subheader}"><f:then>{data.subheader}</f:then><f:else>Consulta el total acumulado de reportes y su distribución por estado actual. Las fuentes oficiales se presentan por separado al final del análisis.</f:else></f:if></p>
+        </div>
+        <div class="trans-controls trans-controls--compact">
+            <label>Registro <select data-indicator-origin><option value="operational">Actividad operativa</option><option value="synthetic">Escenario simulado</option></select></label>
+        </div>
+        <p class="trans-note" data-indicator-description hidden></p>
+        <dl class="trans-numbers" data-indicator-kpis></dl>
+        <p data-indicator-status role="status">Cargando indicadores…</p>
+        <div class="trans-index" data-indicator-charts hidden>
+            <section>
+                <h3>Estado de los casos públicos</h3>
+                <label class="trans-field">Ámbito <select data-indicator-scope><option value="">Todos los ámbitos</option></select></label>
+                <div data-indicator-states></div>
+            </section>
+            <section>
+                <h3>Categorías de los casos públicos</h3>
+                <div data-indicator-categories></div>
+            </section>
+        </div>
+        <details class="trans-method">
+            <summary>Definiciones y metodología</summary>
             <dl>
-                <dt>En revisión</dt><dd>Reportes recibidos que aún esperan una decisión de moderación.</dd>
-                <dt>Publicado</dt><dd>Casos visibles con revisión concluida, sin una intervención abierta.</dd>
-                <dt>En intervención</dt><dd>Casos públicos con intervención activa.</dd>
-                <dt>Resuelto</dt><dd>Casos públicos con intervención cerrada.</dd>
+                <dt>Recibidos</dt><dd>Reportes registrados en el conjunto seleccionado, incluidos los que aún no se han hecho públicos.</dd>
+                <dt>En revisión</dt><dd>Esperan decisión editorial. Los que requieren información se cuentan por separado.</dd>
+                <dt>Publicados</dt><dd>Están visibles y su estado actual es «Publicado».</dd>
+                <dt>En intervención</dt><dd>Casos públicos cuyo estado actual indica una intervención en curso.</dd>
+                <dt>Resueltos</dt><dd>Casos públicos con estado actual «Resuelto».</dd>
             </dl>
-            <p>El total público suma los tres estados visibles. Las cifras describen la actividad registrada en Cauce.</p>
+            <p>El total público suma Publicados, En intervención y Resueltos. Cada caso cuenta una vez. Las distribuciones describen estados actuales a partir de los registros de TYPO3.</p>
         </details>
-        <div class="section-intro">
-            <div>
-                <h2>Estado actual de la atención ciudadana.</h2>
+        <section class="trans-official">
+            <div class="trans-section-head">
+                <p class="trans-eyebrow">Procedencia externa</p>
+                <h3>Series históricas y conjuntos oficiales</h3>
+                <p>Cada fuente conserva su cobertura, periodo y unidad de medida. Consulta los datos por separado para interpretar correctamente sus alcances.</p>
             </div>
-            <p>
-                Los indicadores cuentan reportes operativos por estado actual y ámbito. La serie temporal requiere más registros representativos.
-            </p>
-        </div>
-
-        <div class="ledger-figures" data-cauce-live-indicators>
-            <div class="ledger-figure" data-motion-item>
-                <div class="ledger-figure__num tabular" data-kpi="publicTotal">—</div>
-                <div class="ledger-figure__label">Reportes públicos</div>
-            </div>
-            <div class="ledger-figure" data-motion-item>
-                <div class="ledger-figure__num tabular" data-kpi="published">—</div>
-                <div class="ledger-figure__label">Publicados</div>
-            </div>
-            <div class="ledger-figure" data-motion-item>
-                <div class="ledger-figure__num tabular" data-kpi="in_intervention">—</div>
-                <div class="ledger-figure__label">En intervención</div>
-            </div>
-            <div class="ledger-figure" data-motion-item>
-                <div class="ledger-figure__num tabular" data-kpi="resolved">—</div>
-                <div class="ledger-figure__label">Resueltos</div>
-            </div>
-            <div class="ledger-figure" data-motion-item>
-                <div class="ledger-figure__num tabular" data-kpi="pending_moderation">—</div>
-                <div class="ledger-figure__label">En revisión</div>
-            </div>
-            <div class="ledger-figure" data-motion-item>
-                <div class="ledger-figure__num tabular" data-kpi="scope_ambiente">—</div>
-                <div class="ledger-figure__label">Ámbito ambiental</div>
-            </div>
-        </div>
-
-        <!-- Barras proporcionales calculadas en vivo desde /cauce/api/indicators -->
-        <div class="trans-bars-grid" data-trans-bars>
-            <div class="trans-bar-block">
-                <div class="trans-bar-block__head">
-                    <h3>Distribución por estado público</h3>
-                    <label for="trans-indicator-scope">Ámbito</label>
-                    <select id="trans-indicator-scope" data-indicator-scope>
-                        <option value="all">Todos</option>
-                        <option value="participacion">Ciudad y vía pública</option>
-                        <option value="ambiente">Medio ambiente</option>
-                    </select>
-                    <span class="mono" data-trans-total-label role="status">Cargando…</span>
-                </div>
-                <div class="trans-stacked" role="img" aria-label="Barra proporcional de reportes por estado público" data-bar-status-track>
-                    <span class="trans-seg trans-seg--published" data-seg="published" style="width:0%"></span>
-                    <span class="trans-seg trans-seg--intervention" data-seg="in_intervention" style="width:0%"></span>
-                    <span class="trans-seg trans-seg--resolved" data-seg="resolved" style="width:0%"></span>
-                </div>
-                <ul class="trans-legend">
-                    <li><span class="trans-swatch trans-seg--published"></span>Publicado <strong class="mono" data-pct="published">0%</strong></li>
-                    <li><span class="trans-swatch trans-seg--intervention"></span>En intervención <strong class="mono" data-pct="in_intervention">0%</strong></li>
-                    <li><span class="trans-swatch trans-seg--resolved"></span>Resuelto <strong class="mono" data-pct="resolved">0%</strong></li>
-                </ul>
-            </div>
-
-            <div class="trans-bar-block">
-                <div class="trans-bar-block__head">
-                    <h3>Distribución por ámbito</h3>
-                    <span class="mono">Participación vs. Ambiente</span>
-                </div>
-                <div class="trans-stacked" role="img" aria-label="Barra proporcional por ámbito" data-bar-scope-track>
-                    <span class="trans-seg trans-seg--urban" data-seg="participacion" style="width:0%"></span>
-                    <span class="trans-seg trans-seg--env" data-seg="ambiente" style="width:0%"></span>
-                </div>
-                <ul class="trans-legend">
-                    <li><span class="trans-swatch trans-seg--urban"></span>Ciudad y vía pública <strong class="mono" data-pct="participacion">0%</strong></li>
-                    <li><span class="trans-swatch trans-seg--env"></span>Medio ambiente <strong class="mono" data-pct="ambiente">0%</strong></li>
-                </ul>
-            </div>
-        </div>
+            <div class="trans-source-list" data-indicator-sources></div>
+        </section>
     </div>
 </section>

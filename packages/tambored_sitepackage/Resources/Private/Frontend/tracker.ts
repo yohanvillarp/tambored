@@ -204,7 +204,9 @@ export function initReportTracker(): void {
   const trackers = document.querySelectorAll<HTMLElement>('[data-cauce-tracker]');
   if (trackers.length === 0) return;
 
-  const urlCode = new URLSearchParams(window.location.search).get('codigo')?.trim() || '';
+  const params = new URLSearchParams(window.location.search);
+  const urlCode = params.get('codigo')?.trim() || '';
+  const simulated = params.get('scenario') === 'synthetic';
 
   trackers.forEach((tracker) => {
     const form = tracker.querySelector<HTMLFormElement>('[data-tracker-form]');
@@ -219,12 +221,12 @@ export function initReportTracker(): void {
         return;
       }
 
-      if (!/^CAU-\d{8}-[A-Z0-9]{4,12}$/.test(code)) {
+      if (code.length > 32 || !/^CAU-[A-Z0-9]+(?:-[A-Z0-9]+)+$/.test(code)) {
         renderState(
           stage,
           'error',
           `Formato no reconocido: ${code}`,
-          'El código público de Cauce sigue el formato CAU-AAAAMMDD-XXXXXX (por ejemplo, CAU-20261203-AB12CD).'
+          'Introduce el código CAU completo tal como aparece en el registro público.'
         );
         return;
       }
@@ -232,7 +234,9 @@ export function initReportTracker(): void {
       renderState(stage, 'loading', `Buscando ${code}…`, 'Consultando el registro público de reportes en Cauce.');
 
       try {
-        const res = await fetch(`/cauce/api/reports/${encodeURIComponent(code)}`, {
+        const url = new URL(`/cauce/api/reports/${encodeURIComponent(code)}`, location.origin);
+        if (simulated && code === urlCode.toUpperCase()) url.searchParams.set('scenario', 'synthetic');
+        const res = await fetch(url, {
           headers: { Accept: 'application/json' },
         });
 
@@ -258,6 +262,23 @@ export function initReportTracker(): void {
         }
 
         renderReportResult(stage, report);
+        if (report.simulated) {
+          const label = document.createElement('p');
+          label.className = 'cauce-kpi-provenance';
+          label.textContent = 'Caso simulado de demostración';
+          stage.prepend(label);
+        }
+        const transparency = document.querySelector<HTMLAnchorElement>('a[data-cauce-portal="transparencia"][href]');
+        const destination = params.get('volver') ?? '';
+        const back = URL.canParse(destination) ? new URL(destination) : null;
+        if (transparency?.protocol === 'https:' && back?.origin === transparency.origin && !back.username && !back.password
+          && back.hash === '#trazabilidad' && back.searchParams.get('caso') === code) {
+          const backLink = document.createElement('a');
+          backLink.href = back.href;
+          backLink.className = 'cta cta--outline';
+          backLink.textContent = 'Volver a los indicadores de Transparencia';
+          stage.append(backLink);
+        }
       } catch {
         renderState(
           stage,

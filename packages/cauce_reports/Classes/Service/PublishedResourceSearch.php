@@ -546,6 +546,7 @@ final class PublishedResourceSearch
             }
             $items[] = [
                 'id' => 'document-' . $row['identifier'],
+                'documentIdentifier' => $row['identifier'],
                 'group' => 'document-' . $row['identifier'],
                 'title' => $row['title'],
                 'portal' => self::portalLabel($portal),
@@ -588,6 +589,7 @@ final class PublishedResourceSearch
                     $number = $index + 1;
                     $resources[] = [
                         'id' => 'pdf-' . $row['uid'] . '-' . $number,
+                        'documentIdentifier' => $row['identifier'],
                         'title' => $row['title'],
                         'portal' => self::portalLabel($portal),
                         'category' => 'Documento',

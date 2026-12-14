@@ -48,7 +48,7 @@ function init(): void {
     }));
   }
 
-  if (document.querySelector('[data-trans-bars], [data-trans-traceability], [data-trans-doc-room]')) {
+  if (document.querySelector('[data-trans-overview], [data-trans-indicators], [data-trans-traceability], [data-trans-doc-room]')) {
     // Start both consumers together so the proportional bars and totals share a request.
     void import('./transparencia').then((module) => {
       void refreshLiveIndicators();

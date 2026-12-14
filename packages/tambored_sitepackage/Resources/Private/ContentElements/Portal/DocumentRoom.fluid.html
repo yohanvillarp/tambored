@@ -1,74 +1,33 @@
-<f:asset.css identifier="cauce-documents" href="EXT:tambored_sitepackage/Resources/Public/Dist/documents.css" />
-<section id="lectura-documental" class="section-band">
+<f:asset.css identifier="cauce-transparency" href="EXT:tambored_sitepackage/Resources/Public/Css/transparency.css" />
+<section id="lectura-documental" class="section-band trans-sheet">
     <div class="wrap" data-trans-doc-room>
-        <div class="section-intro">
-            <div>
-                <h2>Documentos en lenguaje claro, siempre con citas verificables.</h2>
-            </div>
-            <p>
-                Cada dato extraído de un documento PDF señala la página exacta del archivo original para que cualquier persona pueda comprobarlo directamente desde el repositorio documental de Cauce.
-            </p>
+        <div class="trans-section-head">
+            <p class="trans-eyebrow">Biblioteca territorial</p>
+            <h2><f:if condition="{data.header}"><f:then>{data.header}</f:then><f:else>Consulta y compara fuentes</f:else></f:if></h2>
+            <p><f:if condition="{data.bodytext}"><f:then>{data.bodytext}</f:then><f:else>Explora documentos oficiales, material de referencia de Cauce y conjuntos de datos. Los hallazgos disponibles indican su página de origen.</f:else></f:if></p>
         </div>
-
-        <div class="doc-toolbar">
-            <div class="doc-toolbar__search">
-                <label for="trans-doc-search" class="sr-only">Buscar en documentos y hallazgos</label>
-                <input id="trans-doc-search" type="search" placeholder="Filtrar documentos o hallazgos por tema…" data-doc-search />
+        <div class="trans-workspace">
+            <section data-doc-browser aria-label="Catálogo documental">
+                <div class="trans-controls trans-controls--sidebar">
+                    <label>Filtrar el catálogo <input type="search" data-doc-search placeholder="Título, tema o hallazgo" /></label>
+                    <label>Procedencia <select data-doc-filter="origin"><option value="">Todas</option></select></label>
+                    <label>Entidad <select data-doc-filter="issuer"><option value="">Todas</option></select></label>
+                    <label>Temática <select data-doc-filter="topic"><option value="">Todas</option></select></label>
+                    <label>Año de referencia <select data-doc-filter="year"><option value="">Todos</option></select></label>
+                    <label>Tipo de recurso <select data-doc-filter="format"><option value="">Todos</option></select></label>
+                </div>
+                <p data-doc-count role="status">Cargando el catálogo…</p>
+                <ul class="trans-records" data-doc-list></ul>
+                <div class="trans-pagination">
+                    <button type="button" class="cta cta--outline" data-doc-prev disabled>Anterior</button>
+                    <button type="button" class="cta cta--outline" data-doc-next disabled>Siguiente</button>
+                </div>
+            </section>
+            <div class="trans-detail" data-doc-stage tabindex="-1" aria-label="Lectura documental">
+                <button type="button" class="cta cta--outline trans-back" data-doc-back>Volver al catálogo</button>
+                <article data-doc-detail><h3>Lectura de documentos</h3><p>Elige una ficha del catálogo.</p></article>
+                <div data-doc-compare hidden></div>
             </div>
-            <div class="doc-toolbar__modes" role="tablist" aria-label="Modo de lectura documental" data-doc-mode-tabs hidden>
-                <button type="button" class="eco-tab" role="tab" aria-selected="true" data-doc-mode="single">Lectura detallada</button>
-                <button type="button" class="eco-tab" role="tab" aria-selected="false" data-doc-mode="compare">Comparar dos documentos</button>
-            </div>
-        </div>
-
-        <div class="doc-room" data-doc-single-view>
-            <div class="doc-room__sidebar" role="tablist" aria-label="Documentos publicados">
-                <div class="cauce-state-box cauce-state-box--loading" role="status">
-                    <strong>Cargando documentos…</strong>
-                    <p>Consultando archivos publicados en este portal.</p>
-                </div>
-            </div>
-
-            <article class="doc-brief" data-doc-stage aria-live="polite">
-                <div class="doc-brief__head">
-                    <span class="mono" data-doc-meta>Repositorio documental</span>
-                    <span class="mono" data-doc-date></span>
-                </div>
-                <h3 data-doc-title>Cargando sala de lectura…</h3>
-                <p data-doc-summary>Obteniendo resúmenes, citas y enlaces al PDF original.</p>
-
-                <div class="doc-findings" data-doc-findings-wrap hidden>
-                    <span class="mono doc-findings__label">Hallazgos con referencia de página</span>
-                    <ul class="doc-findings__list" data-doc-findings></ul>
-                </div>
-
-                <div class="doc-citation-preview" data-doc-quote-box hidden>
-                    <span class="mono" data-doc-quote-page></span>
-                    <blockquote data-doc-quote-text></blockquote>
-                </div>
-
-                <div style="margin-top:16px;">
-                    <a class="cta cta--outline" data-doc-download href="#" target="_blank" rel="noopener" hidden>
-                        <f:render partial="Icon" arguments="{name: 'doc-pdf', size: 18}" />
-                        <span>Abrir PDF original</span>
-                    </a>
-                </div>
-            </article>
-        </div>
-
-        <!-- Comparador documental lado a lado (disponible cuando hay 2 o más documentos publicados) -->
-        <div class="doc-compare" data-doc-compare-view hidden>
-            <div class="doc-compare__controls">
-                <div class="field">
-                    <label for="doc-compare-a">Documento A</label>
-                    <select id="doc-compare-a" data-doc-select-a></select>
-                </div>
-                <div class="field">
-                    <label for="doc-compare-b">Documento B</label>
-                    <select id="doc-compare-b" data-doc-select-b></select>
-                </div>
-            </div>
-            <div class="doc-compare__grid" data-doc-compare-grid aria-live="polite"></div>
         </div>
     </div>
 </section>
