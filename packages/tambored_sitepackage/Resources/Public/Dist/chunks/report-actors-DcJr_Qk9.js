@@ -1,0 +1,2 @@
+var e=new Map([[`citizen`,`Ciudadano`],[`citizen_account`,`Ciudadano`],[`moderator`,`Moderación`],[`moderator_withdraw`,`Moderación`],[`editorial`,`Equipo editorial`],[`revisor_demo`,`Revisión de referencia`],[`demo_seed`,`Registro simulado`],[`import`,`Importación`],[`system`,`Sistema`]]);function t(t){return typeof t==`string`&&t?e.get(t)??`Equipo editorial`:``}export{t};
+//# sourceMappingURL=report-actors-DcJr_Qk9.js.map

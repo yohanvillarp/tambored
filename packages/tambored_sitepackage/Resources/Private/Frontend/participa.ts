@@ -4,6 +4,7 @@ import { refreshLiveIndicators } from './ui';
 import { animateFeedbackReveal } from './motion';
 import { showCauceAlert } from './alerts';
 import { KoriMascotController } from './mascot';
+import { downloadReceiptFile, initCitizenSpace } from './citizen-space';
 import { reportStatusView } from './report-status';
 
 const MADRE_DE_DIOS_BOUNDS = { minLat: -13.5, maxLat: -9.8, minLng: -72.5, maxLng: -68.5 };
@@ -169,42 +170,46 @@ function initTrackingModes(): void {
   const selector = section?.querySelector<HTMLFieldSetElement>('[data-tracking-selector]');
   const receipt = section?.querySelector<HTMLElement>('#seguimiento-privado');
   const tracker = section?.querySelector<HTMLElement>('#seguimiento');
+  const citizen = section?.querySelector<HTMLElement>('#mis-reportes');
   if (!selector || !receipt || !tracker) return;
 
-  const show = (isPublic: boolean) => {
-    receipt.hidden = isPublic;
-    tracker.hidden = !isPublic;
-    const radio = selector.querySelector<HTMLInputElement>(`[value="${isPublic ? 'public' : 'private'}"]`);
+  initCitizenSpace();
+
+  const show = (mode: 'private' | 'public' | 'citizen') => {
+    receipt.hidden = mode !== 'private';
+    tracker.hidden = mode !== 'public';
+    if (citizen) citizen.hidden = mode !== 'citizen';
+    const radio = selector.querySelector<HTMLInputElement>(`[value="${mode}"]`);
     if (radio) radio.checked = true;
   };
   const followAnchor = () => {
-    if (location.hash === '#seguimiento-privado' || location.hash === '#seguimiento') {
-      const isPublic = location.hash === '#seguimiento';
-      const target = isPublic ? tracker : receipt;
+    if (location.hash === '#seguimiento-privado' || location.hash === '#seguimiento' || location.hash === '#mis-reportes') {
+      const mode = location.hash === '#seguimiento' ? 'public' : (location.hash === '#mis-reportes' ? 'citizen' : 'private');
+      const target = mode === 'public' ? tracker : (mode === 'citizen' && citizen ? citizen : receipt);
       const needsReveal = target.hidden;
-      show(isPublic);
+      show(mode);
       if (needsReveal) target.scrollIntoView();
     }
   };
   selector.addEventListener('change', (event) => {
     if (!(event.target instanceof HTMLInputElement)) return;
-    const isPublic = event.target.value === 'public';
-    show(isPublic);
-    if (location.hash === '#seguimiento' || location.hash === '#seguimiento-privado') {
-      history.replaceState(null, '', isPublic ? '#seguimiento' : '#seguimiento-privado');
+    const mode = event.target.value === 'public' ? 'public' : (event.target.value === 'citizen' ? 'citizen' : 'private');
+    show(mode);
+    if (location.hash === '#seguimiento' || location.hash === '#seguimiento-privado' || location.hash === '#mis-reportes') {
+      history.replaceState(null, '', mode === 'public' ? '#seguimiento' : (mode === 'citizen' ? '#mis-reportes' : '#seguimiento-privado'));
     }
   });
   window.addEventListener('hashchange', followAnchor);
   window.addEventListener('cauce:follow-receipt', () => {
-    show(false);
+    show('private');
     if (location.hash !== '#seguimiento-privado') history.pushState(null, '', '#seguimiento-privado');
     receipt.scrollIntoView({ block: 'start', behavior: 'instant' });
     const input = receipt.querySelector<HTMLInputElement>('#cauce-receipt-token');
     input?.focus({ preventScroll: true });
     if (input?.value) input.form?.requestSubmit();
   });
-  window.addEventListener('cauce:track-code', () => show(true), { capture: true });
-  show(Boolean(new URLSearchParams(location.search).get('codigo')));
+  window.addEventListener('cauce:track-code', () => show('public'), { capture: true });
+  show(new URLSearchParams(location.search).get('codigo') ? 'public' : 'private');
   followAnchor();
   selector.hidden = false;
 }
@@ -1136,7 +1141,17 @@ export function initReportStudio(): void {
         receiptInput.dispatchEvent(new Event('input'));
         const tracking = receiptInput.closest<HTMLElement>('[data-tracking-modes]');
         const received = tracking && reportStatusView(tracking, 'received', data.publicCode);
-        if (received) tracking.querySelector('#cauce-receipt-result')?.replaceChildren(received);
+        const resultEl = tracking?.querySelector('#cauce-receipt-result');
+        if (received && resultEl) {
+          resultEl.replaceChildren(received);
+          const dlBtn = document.createElement('button');
+          dlBtn.type = 'button';
+          dlBtn.className = 'cta cta--outline';
+          dlBtn.style.marginTop = '10px';
+          dlBtn.textContent = 'Descargar comprobante (.txt)';
+          dlBtn.addEventListener('click', () => downloadReceiptFile(String(data.receiptToken), String(data.publicCode || '')));
+          resultEl.appendChild(dlBtn);
+        }
       }
 
       lastSubmission = undefined;

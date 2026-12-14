@@ -34,8 +34,10 @@ CREATE TABLE tx_caucereports_report (
     provenance varchar(16) DEFAULT 'unverified' NOT NULL,
     receipt_digest char(64) DEFAULT NULL,
     submission_fingerprint char(64) DEFAULT '' NOT NULL,
+    fe_user int(11) unsigned DEFAULT '0' NOT NULL,
     UNIQUE KEY report_receipt (receipt_digest),
-    KEY report_code (public_code)
+    KEY report_code (public_code),
+    KEY report_fe_user (fe_user)
 );
 
 CREATE TABLE tx_caucereports_evidence (

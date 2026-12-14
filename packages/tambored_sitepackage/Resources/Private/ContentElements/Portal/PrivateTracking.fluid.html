@@ -11,6 +11,10 @@
                 <input type="radio" name="tracking-mode" value="public" aria-controls="seguimiento" />
                 Un caso público
             </label>
+            <label>
+                <input type="radio" name="tracking-mode" value="citizen" aria-controls="mis-reportes" />
+                Mis reportes
+            </label>
         </fieldset>
         <div id="seguimiento-privado" class="cauce-consulta__mode" aria-labelledby="cauce-seguimiento-privado-title">
             <h3 id="cauce-seguimiento-privado-title">Seguimiento con comprobante privado</h3>
@@ -35,6 +39,48 @@
             <h3 id="cauce-consulta-publica-title">Consulta pública con código CAU</h3>
             <p>Consulta el estado, las intervenciones y las evidencias autorizadas de un caso publicado.</p>
             <f:render partial="ReportTrackerForm" arguments="{trackerId: 'participa', visibleLabel: 1}" />
+        </div>
+        <div id="mis-reportes" class="cauce-consulta__mode cauce-citizen" data-cauce-citizen aria-labelledby="cauce-citizen-title" hidden>
+            <h3 id="cauce-citizen-title">Mis reportes (acceso ciudadano opcional)</h3>
+            <p class="field__hint">Registrar incidencias no requiere cuenta. Si dispones de una cuenta ciudadana, inicia sesión para consultar tus reportes, responder aclaraciones y vincular comprobantes anteriores.</p>
+
+            <form class="cauce-citizen__login" data-citizen-login-form method="post" action="/cauce/api/citizen/login">
+                <div class="field-row">
+                    <div class="field">
+                        <label for="cauce-citizen-user">Usuario ciudadano</label>
+                        <input id="cauce-citizen-user" name="username" type="text" autocomplete="username" required maxlength="120" />
+                    </div>
+                    <div class="field">
+                        <label for="cauce-citizen-pass">Contraseña</label>
+                        <input id="cauce-citizen-pass" name="password" type="password" autocomplete="current-password" required maxlength="200" />
+                    </div>
+                </div>
+                <div class="cauce-citizen__actions">
+                    <button type="submit" class="cta cta--solid">Ingresar</button>
+                </div>
+                <p class="field__hint" data-citizen-login-status role="status" aria-live="polite"></p>
+            </form>
+
+            <div class="cauce-citizen__space" data-citizen-panel hidden>
+                <div class="cauce-citizen__bar">
+                    <div>
+                        <strong data-citizen-name></strong>
+                        <span class="field__hint"> · Los nuevos reportes que envíes se asociarán automáticamente a tu cuenta.</span>
+                    </div>
+                    <button type="button" class="cta cta--outline" data-citizen-logout>Cerrar sesión</button>
+                </div>
+
+                <div class="cauce-citizen__list" data-citizen-reports aria-live="polite"></div>
+
+                <form class="cauce-citizen__claim" data-citizen-claim-form method="post" action="/cauce/api/citizen/reports/claim">
+                    <label for="cauce-citizen-claim-token">Vincular un reporte anterior mediante su comprobante privado</label>
+                    <div class="field-row">
+                        <input id="cauce-citizen-claim-token" name="token" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="43" pattern="[A-Za-z0-9_-]{43}" required placeholder="Comprobante privado de 43 caracteres" />
+                        <button type="submit" class="cta cta--outline">Vincular reporte</button>
+                    </div>
+                    <p class="field__hint" data-citizen-claim-status role="status" aria-live="polite"></p>
+                </form>
+            </div>
         </div>
         <template data-report-status-copy="received">
             <strong><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:receipt.received.title" /></strong>

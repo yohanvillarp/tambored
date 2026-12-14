@@ -11,6 +11,7 @@ use Cauce\Reports\Audio\AudioNormalizer;
 use Cauce\Reports\Domain\ReportEvidence;
 use Cauce\Reports\Image\ImageInspector;
 use Cauce\Reports\Image\ImageRejected;
+use Cauce\Reports\Service\CitizenReportSpace;
 use Cauce\Reports\Service\CommuniqueService;
 use Cauce\Reports\Service\ReportWorkflow;
 use Cauce\Reports\Service\PortalAssistance;
@@ -39,6 +40,7 @@ final class ReportApiMiddleware implements MiddlewareInterface
         private readonly AiMode $mode,
         private readonly PrivateTrackingLimit $privateTrackingLimit,
         private readonly PublishedResourceSearch $resourceSearch,
+        private readonly CitizenReportSpace $citizenSpace,
     ) {}
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -65,6 +67,12 @@ final class ReportApiMiddleware implements MiddlewareInterface
                 'POST /cauce/api/reports' => $this->submit($request),
                 'POST /cauce/api/reports/receipt' => $this->receipt($request),
                 'POST /cauce/api/reports/receipt/clarify' => $this->receipt($request, clarify: true),
+                'GET /cauce/api/citizen/session' => $this->citizenSession($request),
+                'POST /cauce/api/citizen/login' => $this->citizenLogin($request),
+                'POST /cauce/api/citizen/logout' => $this->citizenLogout($request),
+                'GET /cauce/api/citizen/reports' => $this->citizenReports($request),
+                'POST /cauce/api/citizen/reports/claim' => $this->citizenClaim($request),
+                'POST /cauce/api/citizen/reports/clarify' => $this->citizenClarify($request),
                 'POST /cauce/api/assist' => $this->resourceSearch($request),
                 'POST /cauce/api/audio/transcribe' => $this->transcribe($request),
                 'POST /cauce/api/procedures/guide' => $this->guide($request),
@@ -174,15 +182,96 @@ final class ReportApiMiddleware implements MiddlewareInterface
 
     private function submit(ServerRequestInterface $request): JsonResponse
     {
-        $headers = ['Cache-Control' => 'private, no-store'];
+        $headers = ['Cache-Control' => 'private, no-store', 'Vary' => 'Cookie'];
+        $citizen = $this->citizenSpace->currentUser($request);
         try {
-            $created = $this->workflow->submit($this->json($request));
+            $created = $this->workflow->submit($this->json($request), false, $citizen['uid'] ?? 0);
         } catch (PossibleDuplicate $exception) {
             return new JsonResponse(['error' => 'possible_duplicate', 'duplicateConfirmation' => $exception->confirmation], 409, $headers);
         } catch (WorkflowException $exception) {
             return new JsonResponse(['error' => $exception->getMessage()], $exception->getMessage() === 'submission_conflict' ? 409 : 400, $headers);
         }
+        $created['savedToAccount'] = ($citizen['uid'] ?? 0) > 0;
         return new JsonResponse($created, $created['replayed'] ? 200 : 201, $headers);
+    }
+
+    private function citizenSession(ServerRequestInterface $request): JsonResponse
+    {
+        $headers = ['Cache-Control' => 'private, no-store', 'Vary' => 'Cookie'];
+        $user = $this->citizenSpace->currentUser($request);
+        if ($user === null) {
+            return new JsonResponse(['authenticated' => false], 200, $headers);
+        }
+        return new JsonResponse([
+            'authenticated' => true,
+            'username' => $user['username'],
+            'name' => $user['name'],
+        ], 200, $headers);
+    }
+
+    private function citizenLogin(ServerRequestInterface $request): JsonResponse
+    {
+        $headers = ['Cache-Control' => 'private, no-store', 'Vary' => 'Cookie'];
+        if (!$this->privateTrackingLimit->consume(GeneralUtility::getIndpEnv('REMOTE_ADDR'), 'citizen:login', 8)) {
+            return new JsonResponse(['error' => 'limit'], 429, $headers + ['Retry-After' => '60']);
+        }
+        $data = $this->json($request);
+        $user = $this->citizenSpace->authenticate(
+            $request,
+            (string)($data['username'] ?? ''),
+            (string)($data['password'] ?? ''),
+        );
+        if ($user === null) {
+            return new JsonResponse(['error' => 'invalid_credentials'], 401, $headers);
+        }
+        return new JsonResponse([
+            'authenticated' => true,
+            'username' => $user['username'],
+            'name' => $user['name'],
+        ], 200, $headers);
+    }
+
+    private function citizenLogout(ServerRequestInterface $request): JsonResponse
+    {
+        $this->citizenSpace->logout($request);
+        return new JsonResponse(['authenticated' => false], 200, ['Cache-Control' => 'private, no-store', 'Vary' => 'Cookie']);
+    }
+
+    private function citizenReports(ServerRequestInterface $request): JsonResponse
+    {
+        $headers = ['Cache-Control' => 'private, no-store', 'Vary' => 'Cookie'];
+        $user = $this->citizenSpace->currentUser($request);
+        if ($user === null) {
+            return new JsonResponse(['error' => 'unauthorized'], 401, $headers);
+        }
+        return new JsonResponse(['reports' => $this->citizenSpace->listForUser($user['uid'])], 200, $headers);
+    }
+
+    private function citizenClaim(ServerRequestInterface $request): JsonResponse
+    {
+        $headers = ['Cache-Control' => 'private, no-store', 'Vary' => 'Cookie'];
+        $user = $this->citizenSpace->currentUser($request);
+        if ($user === null) {
+            return new JsonResponse(['error' => 'unauthorized'], 401, $headers);
+        }
+        if (!$this->privateTrackingLimit->consume(GeneralUtility::getIndpEnv('REMOTE_ADDR'), 'citizen:claim', 10)) {
+            return new JsonResponse(['error' => 'limit'], 429, $headers + ['Retry-After' => '60']);
+        }
+        $data = $this->json($request);
+        $claimed = $this->citizenSpace->claimByReceipt($user['uid'], (string)($data['token'] ?? ''));
+        return new JsonResponse($claimed, 200, $headers);
+    }
+
+    private function citizenClarify(ServerRequestInterface $request): JsonResponse
+    {
+        $headers = ['Cache-Control' => 'private, no-store', 'Vary' => 'Cookie'];
+        $user = $this->citizenSpace->currentUser($request);
+        if ($user === null) {
+            return new JsonResponse(['error' => 'unauthorized'], 401, $headers);
+        }
+        $data = $this->json($request);
+        $recorded = $this->citizenSpace->clarifyOwned($user['uid'], (int)($data['reportUid'] ?? 0), (string)($data['note'] ?? ''));
+        return new JsonResponse($recorded, 200, $headers);
     }
 
     private function resourceSearch(ServerRequestInterface $request): JsonResponse

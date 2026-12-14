@@ -57,7 +57,7 @@ final class ReportWorkflow
      * @param array<string, mixed> $input
      * @return array{publicCode: string, receiptToken: string, status: string, possibleDuplicates: array, replayed: bool}
      */
-    public function submit(array $input, bool $selfCheck = false): array
+    public function submit(array $input, bool $selfCheck = false, int $feUserUid = 0): array
     {
         $scope = $this->requireScope($input['scope'] ?? null);
         $territory = $this->requireActiveTerritory((string)($input['territory'] ?? ''));
@@ -110,7 +110,7 @@ final class ReportWorkflow
 
         return $connection->transactional(function () use (
             $connection, $token, $digest, $scope, $territory, $category, $department, $title,
-            $description, $latitude, $longitude, $image, $selfCheck, $analysis, $fingerprint,
+            $description, $latitude, $longitude, $image, $selfCheck, $feUserUid, $analysis, $fingerprint,
             $confirmation, $duplicateCode,
         ): array {
             // Serialize the definitive check and write, including when two distinct senders report the same case.
@@ -167,6 +167,7 @@ final class ReportWorkflow
                         'duplicate_of' => $duplicateUid,
                         'self_check' => $selfCheck ? 1 : 0,
                         'provenance' => $selfCheck ? 'reference' : 'operational',
+                        'fe_user' => max(0, $feUserUid),
                     ],
                 ],
             ]);
@@ -254,18 +255,22 @@ final class ReportWorkflow
         });
     }
 
-    public function transition(string $publicCode, string $action, string $note = '', string $publicSummary = '', string $citizenMessage = '', int $backendActor = 0): string
+    public function transition(string $publicCode, string $action, string $note = '', string $publicSummary = '', string $citizenMessage = '', int $backendActor = 0, ?int $revision = null): string
     {
+        $note = trim($note);
+        if ($action === 'withdraw' && ($note === '' || mb_strlen($note) > 2000)) {
+            throw new WorkflowException('withdraw_reason_required');
+        }
         $citizenMessage = $action === 'request_information' ? trim($citizenMessage) : '';
         if ($action === 'request_information' && ($citizenMessage === '' || mb_strlen($citizenMessage) > 800)) {
             throw new WorkflowException('citizen_message_required');
         }
         return $this->connectionPool->getConnectionForTable(self::REPORT)->transactional(
-            fn (): string => $this->commitTransition($publicCode, $action, mb_substr($note, 0, 2000), mb_substr($publicSummary, 0, 1000), $citizenMessage, $backendActor),
+            fn (): string => $this->commitTransition($publicCode, $action, mb_substr($note, 0, 2000), mb_substr($publicSummary, 0, 1000), $citizenMessage, $backendActor, $revision),
         );
     }
 
-    private function commitTransition(string $publicCode, string $action, string $note, string $publicSummary, string $citizenMessage, int $backendActor): string
+    private function commitTransition(string $publicCode, string $action, string $note, string $publicSummary, string $citizenMessage, int $backendActor, ?int $revision): string
     {
         $connection = $this->connectionPool->getConnectionForTable(self::REPORT);
         $connection->fetchOne('SELECT uid FROM ' . self::REPORT . ' WHERE public_code = ? FOR UPDATE', [$publicCode]);
@@ -274,31 +279,47 @@ final class ReportWorkflow
             throw new WorkflowException('unknown_report');
         }
         $this->requireEditableCase($report);
+        $reportUid = (int)$report['uid'];
+        if ($revision !== null && $revision !== self::moderationRevision($connection, $reportUid)) {
+            throw new WorkflowException('stale_report');
+        }
         $target = match ($action) {
             'publish' => ReportStatus::PUBLISHED,
             'reject' => ReportStatus::REJECTED,
             'request_information' => ReportStatus::NEEDS_INFORMATION,
-            'return_review' => ReportStatus::PENDING,
+            'return_review', 'withdraw' => ReportStatus::PENDING,
             'intervene' => ReportStatus::INTERVENTION,
             'resolve' => ReportStatus::RESOLVED,
             default => throw new WorkflowException('invalid_action'),
         };
         $current = (string)$report['status'];
-        if (!ReportStatus::canTransition($current, $target)) {
+        $allowed = $action === 'withdraw'
+            ? ReportStatus::isPublic($current) && $report['provenance'] !== 'reference'
+            : ReportStatus::canTransition($current, $target);
+        if (!$allowed) {
             throw new WorkflowException('invalid_transition');
         }
         $this->writer->update([
             self::REPORT => [
-                (int)$report['uid'] => ['status' => $target],
+                $reportUid => ['status' => $target],
             ],
         ]);
-        $this->addEvent((int)$report['uid'], $current, $target, 'moderator', $note, $citizenMessage, $backendActor);
-        if ($action === 'intervene' && ($publicCode !== DocumentaryCleanup::CODE || $this->latestIntervention((int)$report['uid']) === null)) {
+        $actor = $action === 'withdraw' ? 'moderator_withdraw' : 'moderator';
+        $this->addEvent($reportUid, $current, $target, $actor, $note, $citizenMessage, $backendActor);
+        if ($action === 'withdraw') {
+            $this->withdrawRelatedPublication($reportUid);
+        }
+        $latest = $action === 'intervene' ? $this->latestIntervention($reportUid) : null;
+        if ($action === 'intervene' && $latest !== null && $latest['status'] === 'active') {
+            if ($publicSummary !== '') {
+                $this->writer->update(['tx_caucereports_intervention' => [$latest['uid'] => ['summary' => $publicSummary]]]);
+            }
+        } elseif ($action === 'intervene' && ($publicCode !== DocumentaryCleanup::CODE || $latest === null)) {
             $this->writer->insert([
                 'tx_caucereports_intervention' => [
                     'NEWINTERVENTION' => [
                         'pid' => self::FOLDER_UID,
-                        'report' => (int)$report['uid'],
+                        'report' => $reportUid,
                         'department' => (int)$report['department'],
                         'summary' => $publicSummary,
                         'status' => 'active',
@@ -307,9 +328,38 @@ final class ReportWorkflow
             ]);
         }
         if ($action === 'resolve') {
-            $this->closeIntervention((int)$report['uid']);
+            $this->closeIntervention($reportUid);
         }
         return $target;
+    }
+
+    public static function moderationRevision(Connection $connection, int $reportUid): int
+    {
+        return (int)$connection->fetchOne(
+            'SELECT MAX(uid) FROM tx_caucereports_status_event WHERE report = ? AND deleted = 0',
+            [$reportUid],
+        );
+    }
+
+    private function withdrawRelatedPublication(int $reportUid): void
+    {
+        $updates = [];
+        foreach ([
+            'tx_caucereports_evidence' => ['publicly_visible', 1, 0],
+            'tx_caucereports_communique' => ['status', 'published', 'draft'],
+        ] as $table => [$field, $published, $withdrawn]) {
+            $query = $this->connectionPool->getQueryBuilderForTable($table);
+            $uids = $query->select('uid')->from($table)
+                ->where($query->expr()->eq('report', $reportUid),
+                    $query->expr()->eq($field, $query->createNamedParameter($published)))
+                ->executeQuery()->fetchFirstColumn();
+            foreach ($uids as $uid) {
+                $updates[$table][(int)$uid] = [$field => $withdrawn];
+            }
+        }
+        if ($updates !== []) {
+            $this->writer->update($updates);
+        }
     }
 
     /** Alta interna para casos simulados con un punto geográfico de referencia. */
@@ -523,7 +573,10 @@ final class ReportWorkflow
         $category = $this->findByUid('tx_caucereports_category', (int)$report['category']);
         $card = $this->publicCard($report, (string)($category['identifier'] ?? ''));
         $card['history'] = $this->history((int)$report['uid'], publicOnly: true);
-        $card['intervention'] = $this->latestIntervention((int)$report['uid']);
+        $intervention = in_array($report['status'], [ReportStatus::INTERVENTION, ReportStatus::RESOLVED], true)
+            ? $this->latestIntervention((int)$report['uid'])
+            : null;
+        $card['intervention'] = $intervention === null ? null : array_intersect_key($intervention, ['summary' => true, 'status' => true]);
         return $card;
     }
 
@@ -622,6 +675,7 @@ final class ReportWorkflow
             'publicCode' => $row['public_code'], 'title' => $row['title'], 'description' => $row['description'],
             'scope' => $row['scope'], 'status' => $status, 'provenance' => $row['provenance'],
             'createdAt' => (int)$row['crdate'],
+            'revision' => self::moderationRevision($this->connectionPool->getConnectionForTable(self::REPORT), (int)$row['uid']),
         ];
         if (!$withInternal) {
             return ReportStatus::isPublic($status) && $row['provenance'] !== 'historical' ? $detail : null;
@@ -633,6 +687,9 @@ final class ReportWorkflow
         $category = $this->findByUid('tx_caucereports_category', (int)$row['category']);
         $editable = $row['provenance'] !== 'historical' && $status !== ReportStatus::REJECTED;
         $actions = [];
+        if ($editable && $row['provenance'] !== 'reference' && ReportStatus::isPublic($status)) {
+            $actions['withdraw'] = true;
+        }
         foreach ([
             'publish' => ReportStatus::PUBLISHED,
             'reject' => ReportStatus::REJECTED,
@@ -1037,13 +1094,13 @@ final class ReportWorkflow
     }
 
     /**
-     * @return array{summary: string, status: string}|null
+     * @return array{uid: int, summary: string, status: string}|null
      */
     private function latestIntervention(int $reportUid): ?array
     {
         $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_intervention');
         $row = $query
-            ->select('summary', 'status')
+            ->select('uid', 'summary', 'status')
             ->from('tx_caucereports_intervention')
             ->where($query->expr()->eq('report', $query->createNamedParameter($reportUid, Connection::PARAM_INT)))
             ->orderBy('uid', 'DESC')
@@ -1053,7 +1110,7 @@ final class ReportWorkflow
         if ($row === false) {
             return null;
         }
-        return ['summary' => (string)$row['summary'], 'status' => (string)$row['status']];
+        return ['uid' => (int)$row['uid'], 'summary' => (string)$row['summary'], 'status' => (string)$row['status']];
     }
 
     /**

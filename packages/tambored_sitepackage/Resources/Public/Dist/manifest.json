@@ -7,8 +7,12 @@
     "file": "chunks/public-report-data-D048t_76.js",
     "name": "public-report-data"
   },
-  "_report-status-Bqj4-Wc7.js": {
-    "file": "chunks/report-status-Bqj4-Wc7.js",
+  "_report-actors-DcJr_Qk9.js": {
+    "file": "chunks/report-actors-DcJr_Qk9.js",
+    "name": "report-actors"
+  },
+  "_report-status-CvGZ08q7.js": {
+    "file": "chunks/report-status-CvGZ08q7.js",
     "name": "report-status",
     "imports": [
       "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts"
@@ -23,7 +27,7 @@
     "src": "packages/tambored_sitepackage/Resources/Private/Fonts/jetbrains-mono-latin-v24.woff2"
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts": {
-    "file": "chunks/cauce-D6pXgO-H.js",
+    "file": "chunks/cauce-BNcr7lt0.js",
     "name": "cauce",
     "src": "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts",
     "isEntry": true,
@@ -48,7 +52,7 @@
     ]
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/participa.ts": {
-    "file": "chunks/participa-Blk9-drF.js",
+    "file": "chunks/participa-BCnNdTTg.js",
     "name": "participa",
     "src": "packages/tambored_sitepackage/Resources/Private/Frontend/participa.ts",
     "isDynamicEntry": true,
@@ -56,7 +60,7 @@
       "_leaflet-DDgPs2ML.js",
       "_public-report-data-D048t_76.js",
       "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts",
-      "_report-status-Bqj4-Wc7.js"
+      "_report-status-CvGZ08q7.js"
     ]
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/public-map.ts": {
@@ -76,7 +80,7 @@
     "isDynamicEntry": true
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/scroll-motion.ts": {
-    "file": "chunks/scroll-motion-D8P_ShDb.js",
+    "file": "chunks/scroll-motion-B70lVSYb.js",
     "name": "scroll-motion",
     "src": "packages/tambored_sitepackage/Resources/Private/Frontend/scroll-motion.ts",
     "isDynamicEntry": true,
@@ -85,7 +89,7 @@
     ]
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/servicios.ts": {
-    "file": "chunks/servicios-BjjUWbl1.js",
+    "file": "chunks/servicios-dKGjJS6i.js",
     "name": "servicios",
     "src": "packages/tambored_sitepackage/Resources/Private/Frontend/servicios.ts",
     "isDynamicEntry": true,
@@ -94,12 +98,13 @@
     ]
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/tambopata.ts": {
-    "file": "chunks/tambopata-Bo9XHi3D.js",
+    "file": "chunks/tambopata-C3Ya9Bcx.js",
     "name": "tambopata",
     "src": "packages/tambored_sitepackage/Resources/Private/Frontend/tambopata.ts",
     "isDynamicEntry": true,
     "imports": [
-      "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts"
+      "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts",
+      "_report-actors-DcJr_Qk9.js"
     ]
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/territory-map.ts": {
@@ -112,17 +117,18 @@
     ]
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/tracker.ts": {
-    "file": "chunks/tracker-CticKFr2.js",
+    "file": "chunks/tracker-Boa7UJso.js",
     "name": "tracker",
     "src": "packages/tambored_sitepackage/Resources/Private/Frontend/tracker.ts",
     "isDynamicEntry": true,
     "imports": [
       "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts",
-      "_report-status-Bqj4-Wc7.js"
+      "_report-status-CvGZ08q7.js",
+      "_report-actors-DcJr_Qk9.js"
     ]
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/transparencia.ts": {
-    "file": "chunks/transparencia-CV8CJCa-.js",
+    "file": "chunks/transparencia-CNlkU-5B.js",
     "name": "transparencia",
     "src": "packages/tambored_sitepackage/Resources/Private/Frontend/transparencia.ts",
     "isDynamicEntry": true,
@@ -131,7 +137,7 @@
     ]
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/turismo.ts": {
-    "file": "chunks/turismo-BFhko0h2.js",
+    "file": "chunks/turismo-DEmkAU0X.js",
     "name": "turismo",
     "src": "packages/tambored_sitepackage/Resources/Private/Frontend/turismo.ts",
     "isDynamicEntry": true,
