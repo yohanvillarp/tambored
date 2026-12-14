@@ -6,11 +6,17 @@
 <f:if condition="{critical}">
     <f:then>
         <f:variable name="mobileCrop" value="{cauce:photoCrop(image: image, ratio: 0.666667)}" />
+        <f:variable name="narrowSources" value="{f:image.srcset(image: image, crop: mobileCrop, srcset: '360w, 480w', fileExtension: 'webp')}" />
+        <f:variable name="mobileSources" value="{f:image.srcset(image: image, crop: mobileCrop, srcset: '480w, 640w', fileExtension: 'webp')}" />
+        <f:page.headerData>
+            <link rel="preload" as="image" type="image/webp" media="(max-width: 430px)"
+                  imagesrcset="{narrowSources}" imagesizes="100vw" fetchpriority="high" />
+            <link rel="preload" as="image" type="image/webp" media="(430px < width <= 600px)"
+                  imagesrcset="{mobileSources}" imagesizes="100vw" fetchpriority="high" />
+        </f:page.headerData>
         <picture>
-            <source media="(max-width: 430px)" type="image/webp" sizes="100vw"
-                    srcset="{f:image.srcset(image: image, crop: mobileCrop, srcset: '360w, 480w', fileExtension: 'webp')}" />
-            <source media="(max-width: 600px)" type="image/webp" sizes="100vw"
-                    srcset="{f:image.srcset(image: image, crop: mobileCrop, srcset: '480w, 640w', fileExtension: 'webp')}" />
+            <source media="(max-width: 430px)" type="image/webp" sizes="100vw" srcset="{narrowSources}" />
+            <source media="(430px < width <= 600px)" type="image/webp" sizes="100vw" srcset="{mobileSources}" />
             <f:image image="{image}" alt="{alt}" title="{image.title}" width="{fallbackWidth}" crop="{crop}" fileExtension="webp" loading="eager"
                  additionalAttributes="{srcset: sources, sizes: sizes, fetchpriority: 'high', data-scroll-hero-img: ''}" />
         </picture>
