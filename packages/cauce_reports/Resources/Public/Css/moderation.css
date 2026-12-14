@@ -1,0 +1,4 @@
+/* TYPO3's modal class sets display: flex even when a rendered dialog is closed. */
+#cauce-action-dialog:not([open]) {
+    display: none;
+}

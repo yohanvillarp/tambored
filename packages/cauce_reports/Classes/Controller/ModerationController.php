@@ -130,7 +130,9 @@ final class ModerationController
             return new RedirectResponse($this->url($filters + ['detail' => $caseCode]), 303);
         }
 
-        GeneralUtility::makeInstance(PageRenderer::class)->loadJavaScriptModule('@cauce/reports/moderation.js');
+        $pageRenderer = GeneralUtility::makeInstance(PageRenderer::class);
+        $pageRenderer->loadJavaScriptModule('@cauce/reports/moderation.js');
+        $pageRenderer->addCssFile('EXT:cauce_reports/Resources/Public/Css/moderation.css');
         $view->setTitle('Reportes Cauce', 'Moderación');
         $pagination = $this->workflow->moderationQueue(onlyCommuniqueCandidates: !$moderate, filters: $filters);
         $filters['page'] = $pagination['page'];

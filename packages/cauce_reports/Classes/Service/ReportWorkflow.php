@@ -978,7 +978,7 @@ final class ReportWorkflow
                 'name' => $row['title'],
                 'tag' => $row['tag'],
                 'slot' => $row['slot'],
-                'note' => $row['actor'] === 'editorial' ? (string)$row['note'] : '',
+                'note' => (string)$row['note'],
                 'visitDetails' => (string)$row['visit_details'],
                 'photos' => $this->catalog->attractionPhotos($row),
                 'activities' => $row['activities'] ?? '',

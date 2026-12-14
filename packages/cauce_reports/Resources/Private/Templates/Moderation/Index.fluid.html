@@ -1,20 +1,23 @@
-<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+    xmlns:core="http://typo3.org/ns/TYPO3/CMS/Core/ViewHelpers" data-namespace-typo3-fluid="true">
 <f:layout name="Module" />
 <f:section name="Content">
     <h1>Moderación de reportes</h1>
     <f:if condition="{detail}">
         <f:then>
-            <dialog id="cauce-action-dialog" class="p-0 border rounded bg-body text-body" aria-labelledby="cauce-action-title" aria-describedby="cauce-action-description">
-                <div class="card-header d-flex align-items-center justify-content-between gap-3">
-                    <h3 id="cauce-action-title" class="h5 mb-0"></h3>
-                    <button type="button" class="btn-close" data-cancel aria-label="{confirmationClose}"></button>
+            <dialog id="cauce-action-dialog" class="modal modal-position-center modal-severity-default" aria-labelledby="cauce-action-title" aria-describedby="cauce-action-description">
+                <div class="modal-header">
+                    <h3 id="cauce-action-title" class="modal-header-title h5 mb-0"></h3>
+                    <button type="button" class="modal-header-close" data-cancel aria-label="{confirmationClose}">
+                        <core:icon identifier="actions-close" size="small" />
+                    </button>
                 </div>
-                <div class="card-body">
+                <div class="modal-body">
                     <p id="cauce-action-description"></p>
-                    <div class="d-flex flex-wrap gap-2">
-                        <button type="button" class="btn btn-default" data-cancel autofocus>{confirmationCancel}</button>
-                        <button type="button" class="btn btn-primary" data-accept></button>
-                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-cancel autofocus>{confirmationCancel}</button>
+                    <button type="button" class="btn btn-primary" data-accept></button>
                 </div>
             </dialog>
             <a class="btn btn-default mb-3" href="{listUrl}">Volver al listado</a>
