@@ -9,6 +9,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use TYPO3\CMS\Core\Core\Bootstrap;
 use TYPO3\CMS\Core\Locking\LockFactory;
 
 #[AsCommand(name: 'cauce:reports:seed-comparison', description: 'Instala el caso documental de residuos para el comparador')]
@@ -21,6 +22,7 @@ final class SeedComparisonCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        Bootstrap::initializeBackendAuthentication();
         $lock = $this->locks->createLocker('cauce:reports:seed-comparison');
         if (!$lock->acquire()) {
             throw new \RuntimeException('No se pudo bloquear la inicialización del caso documental.');
@@ -31,7 +33,7 @@ final class SeedComparisonCommand extends Command
         } finally {
             $lock->release();
         }
-        $output->writeln($created ? 'Caso documental instalado.' : 'El caso documental ya está registrado.');
+        $output->writeln($created ? 'Caso documental instalado o completado.' : 'El caso documental ya está registrado.');
         return Command::SUCCESS;
     }
 }

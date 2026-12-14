@@ -14,9 +14,12 @@ use Cauce\Reports\Domain\ReportStatus;
 use Cauce\Reports\Domain\ReportReceipt;
 use Cauce\Reports\Image\ImageInspector;
 use Cauce\Reports\Image\ImageRejected;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior;
+use TYPO3\CMS\Core\Resource\Exception\FileDoesNotExistException;
+use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -210,7 +213,7 @@ final class ReportWorkflow
             ],
         ]);
         $this->addEvent((int)$report['uid'], $current, $target, 'moderator', $note);
-        if ($action === 'intervene') {
+        if ($action === 'intervene' && ($publicCode !== DocumentaryCleanup::CODE || $this->latestIntervention((int)$report['uid']) === null)) {
             $this->writer->insert([
                 'tx_caucereports_intervention' => [
                     'NEWINTERVENTION' => [
@@ -273,45 +276,101 @@ final class ReportWorkflow
         $connection = $this->connectionPool->getConnectionForTable(self::REPORT);
         return $connection->transactional(function () use ($connection, $beforePath, $afterPath): bool {
             $code = DocumentaryCleanup::CODE;
-            // El código sigue reservado si el editor ocultó o eliminó el registro.
-            if ($connection->fetchOne('SELECT uid FROM ' . self::REPORT . ' WHERE public_code = ?', [$code]) !== false) {
+            $existing = $connection->fetchAssociative(
+                'SELECT uid, deleted, provenance, status FROM ' . self::REPORT . ' WHERE public_code = ? FOR UPDATE',
+                [$code],
+            );
+            $status = $existing === false ? ReportStatus::PENDING : $existing['status'];
+            // Los estados de moderación y las bajas editoriales reservan el código.
+            if ($existing !== false && ((int)$existing['deleted'] !== 0 || $existing['provenance'] !== 'reference'
+                || !in_array($status, [ReportStatus::PENDING, ...ReportStatus::PUBLIC_STATUSES], true))) {
                 return false;
             }
-            $photos = [];
-            foreach (['before' => $beforePath, 'after' => $afterPath] as $role => $path) {
-                $bytes = file_get_contents($path);
-                if ($bytes === false) {
-                    throw new \RuntimeException('Falta una fotografía del caso documental.');
-                }
-                $photos[$role] = $this->images->reencode(base64_encode($bytes));
+            $uid = $existing === false ? $this->createDocumentaryCleanup() : (int)$existing['uid'];
+            $changed = $this->completeDocumentaryEvidence($uid, 'before', $beforePath);
+            $changed = $this->completeDocumentaryEvidence($uid, 'after', $afterPath) || $changed;
+            if ($status === ReportStatus::RESOLVED || count($this->evidenceLinks($code, $uid)) !== 2) {
+                return $changed;
             }
-            $category = $this->requireCategory('residuos', 'ambiente');
-            $ids = $this->writer->insert([
-                self::REPORT => ['NEWREPORT' => [
-                    'pid' => self::FOLDER_UID,
-                    'public_code' => $code,
-                    'scope' => 'ambiente',
-                    'category' => (int)$category['uid'],
-                    'department' => (int)$category['department'],
-                    'title' => DocumentaryCleanup::TITLE,
-                    'description' => DocumentaryCleanup::DESCRIPTION,
-                    'provenance' => 'reference',
-                    'status' => ReportStatus::PENDING,
-                ]],
-            ]);
-            $uid = $ids['NEWREPORT'] ?? 0;
-            if ($uid === 0) {
-                throw new \RuntimeException('DataHandler no devolvió el UID del caso documental.');
+            if ($status === ReportStatus::PENDING) {
+                $status = $this->transition($code, 'publish', 'Se verificaron la fuente y la licencia de ambas fotografías.');
             }
-            $this->addEvent($uid, '', ReportStatus::PENDING, 'editorial', 'Se registró una referencia documental externa.');
-            foreach ($photos as $role => $photo) {
-                $this->storeEvidence($uid, $role, $photo, publiclyVisible: true);
+            if ($status === ReportStatus::PUBLISHED) {
+                $status = $this->transition($code, 'intervene', publicSummary: 'La campaña comunitaria de Pariaman retiró los residuos visibles en el sector documentado.');
             }
-            $this->transition($code, 'publish', 'Se verificaron la fuente y la licencia de ambas fotografías.');
-            $this->transition($code, 'intervene', publicSummary: 'La campaña comunitaria de Pariaman retiró los residuos visibles en el sector documentado.');
-            $this->transition($code, 'resolve', 'Se incorporó la fotografía tomada inmediatamente después de la jornada.');
-            return true;
+            if ($status === ReportStatus::INTERVENTION) {
+                $this->transition($code, 'resolve', 'Se incorporó la fotografía tomada inmediatamente después de la jornada.');
+                $changed = true;
+            }
+            return $changed;
         });
+    }
+
+    private function createDocumentaryCleanup(): int
+    {
+        $category = $this->requireCategory('residuos', 'ambiente');
+        $ids = $this->writer->insert([
+            self::REPORT => ['NEWREPORT' => [
+                'pid' => self::FOLDER_UID,
+                'public_code' => DocumentaryCleanup::CODE,
+                'scope' => 'ambiente',
+                'category' => (int)$category['uid'],
+                'department' => (int)$category['department'],
+                'title' => DocumentaryCleanup::TITLE,
+                'description' => DocumentaryCleanup::DESCRIPTION,
+                'provenance' => 'reference',
+                'status' => ReportStatus::PENDING,
+            ]],
+        ]);
+        $uid = $ids['NEWREPORT'] ?? 0;
+        if ($uid === 0) {
+            throw new \RuntimeException('DataHandler no devolvió el UID del caso documental.');
+        }
+        $this->addEvent($uid, '', ReportStatus::PENDING, 'editorial', 'Se registró una referencia documental externa.');
+        return $uid;
+    }
+
+    private function completeDocumentaryEvidence(int $reportUid, string $role, string $path): bool
+    {
+        $table = 'tx_caucereports_evidence';
+        // Una evidencia dada de baja también reserva su papel en el comparador.
+        $row = $this->connectionPool->getConnectionForTable($table)->fetchAssociative(
+            'SELECT uid, deleted, sha256, file_reference FROM ' . $table . ' WHERE report = ? AND role = ? ORDER BY deleted, uid DESC LIMIT 1',
+            [$reportUid, $role],
+        );
+        if ($row !== false && ((int)$row['deleted'] !== 0 || $this->evidenceFileExists((int)$row['file_reference']))) {
+            return false;
+        }
+        $bytes = file_get_contents($path);
+        if ($bytes === false) {
+            throw new \RuntimeException('Falta una fotografía del caso documental.');
+        }
+        $photo = $this->images->reencode(base64_encode($bytes));
+        if ($row !== false && $row['sha256'] !== '' && $row['sha256'] !== $photo['sha256']) {
+            throw new \RuntimeException('La evidencia existente tiene otra huella. Restaura el archivo referenciado desde su copia de seguridad.');
+        }
+        $fields = [
+            'sha256' => $photo['sha256'],
+            'mime_type' => $photo['mime'],
+            'file_reference' => $this->storePrivateFile($photo['bytes'], $photo['sha256'] . '.jpg', reuseExisting: true),
+        ];
+        if ($row === false) {
+            $this->writer->insert([$table => ['NEWEVIDENCE' => $fields + [
+                'pid' => self::FOLDER_UID, 'report' => $reportUid, 'role' => $role, 'publicly_visible' => 1,
+            ]]]);
+        } else {
+            $this->writer->update([$table => [(int)$row['uid'] => $fields]]);
+        }
+        return true;
+    }
+
+    private function evidenceFileExists(int $uid): bool
+    {
+        try {
+            return $uid > 0 && GeneralUtility::makeInstance(ResourceFactory::class)->getFileObject($uid)->exists();
+        } catch (FileDoesNotExistException) {
+            return false;
+        }
     }
 
     public function comparisonReports(): array
@@ -771,7 +830,7 @@ final class ReportWorkflow
     /**
      * @param array{bytes: string, sha256: string, mime: string} $image
      */
-    private function storeEvidence(int $reportUid, string $role, array $image, bool $publiclyVisible = false): void
+    private function storeEvidence(int $reportUid, string $role, array $image): void
     {
         $fileUid = $this->storePrivateFile($image['bytes'], $image['sha256'] . '.jpg');
         $this->writer->insert([
@@ -782,14 +841,14 @@ final class ReportWorkflow
                     'role' => $role,
                     'sha256' => $image['sha256'],
                     'mime_type' => $image['mime'],
-                    'publicly_visible' => (int)$publiclyVisible,
+                    'publicly_visible' => 0,
                     'file_reference' => $fileUid,
                 ],
             ],
         ]);
     }
 
-    private function storePrivateFile(string $bytes, string $filename): int
+    private function storePrivateFile(string $bytes, string $filename, bool $reuseExisting = false): int
     {
         $query = $this->connectionPool->getQueryBuilderForTable('sys_file_storage');
         $storageUid = (int)$query
@@ -802,14 +861,58 @@ final class ReportWorkflow
             throw new \RuntimeException('Falta el almacenamiento privado. Ejecuta cauce:reports:ensure.');
         }
         $storage = GeneralUtility::makeInstance(StorageRepository::class)->getStorageObject($storageUid);
-        $temporary = tempnam(sys_get_temp_dir(), 'cauce');
-        if ($temporary === false) {
-            throw new \RuntimeException('No se pudo crear un archivo temporal.');
+        $configuration = $storage->getConfiguration();
+        $basePath = (string)($configuration['basePath'] ?? '');
+        $root = $basePath === '' ? false : realpath(
+            ($configuration['pathType'] ?? '') === 'relative' ? Environment::getPublicPath() . '/' . $basePath : $basePath,
+        );
+        if ($storage->getDriverType() !== 'Local' || $storage->isPublic() || !$storage->isOnline() || !$storage->isWritable()
+            || $root === false || $root === '/' || !is_dir($root) || !is_writable($root)) {
+            throw new \RuntimeException('El almacén privado de Cauce no está disponible. Verifica el volumen y ejecuta cauce:storage:relocate-private.');
         }
-        file_put_contents($temporary, $bytes);
-        $file = $storage->addFile($temporary, $storage->getRootLevelFolder(), $filename, DuplicationBehavior::RENAME);
-        @unlink($temporary);
-        return $file->getUid();
+        $folder = $storage->getRootLevelFolder();
+        if ($reuseExisting && $folder->hasFile($filename)) {
+            $existing = $folder->getFile($filename);
+            if ($existing === null || hash('sha256', $existing->getContents()) !== hash('sha256', $bytes)) {
+                throw new \RuntimeException('El archivo existente en FAL tiene contenido distinto. Se ha conservado.');
+            }
+            return $existing->getUid();
+        }
+        $temporary = $this->createPrivateImportFile($root);
+        try {
+            if (file_put_contents($temporary, $bytes) !== strlen($bytes)) {
+                throw new \RuntimeException('No se pudo preparar el archivo para FAL.');
+            }
+            return $storage->addFile(
+                $temporary,
+                $folder,
+                $filename,
+                $reuseExisting ? DuplicationBehavior::CANCEL : DuplicationBehavior::RENAME,
+                removeOriginal: false,
+            )->getUid();
+        } finally {
+            unlink($temporary);
+        }
+    }
+
+    private function createPrivateImportFile(string $storageRoot): string
+    {
+        foreach ([Environment::getVarPath(), sys_get_temp_dir(), '/tmp'] as $directory) {
+            $directory = realpath($directory);
+            if ($directory === false || !is_dir($directory) || !is_writable($directory)
+                || str_starts_with($directory . '/', $storageRoot . '/')) {
+                continue;
+            }
+            $temporary = tempnam($directory, 'cauce-import-');
+            if ($temporary === false) {
+                continue;
+            }
+            if (dirname($temporary) === $directory) {
+                return $temporary;
+            }
+            unlink($temporary);
+        }
+        throw new \RuntimeException('No hay un directorio temporal escribible fuera del almacén privado de Cauce.');
     }
 
     private function addEvent(int $reportUid, string $from, string $to, string $actor, string $note): void
