@@ -88,11 +88,11 @@ final class CommuniqueService
     /**
      * @return list<array{publicCode: string, title: string, summary: string, body: string, reportStatus: string, updatedAt: string}>
      */
-    public function publicRecords(?string $publicCode = null, ?int $limit = null): array
+    public function publicRecords(?string $publicCode = null, ?int $limit = null, ?int $uid = null): array
     {
         $query = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
         $query
-            ->select('c.title', 'c.body', 'c.tstamp', 'r.public_code', 'r.provenance')
+            ->select('c.uid', 'c.title', 'c.body', 'c.tstamp', 'r.public_code', 'r.provenance')
             ->addSelectLiteral('r.uid AS report_uid, r.title AS report_title, r.description AS report_description, r.scope AS report_scope, r.crdate AS report_crdate, r.status AS report_status, cat.identifier AS category_id')
             ->from(self::TABLE, 'c')
             ->join(
@@ -115,15 +115,18 @@ final class CommuniqueService
         if ($publicCode !== null) {
             $query->andWhere($query->expr()->eq('r.public_code', $query->createNamedParameter($publicCode)));
         }
+        if ($uid !== null) {
+            $query->andWhere($query->expr()->eq('c.uid', $query->createNamedParameter($uid, Connection::PARAM_INT)));
+        }
         if ($limit !== null) {
             $query->setMaxResults($limit);
         }
         return $query->executeQuery()->fetchAllAssociative();
     }
 
-    public function published(?string $publicCode = null): array
+    public function published(?string $publicCode = null, ?int $uid = null): array
     {
-        $rows = $this->publicRecords($publicCode, $publicCode === null ? 20 : 1);
+        $rows = $this->publicRecords($publicCode, $publicCode === null ? 20 : 1, $uid);
 
         if ($rows === []) {
             return [];
@@ -152,6 +155,7 @@ final class CommuniqueService
             );
 
             $items[] = [
+                'uid' => (int)$row['uid'],
                 'publicCode' => $publicCode,
                 'title' => (string)$row['title'],
                 'summary' => $summary,

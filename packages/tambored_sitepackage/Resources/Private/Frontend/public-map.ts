@@ -57,7 +57,51 @@ export async function initPublicMapSection(): Promise<void> {
 
   let allReports: any[] = [];
   let selectedCode = '';
-  const markersByCode = new Map<string, any>();
+  let locatedCode = '';
+  let returnLink: { hash: string; url: URL } | undefined;
+  const markersByCode = new Map<string, { marker: any; report: any; locate?: HTMLButtonElement }>();
+
+  const updateLocateActions = () => {
+    for (const [code, entry] of markersByCode) {
+      if (entry.locate) {
+        entry.locate.hidden = code === locatedCode && publicMap.getBounds().contains(entry.marker.getLatLng());
+      }
+    }
+  };
+  publicMap?.on('moveend', updateLocateActions);
+
+  const appendReturnLink = (card: HTMLElement) => {
+    const actions = card.querySelector('.report-entry__actions');
+    if (!actions || card.id !== `incidencia-${selectedCode}` || returnLink?.hash !== location.hash
+      || actions.querySelector('[data-return-to-communique]')) return;
+    const link = document.createElement('a');
+    link.href = returnLink.url.href;
+    link.className = 'report-entry__action report-entry__action--primary';
+    link.textContent = 'Volver al comunicado';
+    link.setAttribute('data-return-to-communique', '');
+    actions.append(link);
+  };
+
+  const verifyReturnLink = async (code: string, uid: string, hash: string) => {
+    const tambopata = document.querySelector<HTMLAnchorElement>('a[data-cauce-portal="tambopata"][href]');
+    if (tambopata?.protocol !== 'https:' || tambopata.username || tambopata.password) return;
+    try {
+      const response = await fetch(`/cauce/api/communiques/${encodeURIComponent(code)}/${uid}`, {
+        headers: { Accept: 'application/json' },
+      });
+      if (!response.ok || location.hash !== hash) return;
+      const { communique } = await response.json();
+      if (location.hash !== hash || communique?.uid !== Number(uid) || communique?.publicCode?.toUpperCase() !== code) return;
+      const url = new URL(tambopata.href);
+      url.search = '';
+      url.hash = `comunicado-${encodeURIComponent(code)}~${uid}`;
+      returnLink = { hash, url };
+      const card = document.getElementById(`incidencia-${code}`);
+      if (card) appendReturnLink(card);
+    } catch {
+      // La consulta del caso sigue disponible si el comunicado no se puede verificar.
+    }
+  };
 
   const render = () => {
     const scopeVal = filterScope?.value || 'all';
@@ -205,9 +249,14 @@ export async function initPublicMapSection(): Promise<void> {
         btnLocate.type = 'button';
         btnLocate.className = 'report-entry__action';
         btnLocate.textContent = 'Ubicar en mapa';
+        const reportCode = String(report.publicCode).toUpperCase();
+        const entry = markersByCode.get(reportCode);
+        if (entry) entry.locate = btnLocate;
         btnLocate.addEventListener('click', () => {
+          locatedCode = reportCode;
           publicMap.setView([report.latitude, report.longitude], 16, { animate: true });
           markerRef.openPopup();
+          updateLocateActions();
         });
         actions.appendChild(btnLocate);
       }
@@ -220,8 +269,10 @@ export async function initPublicMapSection(): Promise<void> {
       if (!report.simulated) actions.appendChild(btnTrack);
 
       card.appendChild(actions);
+      appendReturnLink(card);
       listEl.appendChild(card);
     });
+    updateLocateActions();
   };
 
   [filterScope, filterCategory, filterStatus].forEach((el) => {
@@ -241,7 +292,8 @@ export async function initPublicMapSection(): Promise<void> {
   }
 
   const openLinkedReport = () => {
-    const hashCode = /^#incidencia-([a-z0-9-]{1,32})$/i.exec(location.hash)?.[1];
+    const hash = location.hash;
+    const [, hashCode, communiqueUid] = /^#incidencia-([a-z0-9-]{1,32})(?:~comunicado-([1-9][0-9]{0,9}))?$/i.exec(hash) ?? [];
     const legacyCode = new URLSearchParams(window.location.search).get('caso');
     selectedCode = (hashCode ?? legacyCode ?? '').trim().toUpperCase();
     if (selectedCode && filterQuery) {
@@ -258,12 +310,15 @@ export async function initPublicMapSection(): Promise<void> {
       section.scrollIntoView({ block: 'start' });
       const entry = markersByCode.get(selectedCode);
       if (entry) {
+        locatedCode = selectedCode;
         publicMap.setView([entry.report.latitude, entry.report.longitude], 16);
         entry.marker.openPopup();
+        updateLocateActions();
       }
     } else {
       card?.scrollIntoView({ block: 'nearest' });
     }
+    if (communiqueUid && card) void verifyReturnLink(selectedCode, communiqueUid, hash);
   };
   window.addEventListener('hashchange', openLinkedReport);
 
