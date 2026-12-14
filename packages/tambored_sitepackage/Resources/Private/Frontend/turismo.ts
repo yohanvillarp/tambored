@@ -72,13 +72,24 @@ export function initTurismoPortal(): void {
     routeLayer = window.L.layerGroup().addTo(map);
   }
 
+  const addMarker = (item: Attraction) => {
+    if (!routeLayer || !item.coords) return;
+    const label = document.createElement('strong');
+    label.textContent = item.name;
+    const popup = document.createElement('div');
+    popup.append(label, document.createElement('br'), TAG_LABELS[item.tag] || item.tag);
+    const marker = window.L.marker(item.coords).bindPopup(popup).addTo(routeLayer);
+    markers.set(item.id, marker);
+    return marker;
+  };
+
   const focusOnMap = (item: Attraction): void => {
     const mapEl = document.getElementById('cauce-turismo-map');
     if (mapEl) mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     if (map && item.coords) {
       map.setView(item.coords, 13, { animate: true });
-      const marker = markers.get(item.id);
-      if (marker) marker.openPopup();
+      const marker = markers.get(item.id) ?? addMarker(item);
+      marker?.openPopup();
     }
   };
 
@@ -106,7 +117,13 @@ export function initTurismoPortal(): void {
     if (active.length === 0) {
       const li = document.createElement('li');
       li.className = 'cauce-state-box cauce-state-box--empty';
-      li.innerHTML = '<strong>Sin coincidencias</strong><p>Amplía el tiempo disponible o quita el filtro de acceso terrestre.</p>';
+      const title = document.createElement('strong');
+      title.textContent = 'Sin coincidencias';
+      const note = document.createElement('p');
+      note.textContent = minutes > 0 && !attractions.some((item) => item.durationMinutes)
+        ? 'El catálogo aún no tiene duraciones confirmadas. Elige «Sin filtro de duración» para explorar los lugares publicados.'
+        : 'Prueba con otro interés, amplía el tiempo disponible o quita el filtro de acceso terrestre.';
+      li.append(title, note);
       routeList.appendChild(li);
     } else {
       active.forEach((item, idx) => {
@@ -147,10 +164,7 @@ export function initTurismoPortal(): void {
       toPlot.forEach((item) => {
         if (!item.coords) return;
         coordsList.push(item.coords);
-        const marker = window.L.marker(item.coords)
-          .bindPopup(`<strong>${item.name}</strong><br>${TAG_LABELS[item.tag] || item.tag}`)
-          .addTo(routeLayer);
-        markers.set(item.id, marker);
+        addMarker(item);
       });
       if (coordsList.length > 1) {
         map.fitBounds(coordsList, { padding: [36, 36], maxZoom: 13 });
@@ -315,12 +329,15 @@ export function initTurismoPortal(): void {
   fetch('/cauce/api/attractions', { headers: { Accept: 'application/json' } })
     .then((res) => {
       if (!res.ok) throw new Error('attractions_error');
-      return res.json() as Promise<{ items?: Attraction[] }>;
+      return res.json() as Promise<{ attractions: Attraction[] }>;
     })
     .then((payload) => {
-      attractions = payload.items || [];
+      if (!Array.isArray(payload?.attractions)) throw new Error('attractions_contract');
+      attractions = payload.attractions;
       renderDirectory();
       renderPlanner();
+      const target = attractions.find((item) => window.location.hash === `#atractivo-${item.id}`);
+      if (target) document.getElementById(`atractivo-${target.id}`)?.scrollIntoView();
     })
     .catch(() => {
       if (list) {

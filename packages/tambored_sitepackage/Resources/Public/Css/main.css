@@ -364,6 +364,43 @@ body[data-portal="cauce"].is-home .site-bar:not(.is-scrolled):not(.is-menu-open)
   .mobile-trigger { display: inline-flex; gap: 8px; }
 }
 
+@media (max-width: 480px) {
+  .site-bar__inner {
+    gap: 10px;
+  }
+
+  .brand-lockup {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "emblem name" "emblem portal";
+    gap: 3px 8px;
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .brand-emblem { grid-area: emblem; }
+  .brand-wordmark { grid-area: name; }
+  .brand-divider { display: none; }
+
+  .brand-portal {
+    grid-area: portal;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+
+  .site-bar__actions {
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .site-bar__actions .search-trigger {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+}
+
 /* Mega Menú Editorial con HTML Popover API nativa (funciona incluso sin JS) */
 .mega-menu {
   margin: 0;
@@ -1749,7 +1786,7 @@ body:not([data-portal="cauce"]) .flagship-hero {
 
 .compare-range {
   width: 100%;
-  margin-top: 14px;
+  margin: 14px 0 0;
   accent-color: var(--portal-accent);
 }
 
@@ -2946,6 +2983,7 @@ body:not([data-portal="cauce"]) .flagship-hero {
 }
 
 .compare-select {
+  max-width: 100%;
   min-height: 36px;
   padding: 0 10px;
   border: 1px solid var(--rule-strong);

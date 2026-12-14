@@ -279,6 +279,15 @@ export function initServiciosPortal(): void {
   let selectedId = '';
   let currentAssistNote = '';
 
+  const setGroup = (group: GroupKey): void => {
+    activeGroup = group;
+    filterBtns.forEach((button) => {
+      const active = button.dataset.srvFilter === group;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', String(active));
+    });
+  };
+
   const selectGuide = (id: string, updateHash = true, scrollMobile = false, assistNote = ''): void => {
     const found = allGuides.find((g) => g.identifier === id) || null;
     if (!found) return;
@@ -312,8 +321,10 @@ export function initServiciosPortal(): void {
     if (filtered.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'cauce-state-box cauce-state-box--empty';
-      empty.innerHTML = '<strong>Sin coincidencias directas</strong><p>Presiona «Buscar» para intentar orientación asistida o cambia el filtro de área.</p>';
+      empty.innerHTML = '<strong>Sin coincidencias directas</strong><p>Prueba con otro término o cambia el filtro de área.</p>';
       catalogEl.appendChild(empty);
+      selectedId = '';
+      renderDetail(detailEl, null);
       return [];
     }
 
@@ -361,12 +372,7 @@ export function initServiciosPortal(): void {
       chip.className = 'srv-preset-chip';
       chip.textContent = guide.heading;
       chip.addEventListener('click', () => {
-        activeGroup = 'all';
-        filterBtns.forEach((b) => {
-          const on = b.dataset.srvFilter === 'all';
-          b.classList.toggle('is-active', on);
-          b.setAttribute('aria-selected', on ? 'true' : 'false');
-        });
+        setGroup('all');
         if (queryInput) queryInput.value = '';
         renderList('');
         selectGuide(guide.identifier, true, true, '');
@@ -394,7 +400,7 @@ export function initServiciosPortal(): void {
     const confident = scored.length > 0 && (scored[0].score >= 6 || (scored[0].score >= 3 && (scored.length === 1 || scored[0].score - scored[1].score >= 2)));
 
     if (confident || directOnly) {
-      activeGroup = 'all';
+      setGroup('all');
       renderList(q);
       if (scored.length > 0) {
         selectGuide(scored[0].guide.identifier, true, true, '');
@@ -417,13 +423,14 @@ export function initServiciosPortal(): void {
       const data = await res.json() as ProcedureGuideResponse;
       const matchedId = data.proposal?.identifier;
       if (!data.fallback && matchedId && allGuides.some((g) => g.identifier === matchedId)) {
-        activeGroup = 'all';
+        setGroup('all');
         renderList('');
         selectGuide(matchedId, true, true, `Sugerencia seleccionada para «${q}»`);
         if (statusEl) statusEl.textContent = 'Mostramos la ficha más pertinente para tu consulta.';
         return;
       }
       if (scored.length > 0) {
+        setGroup('all');
         renderList(q);
         selectGuide(scored[0].guide.identifier, true, true, '');
         if (statusEl) statusEl.textContent = `${scored.length} ${scored.length === 1 ? 'coincidencia encontrada' : 'coincidencias encontradas'}.`;
@@ -437,12 +444,7 @@ export function initServiciosPortal(): void {
 
   filterBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      activeGroup = (btn.dataset.srvFilter as GroupKey) || 'all';
-      filterBtns.forEach((b) => {
-        const on = b === btn;
-        b.classList.toggle('is-active', on);
-        b.setAttribute('aria-selected', on ? 'true' : 'false');
-      });
+      setGroup((btn.dataset.srvFilter as GroupKey) || 'all');
       renderList(queryInput?.value || '');
     });
   });
@@ -462,8 +464,9 @@ export function initServiciosPortal(): void {
     try {
       const res = await fetch('/cauce/api/procedures', { headers: { Accept: 'application/json' } });
       if (!res.ok) throw new Error('procedures_error');
-      const payload = await res.json() as { items?: ServiceGuidance[] };
-      allGuides = payload.items || [];
+      const payload = await res.json() as { procedures: ServiceGuidance[] };
+      if (!Array.isArray(payload?.procedures)) throw new Error('procedures_contract');
+      allGuides = payload.procedures;
       renderPresets();
 
       const hashMatch = window.location.hash.match(/^#tramite-(.+)$/);
