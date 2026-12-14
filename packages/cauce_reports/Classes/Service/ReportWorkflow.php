@@ -6,6 +6,7 @@ namespace Cauce\Reports\Service;
 
 use Cauce\Ai\Runtime\OperationResult;
 use Cauce\Ai\Runtime\OperationService;
+use Cauce\Reports\Domain\DocumentaryCleanup;
 use Cauce\Reports\Domain\Geo;
 use Cauce\Reports\Domain\IndicatorSummary;
 use Cauce\Reports\Domain\ReportEvidence;
@@ -267,6 +268,78 @@ final class ReportWorkflow
         return true;
     }
 
+    public function installDocumentaryCleanup(string $beforePath, string $afterPath): bool
+    {
+        $connection = $this->connectionPool->getConnectionForTable(self::REPORT);
+        return $connection->transactional(function () use ($connection, $beforePath, $afterPath): bool {
+            $code = DocumentaryCleanup::CODE;
+            // El código sigue reservado si el editor ocultó o eliminó el registro.
+            if ($connection->fetchOne('SELECT uid FROM ' . self::REPORT . ' WHERE public_code = ?', [$code]) !== false) {
+                return false;
+            }
+            $photos = [];
+            foreach (['before' => $beforePath, 'after' => $afterPath] as $role => $path) {
+                $bytes = file_get_contents($path);
+                if ($bytes === false) {
+                    throw new \RuntimeException('Falta una fotografía del caso documental.');
+                }
+                $photos[$role] = $this->images->reencode(base64_encode($bytes));
+            }
+            $category = $this->requireCategory('residuos', 'ambiente');
+            $ids = $this->writer->insert([
+                self::REPORT => ['NEWREPORT' => [
+                    'pid' => self::FOLDER_UID,
+                    'public_code' => $code,
+                    'scope' => 'ambiente',
+                    'category' => (int)$category['uid'],
+                    'department' => (int)$category['department'],
+                    'title' => DocumentaryCleanup::TITLE,
+                    'description' => DocumentaryCleanup::DESCRIPTION,
+                    'provenance' => 'reference',
+                    'status' => ReportStatus::PENDING,
+                ]],
+            ]);
+            $uid = $ids['NEWREPORT'] ?? 0;
+            if ($uid === 0) {
+                throw new \RuntimeException('DataHandler no devolvió el UID del caso documental.');
+            }
+            $this->addEvent($uid, '', ReportStatus::PENDING, 'editorial', 'Se registró una referencia documental externa.');
+            foreach ($photos as $role => $photo) {
+                $this->storeEvidence($uid, $role, $photo, publiclyVisible: true);
+            }
+            $this->transition($code, 'publish', 'Se verificaron la fuente y la licencia de ambas fotografías.');
+            $this->transition($code, 'intervene', publicSummary: 'La campaña comunitaria de Pariaman retiró los residuos visibles en el sector documentado.');
+            $this->transition($code, 'resolve', 'Se incorporó la fotografía tomada inmediatamente después de la jornada.');
+            return true;
+        });
+    }
+
+    public function comparisonReports(): array
+    {
+        $reports = array_values(array_filter($this->publicReports(), static fn (array $report): bool => $report['evidence'] !== []));
+        $reference = $this->findReportByCode(DocumentaryCleanup::CODE);
+        if ($reference !== null && $this->isDocumentaryComparison($reference)) {
+            $evidence = $this->evidenceLinks(DocumentaryCleanup::CODE, (int)$reference['uid']);
+            if (count($evidence) === 2) {
+                $reports[] = [
+                    'publicCode' => DocumentaryCleanup::CODE,
+                    'title' => $reference['title'],
+                    'description' => $reference['description'],
+                    'evidence' => $evidence,
+                    'credit' => DocumentaryCleanup::CREDIT,
+                ];
+            }
+        }
+        return $reports;
+    }
+
+    private function isDocumentaryComparison(array $report): bool
+    {
+        return $report['public_code'] === DocumentaryCleanup::CODE
+            && $report['provenance'] === 'reference'
+            && $report['status'] === ReportStatus::RESOLVED;
+    }
+
     /**
      * @return list<array<string, mixed>>
      */
@@ -315,7 +388,8 @@ final class ReportWorkflow
             throw new WorkflowException('unknown_report');
         }
         $report = $this->findReportByCode($publicCode);
-        if ($report === null || $report['provenance'] !== 'operational' || !ReportStatus::isPublic((string)$report['status'])) {
+        if ($report === null || (!$this->isDocumentaryComparison($report)
+            && ($report['provenance'] !== 'operational' || !ReportStatus::isPublic((string)$report['status'])))) {
             throw new WorkflowException('unknown_report');
         }
         $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_evidence');
@@ -326,6 +400,8 @@ final class ReportWorkflow
                 $query->expr()->eq('report', $query->createNamedParameter((int)$report['uid'], Connection::PARAM_INT)),
                 $query->expr()->eq('role', $query->createNamedParameter($role)),
             )
+            ->andWhere($query->expr()->eq('publicly_visible', 1))
+            ->orderBy('uid', 'DESC')
             ->setMaxResults(1)
             ->executeQuery()
             ->fetchAssociative();
@@ -695,7 +771,7 @@ final class ReportWorkflow
     /**
      * @param array{bytes: string, sha256: string, mime: string} $image
      */
-    private function storeEvidence(int $reportUid, string $role, array $image): void
+    private function storeEvidence(int $reportUid, string $role, array $image, bool $publiclyVisible = false): void
     {
         $fileUid = $this->storePrivateFile($image['bytes'], $image['sha256'] . '.jpg');
         $this->writer->insert([
@@ -706,7 +782,7 @@ final class ReportWorkflow
                     'role' => $role,
                     'sha256' => $image['sha256'],
                     'mime_type' => $image['mime'],
-                    'publicly_visible' => 0,
+                    'publicly_visible' => (int)$publiclyVisible,
                     'file_reference' => $fileUid,
                 ],
             ],

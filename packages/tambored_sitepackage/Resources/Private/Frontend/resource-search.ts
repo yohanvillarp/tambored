@@ -96,7 +96,7 @@ function initSearchOverlay(): void {
 
   triggers.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const opening = overlay.hidden;
+      const opening = Boolean(overlay.hidden);
       if (opening) lastTrigger = btn;
       setOpen(opening);
     });

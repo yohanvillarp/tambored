@@ -126,7 +126,11 @@ Detalle de un reporte público: los mismos campos de la lista, más `history` (`
 
 ## `GET /cauce/api/reports/{publicCode}/evidence/{role}`
 
-Devuelve el JPEG regrabado. `role` es `before` o `after`.
+Devuelve el JPEG regrabado si la evidencia está autorizada para publicación. `role` es `before` o `after`.
+
+## `GET /cauce/api/reports/comparison`
+
+Lista los reportes públicos con evidencia autorizada. Incluye la referencia documental de Pariaman cuando está cerrada y se autorizaron ambas fotos. Esa ficha añade `credit` con autoría, fuente, licencia y modificaciones, y queda fuera del mapa público y de los indicadores de Tambopata. `cauce:reports:seed-comparison` instala esa ficha y sus dos evidencias.
 
 ## `POST /cauce/api/audio/transcribe`
 

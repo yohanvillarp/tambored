@@ -1,4 +1,4 @@
-<section class="section-band section-band--stone" data-motion-reveal>
+<section id="antes-y-despues" class="section-band section-band--stone" data-motion-reveal>
     <div class="wrap">
         <div class="section-intro">
             <div>
@@ -6,7 +6,7 @@
                 <h2>Antes y después de cada intervención.</h2>
             </div>
             <p>
-                Cuando un reporte se atiende y cierra con evidencia posterior, cualquier persona puede contrastar ambos estados con el deslizador interactivo.
+                Mueve el deslizador para comparar las fotografías de una limpieza o intervención. Las referencias documentales indican el lugar y la fuente de las imágenes.
             </p>
         </div>
 
@@ -16,9 +16,10 @@
                 <label class="sr-only" for="cauce-compare-select">Seleccionar reporte para comparar</label>
                 <select id="cauce-compare-select" class="compare-select" data-compare-select hidden></select>
             </div>
+            <p class="field__hint" data-compare-description hidden></p>
             <div class="compare-stage">
                 <div class="compare-layer compare-layer--before" data-compare-before-layer>
-                    <img class="compare-img" data-compare-before-img alt="Evidencia inicial del reporte ciudadano" hidden />
+                    <img class="compare-img" data-compare-before-img alt="Evidencia inicial" loading="lazy" decoding="async" hidden />
                     <span class="compare-caption compare-caption--left mono">Antes · Evidencia inicial</span>
                     <div class="compare-placeholder" data-compare-before-empty>
                         <span class="mono" style="font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:#f4b79b;">Evidencia inicial</span>
@@ -26,7 +27,7 @@
                     </div>
                 </div>
                 <div class="compare-layer compare-layer--after" data-compare-after-layer>
-                    <img class="compare-img" data-compare-after-img alt="Evidencia posterior tras intervención" hidden />
+                    <img class="compare-img" data-compare-after-img alt="Evidencia posterior" loading="lazy" decoding="async" hidden />
                     <span class="compare-caption compare-caption--right mono">Después · Intervención</span>
                     <div class="compare-placeholder" data-compare-after-empty>
                         <span class="mono" style="font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:#a7f3d0;">Evidencia posterior</span>
@@ -38,6 +39,10 @@
             </div>
             <label for="cauce-compare-slider" class="sr-only">Deslizador de comparación entre evidencia inicial y posterior</label>
             <input id="cauce-compare-slider" type="range" min="0" max="100" value="50" class="compare-range" data-compare-range />
+            <p class="field__hint" data-compare-credit hidden>
+                <a data-compare-source></a> · <a data-compare-license></a>
+                <span data-compare-changes></span>
+            </p>
         </div>
     </div>
 </section>

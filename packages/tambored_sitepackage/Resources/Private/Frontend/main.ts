@@ -10,7 +10,7 @@ import {
   initTerritoryMap,
   refreshLiveIndicators,
 } from './ui';
-import { initPublicMapSection, initReportStudio } from './participa';
+import { initPublicMapSection, initReportComparison, initReportStudio } from './participa';
 import { initTambopataPortal } from './tambopata';
 import { initTransparenciaPortal } from './transparencia';
 import { initServiciosPortal } from './servicios';
@@ -36,6 +36,7 @@ onReady(() => {
   initTerritoryMap();
   refreshLiveIndicators();
   initEvidenceComparators();
+  initReportComparison();
   initServiceSearchHint();
   initReportStudio();
   initPublicMapSection();
