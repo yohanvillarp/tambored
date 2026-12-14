@@ -39,6 +39,12 @@ settings:
     type: string
     default: '#14533C'
 
+  cauce.seoDescription:
+    label: 'Descripción SEO de portada'
+    category: cauce
+    type: string
+    default: 'Conoce el trabajo territorial de Cauce en Madre de Dios y consulta información, servicios y recursos para visitantes.'
+
   cauce.portalAccentSoft:
     label: 'Superficie suave de acento'
     category: cauce

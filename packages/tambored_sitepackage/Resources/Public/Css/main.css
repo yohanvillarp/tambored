@@ -4922,6 +4922,28 @@ body:not([data-portal="cauce"]) .flagship-hero {
   color: var(--sunlight-soft);
 }
 
+.site-footer__share {
+  padding: 8px 14px;
+  border: 1px solid var(--rule-on-dark);
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--ink-on-dark);
+  font: inherit;
+  cursor: pointer;
+}
+
+.site-footer__share:hover,
+.site-footer__share:focus-visible {
+  color: var(--sunlight-soft);
+  border-color: currentColor;
+}
+
+.site-footer__share-status:not(:empty) {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+}
+
 .site-footer__bar {
   margin-top: 44px;
   padding-top: 20px;

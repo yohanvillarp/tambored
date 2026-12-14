@@ -40,10 +40,6 @@ page {
             }
         }
 
-        25 = TEXT
-        25.value (
-            <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Cauce","description":"Empresa de desarrollo y gestión territorial orientada a Madre de Dios y Tambopata."}</script>
-        )
     }
 
     meta {
@@ -152,22 +148,38 @@ page {
         leaflet.external = 1
         leaflet.integrity = sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=
         leaflet.crossorigin = anonymous
+        leaflet.defer = 1
     }
 
     includeJSFooter {
         cauce = EXT:tambored_sitepackage/Resources/Public/Dist/cauce.js
+        cauce.defer = 1
     }
 
     meta {
         viewport = width=device-width, initial-scale=1
         description.data = page:description
-        description.ifEmpty = Cauce — Empresa de desarrollo y gestión territorial orientada a Madre de Dios y Tambopata.
-        robots = noindex, follow
+        description.ifEmpty = {$cauce.seoDescription}
+        description.crop = 155 | … | 1
+        description.replace = 1
     }
 }
 
-[applicationContext == "Development/Local"]
+[page["is_siteroot"] == 1]
+    page.meta.description.data >
+    page.meta.description = {$cauce.seoDescription}
+    page.meta.og:description.data = page:og_description
+    page.meta.og:description.ifEmpty = {$cauce.seoDescription}
+[END]
+
+[page["uid"] == 200]
+    page.headerData.25 = FLUIDTEMPLATE
+    page.headerData.25.file = EXT:tambored_sitepackage/Resources/Private/PageView/Partials/HeadStructuredData.fluid.html
+[END]
+
+[applicationContext != "Production"]
     page.meta.robots = noindex, nofollow
+    page.meta.robots.replace = 1
 [END]
 
 lib.cauceContentElement = FLUIDTEMPLATE

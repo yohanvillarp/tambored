@@ -31,6 +31,26 @@ onReady(() => {
   initAdaptiveHeaderAndPopover();
   initScrollChoreography();
   initIconMicrointeractions();
+  const share = document.querySelector<HTMLButtonElement>('[data-page-share]');
+  if (share && (navigator.share || navigator.clipboard)) {
+    share.hidden = false;
+    share.addEventListener('click', async () => {
+      const url = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? window.location.href;
+      const status = document.querySelector<HTMLElement>('[data-page-share-status]');
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: document.title, url });
+          return;
+        }
+        await navigator.clipboard.writeText(url);
+        if (status) status.textContent = share.dataset.copiedLabel ?? '';
+      } catch (error) {
+        if (status && !(error instanceof DOMException && error.name === 'AbortError')) {
+          status.textContent = share.dataset.errorLabel ?? '';
+        }
+      }
+    });
+  }
   initEcosystemFilters();
   initStoryExplorer();
   initTerritoryMap();

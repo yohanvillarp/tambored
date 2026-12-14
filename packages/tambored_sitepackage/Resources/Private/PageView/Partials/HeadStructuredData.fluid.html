@@ -1,0 +1,6 @@
+<f:variable name="homeUrl" value="{f:uri.page(pageUid: 200, absolute: true)}" />
+<f:variable name="logoUrl" value="{f:uri.resource(path: 'Brand/favicon.svg', extensionName: 'tambored_sitepackage', absolute: true)}" />
+<script type="application/ld+json"><f:format.raw><f:format.json value="{'@context': 'https://schema.org', '@graph': {
+    0: {'@type': 'Organization', '@id': '{homeUrl}#organizacion', name: 'Cauce', url: homeUrl, logo: logoUrl, description: 'Empresa ficticia de desarrollo y gestión territorial orientada a Madre de Dios.'},
+    1: {'@type': 'WebSite', '@id': '{homeUrl}#sitio', name: 'Cauce', url: homeUrl, inLanguage: 'es-PE', publisher: {'@id': '{homeUrl}#organizacion'}}
+}}" /></f:format.raw></script>

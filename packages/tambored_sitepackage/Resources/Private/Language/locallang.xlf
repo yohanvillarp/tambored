@@ -83,6 +83,15 @@
             <trans-unit id="tracker.submit" resname="tracker.submit">
                 <source>Consultar estado</source>
             </trans-unit>
+            <trans-unit id="footer.sharePage" resname="footer.sharePage">
+                <source>Compartir esta página</source>
+            </trans-unit>
+            <trans-unit id="footer.linkCopied" resname="footer.linkCopied">
+                <source>Enlace copiado.</source>
+            </trans-unit>
+            <trans-unit id="footer.copyLinkError" resname="footer.copyLinkError">
+                <source>Copia el enlace desde la barra de direcciones.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

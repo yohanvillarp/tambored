@@ -6,7 +6,7 @@
             <figure class="chapter-stage__backdrop{f:if(condition: bgIter.isFirst, then: ' is-active')}" data-chapter-backdrop="{item.data.portal_key}">
                 <f:if condition="{images.{bgIter.index}}">
                     <f:variable name="photo" value="{images.{bgIter.index}}" />
-                    <f:render partial="ResponsivePhoto" arguments="{image: photo, alt: '', widths: '480w, 800w, 1280w, 1600w', sizes: '100vw', fallbackWidth: 800}" />
+                    <f:render partial="ResponsivePhoto" arguments="{image: photo, alt: photo.alternative, widths: '480w, 800w, 1280w, 1600w', sizes: '100vw', fallbackWidth: 800}" />
                 </f:if>
             </figure>
         </f:for>
