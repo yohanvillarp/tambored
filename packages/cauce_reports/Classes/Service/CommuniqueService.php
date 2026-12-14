@@ -93,7 +93,7 @@ final class CommuniqueService
         $query = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
         $rows = $query
             ->select('c.title', 'c.body', 'c.tstamp', 'r.public_code', 'r.provenance')
-            ->addSelectLiteral('r.status AS report_status, cat.identifier AS category_id')
+            ->addSelectLiteral('r.uid AS report_uid, r.title AS report_title, r.description AS report_description, r.scope AS report_scope, r.crdate AS report_crdate, r.status AS report_status, cat.identifier AS category_id')
             ->from(self::TABLE, 'c')
             ->join(
                 'c',
@@ -115,24 +115,126 @@ final class CommuniqueService
             ->setMaxResults(20)
             ->executeQuery()
             ->fetchAllAssociative();
+
+        if ($rows === []) {
+            return [];
+        }
+
+        $reportUids = array_values(array_unique(array_map(static fn (array $r): int => (int)$r['report_uid'], $rows)));
+        $historyByReport = $this->publicHistoryByReport($reportUids);
+        $interventionsByReport = $this->interventionsByReport($reportUids);
+        $evidenceByReport = $this->publicEvidenceByReport($reportUids);
+
         $items = [];
         foreach ($rows as $row) {
-            $body = (string)$row['body'];
-            $paragraph = preg_split('/\R\h*\R/u', trim($body), 2)[0] ?? '';
+            $reportUid = (int)$row['report_uid'];
+            $publicCode = (string)$row['public_code'];
+            $body = trim((string)$row['body']);
+            $paragraph = preg_split('/\R\h*\R/u', $body, 2)[0] ?? '';
+            $cleanParagraph = preg_replace('/\s+/u', ' ', $paragraph) ?? $paragraph;
+            $summary = mb_strlen($cleanParagraph) > 160 ? mb_strimwidth($cleanParagraph, 0, 160, '…') : '';
             $prov = (string)($row['provenance'] ?? 'operational');
+            $evidence = array_map(
+                static fn (string $role): array => [
+                    'role' => $role,
+                    'url' => '/cauce/api/reports/' . rawurlencode($publicCode) . '/evidence/' . rawurlencode($role),
+                ],
+                $evidenceByReport[$reportUid] ?? []
+            );
+
             $items[] = [
-                'publicCode' => (string)$row['public_code'],
+                'publicCode' => $publicCode,
                 'title' => (string)$row['title'],
-                'summary' => mb_strimwidth(preg_replace('/\s+/u', ' ', $paragraph) ?? $paragraph, 0, 240, '…'),
+                'summary' => $summary,
                 'body' => $body,
                 'reportStatus' => (string)$row['report_status'],
                 'category' => (string)($row['category_id'] ?? 'otro'),
                 'provenance' => $prov,
                 'simulated' => $prov === 'synthetic',
                 'updatedAt' => gmdate(DATE_ATOM, (int)$row['tstamp']),
+                'report' => [
+                    'code' => $publicCode,
+                    'title' => (string)$row['report_title'],
+                    'description' => trim((string)$row['report_description']),
+                    'scope' => (string)$row['report_scope'],
+                    'createdAt' => (int)$row['report_crdate'] > 0 ? gmdate(DATE_ATOM, (int)$row['report_crdate']) : '',
+                ],
+                'history' => $historyByReport[$reportUid] ?? [],
+                'interventions' => $interventionsByReport[$reportUid] ?? [],
+                'evidence' => $evidence,
             ];
         }
         return $items;
+    }
+
+    /** @param list<int> $reportUids @return array<int, list<array{fromStatus:string,toStatus:string,note:string,createdAt:string}>> */
+    private function publicHistoryByReport(array $reportUids): array
+    {
+        $qb = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_status_event');
+        $rows = $qb->select('report', 'from_status', 'to_status', 'note', 'crdate')
+            ->from('tx_caucereports_status_event')
+            ->where($qb->expr()->in('report', $qb->createNamedParameter($reportUids, Connection::PARAM_INT_ARRAY)))
+            ->orderBy('crdate', 'ASC')
+            ->addOrderBy('uid', 'ASC')
+            ->executeQuery()
+            ->fetchAllAssociative();
+        $grouped = [];
+        foreach ($rows as $row) {
+            $grouped[(int)$row['report']][] = [
+                'fromStatus' => (string)$row['from_status'],
+                'toStatus' => (string)$row['to_status'],
+                'note' => trim((string)$row['note']),
+                'createdAt' => (int)$row['crdate'] > 0 ? gmdate(DATE_ATOM, (int)$row['crdate']) : '',
+            ];
+        }
+        return $grouped;
+    }
+
+    /** @param list<int> $reportUids @return array<int, list<array{department:string,summary:string,status:string,createdAt:string}>> */
+    private function interventionsByReport(array $reportUids): array
+    {
+        $qb = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_intervention');
+        $rows = $qb->select('i.report', 'i.summary', 'i.status', 'i.crdate')
+            ->addSelectLiteral('d.title AS department_title')
+            ->from('tx_caucereports_intervention', 'i')
+            ->leftJoin('i', 'tx_caucereports_department', 'd', $qb->expr()->eq('d.uid', $qb->quoteIdentifier('i.department')))
+            ->where($qb->expr()->in('i.report', $qb->createNamedParameter($reportUids, Connection::PARAM_INT_ARRAY)))
+            ->orderBy('i.crdate', 'DESC')
+            ->executeQuery()
+            ->fetchAllAssociative();
+        $grouped = [];
+        foreach ($rows as $row) {
+            $grouped[(int)$row['report']][] = [
+                'department' => (string)($row['department_title'] ?? ''),
+                'summary' => trim((string)$row['summary']),
+                'status' => (string)$row['status'],
+                'createdAt' => (int)$row['crdate'] > 0 ? gmdate(DATE_ATOM, (int)$row['crdate']) : '',
+            ];
+        }
+        return $grouped;
+    }
+
+    /** @param list<int> $reportUids @return array<int, list<string>> */
+    private function publicEvidenceByReport(array $reportUids): array
+    {
+        $qb = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_evidence');
+        $rows = $qb->select('report', 'role')
+            ->from('tx_caucereports_evidence')
+            ->where(
+                $qb->expr()->in('report', $qb->createNamedParameter($reportUids, Connection::PARAM_INT_ARRAY)),
+                $qb->expr()->eq('publicly_visible', 1),
+                $qb->expr()->gt('file_reference', 0),
+            )
+            ->executeQuery()
+            ->fetchAllAssociative();
+        $grouped = [];
+        foreach ($rows as $row) {
+            $role = (string)$row['role'];
+            if ($role !== '' && !in_array($role, $grouped[(int)$row['report']] ?? [], true)) {
+                $grouped[(int)$row['report']][] = $role;
+            }
+        }
+        return $grouped;
     }
 
     /**

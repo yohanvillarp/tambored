@@ -5828,3 +5828,154 @@ main input[type="radio"] {
   color: var(--portal-accent, #1b5e42);
   text-decoration: underline;
 }
+
+/* ── Tambopata Expandable Communique Detail Panel ── */
+.tambo-communique-disclosure {
+  width: 100%;
+}
+
+.tambo-communique-summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.tambo-communique-summary::-webkit-details-marker {
+  display: none;
+}
+
+.tambo-communique-row__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.tambo-communique-toggle {
+  flex: 0 0 auto;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--portal-accent, #1b5e42);
+}
+
+.tambo-communique-row__teaser {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  color: #52615a;
+}
+
+.tambo-communique-disclosure[open] .tambo-communique-row__teaser {
+  display: none;
+}
+
+.tambo-communique-detail {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(18, 28, 23, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  animation: searchSheetIn 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.tambo-communique-detail__body {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.58;
+  color: #1c2822;
+}
+
+.tambo-communique-detail__meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.7rem 1.2rem;
+  margin: 0;
+  padding: 0.8rem 0.95rem;
+  background: #f6f5f0;
+  border-radius: 4px;
+}
+
+.tambo-communique-detail__meta dt {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #52615a;
+}
+
+.tambo-communique-detail__meta dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.86rem;
+  color: #121c17;
+}
+
+.tambo-communique-detail__section h4 {
+  margin: 0 0 0.45rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #2b3831;
+}
+
+.tambo-communique-detail__section > p {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #3f4d46;
+}
+
+.tambo-communique-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 0.85rem;
+  border-left: 2px solid rgba(27, 94, 66, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.tambo-communique-timeline__meta {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #52615a;
+}
+
+.tambo-communique-timeline p {
+  margin: 0.15rem 0 0;
+  font-size: 0.88rem;
+  color: #24312b;
+}
+
+.tambo-communique-evidence {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+
+.tambo-communique-evidence figure {
+  margin: 0;
+  border: 1px solid rgba(18, 28, 23, 0.12);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #f3f1eb;
+}
+
+.tambo-communique-evidence img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.tambo-communique-evidence figcaption {
+  padding: 0.3rem 0.5rem;
+  font-size: 0.74rem;
+  color: #52615a;
+}
+
+.tambo-communique-detail__foot {
+  padding-top: 0.35rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tambo-communique-detail {
+    animation: none;
+  }
+}
