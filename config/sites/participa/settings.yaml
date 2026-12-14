@@ -8,3 +8,6 @@ cauce:
   portalAccent: '#0C5B78'
   portalAccentSoft: '#E1F0F6'
   portalAccentInk: '#073C50'
+  citizen:
+    storagePid: 304
+    groupUid: 1
