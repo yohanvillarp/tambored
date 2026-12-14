@@ -4,26 +4,40 @@ declare(strict_types=1);
 
 namespace Cauce\Reports\Controller;
 
+use Cauce\Reports\Domain\Geo;
+use Cauce\Reports\Domain\ReportStatus;
+use Cauce\Reports\Image\ImageRejected;
 use Cauce\Reports\Service\CommuniqueService;
 use Cauce\Reports\Service\ReportWorkflow;
 use Cauce\Reports\Service\WorkflowException;
+use Doctrine\DBAL\Exception as DatabaseException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Message\UploadedFileInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
-use TYPO3\CMS\Core\Http\Response;
-use TYPO3\CMS\Core\Http\Stream;
-use Cauce\Reports\Image\ImageRejected;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
 use TYPO3\CMS\Core\FormProtection\FormProtectionFactory;
 use TYPO3\CMS\Core\Http\HtmlResponse;
+use TYPO3\CMS\Core\Http\RedirectResponse;
+use TYPO3\CMS\Core\Http\Response;
+use TYPO3\CMS\Core\Http\Stream;
+use TYPO3\CMS\Core\Log\LogManager;
+use TYPO3\CMS\Core\Page\PageRenderer;
+use TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 #[AsController]
 final class ModerationController
 {
-    private const REPORT_ACTIONS = ['publish', 'reject', 'intervene', 'resolve', 'request_information', 'return_review', 'upload', 'share_evidence', 'hide_evidence'];
+    private const ROUTE = 'web_cauce_reports';
+    private const REPORT_ACTIONS = ['publish', 'reject', 'intervene', 'resolve', 'request_information', 'return_review', 'upload', 'share_evidence', 'hide_evidence', 'edit'];
     private const COMMUNIQUE_ACTIONS = ['draft', 'save_communique', 'publish_communique'];
+    private const CONFIRM_ACTIONS = ['publish', 'reject', 'publish_communique'];
+    private const SCOPES = ['participacion', 'ambiente'];
+    private const STATUSES = [ReportStatus::PENDING, ReportStatus::NEEDS_INFORMATION, ...ReportStatus::PUBLIC_STATUSES, ReportStatus::REJECTED];
+    private const PROVENANCES = ['operational', 'synthetic', 'historical', 'reference', 'unverified'];
 
     public function __construct(
         private readonly ModuleTemplateFactory $moduleTemplateFactory,
@@ -34,122 +48,235 @@ final class ModerationController
 
     public function indexAction(ServerRequestInterface $request): ResponseInterface
     {
-        $backendUser = $GLOBALS['BE_USER'];
-        $moderate = $backendUser->isAdmin() || $backendUser->check('custom_options', 'cauceReports:moderate');
-        $publishCommuniques = $backendUser->isAdmin() || $backendUser->check('custom_options', 'cauceReports:publishCommuniques');
+        $user = $GLOBALS['BE_USER'];
+        $moderate = $user->isAdmin() || $user->check('custom_options', 'cauceReports:moderate');
+        $publishCommuniques = $user->isAdmin() || $user->check('custom_options', 'cauceReports:publishCommuniques');
         if (!$moderate && !$publishCommuniques) {
             return new HtmlResponse('Acceso denegado.', 403);
         }
 
-        $filters = $request->getQueryParams();
-        $caseCode = is_string($filters['case'] ?? null) ? $filters['case'] : '';
-        if (isset($filters['evidence'])) {
+        $method = $request->getMethod();
+        if (!in_array($method, ['GET', 'POST'], true)) {
+            return new HtmlResponse('', 405, ['Allow' => 'GET, POST']);
+        }
+        $query = $request->getQueryParams();
+        $filters = array_filter([
+            'scope' => $this->filterValue($query, 'scope', self::SCOPES),
+            'status' => $this->filterValue($query, 'status', self::STATUSES),
+            'provenance' => $this->filterValue($query, 'provenance', self::PROVENANCES),
+            'case' => $this->caseCode($this->value($query, 'case')),
+            'page' => max(1, min(100000, (int)$this->value($query, 'page'))),
+        ]);
+        $caseCode = $this->caseCode($this->value($query, 'detail'));
+        if ($method === 'GET' && isset($query['evidence'])) {
             if (!$moderate) {
                 return new HtmlResponse('Acceso denegado.', 403);
             }
             try {
-                $file = $this->workflow->moderationEvidence($caseCode, (int)$filters['evidence']);
+                $file = $this->workflow->moderationEvidence($caseCode, (int)$this->value($query, 'evidence'));
                 $stream = new Stream('php://temp', 'wb+');
                 $stream->write($file['bytes']);
                 $stream->rewind();
                 return new Response($stream, 200, [
                     'Content-Type' => $file['mime'], 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
                 ]);
-            } catch (WorkflowException | \TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException) {
+            } catch (WorkflowException | ResourceDoesNotExistException) {
                 return new HtmlResponse('Evidencia no disponible.', 404);
             }
         }
 
-        $body = $request->getParsedBody();
-        $action = is_array($body) && is_string($body['action'] ?? null) ? $body['action'] : '';
-        if ($action !== '' && !(($moderate && in_array($action, self::REPORT_ACTIONS, true))
-            || ($publishCommuniques && in_array($action, self::COMMUNIQUE_ACTIONS, true)))) {
-            return new HtmlResponse('Acción no autorizada.', 403);
+        $protection = GeneralUtility::makeInstance(FormProtectionFactory::class)->createFromRequest($request);
+        $view = $this->moduleTemplateFactory->create($request);
+        if ($method === 'POST') {
+            $body = $request->getParsedBody();
+            $body = is_array($body) ? $body : [];
+            $action = $this->value($body, 'action');
+            if (!(($moderate && in_array($action, self::REPORT_ACTIONS, true))
+                || ($publishCommuniques && in_array($action, self::COMMUNIQUE_ACTIONS, true)))) {
+                return new HtmlResponse('Acción no autorizada.', 403);
+            }
+            if ($caseCode === '' || $caseCode !== $this->caseCode($this->value($body, 'publicCode'))
+                || !$protection->validateToken($this->value($body, 'formToken'), 'cauceReports', 'transition', $caseCode)) {
+                return new HtmlResponse('El formulario expiró. Abre la ficha y vuelve a intentarlo.', 403, ['Cache-Control' => 'private, no-store']);
+            }
+            $severity = ContextualFeedbackSeverity::OK;
+            try {
+                if (in_array($action, self::CONFIRM_ACTIONS, true) && $this->value($body, 'confirmedAction') !== $action) {
+                    throw new WorkflowException('confirmation_required');
+                }
+                $message = $this->executeAction($request, $body, $caseCode, $action, (int)$user->user['uid']);
+            } catch (WorkflowException | ImageRejected $exception) {
+                $severity = ContextualFeedbackSeverity::ERROR;
+                $message = $this->label('error.' . $exception->getMessage(), 'No se pudo aplicar el cambio. Revisa los datos y el estado del caso.');
+            } catch (DatabaseException | \RuntimeException $exception) {
+                GeneralUtility::makeInstance(LogManager::class)->getLogger(self::class)->error(
+                    'No se pudo completar una operación de moderación.',
+                    ['action' => $action, 'exceptionType' => $exception::class],
+                );
+                $severity = ContextualFeedbackSeverity::ERROR;
+                $message = 'No se pudo completar la operación. Revisa la ficha antes de volver a intentarlo.';
+            } finally {
+                $GLOBALS['BE_USER'] = $user;
+            }
+            $view->addFlashMessage($message, severity: $severity);
+            return new RedirectResponse($this->url($filters + ['detail' => $caseCode]), 303);
         }
 
-        $protection = GeneralUtility::makeInstance(FormProtectionFactory::class)->createFromRequest($request);
-        $message = '';
-        if ($action !== '') {
-            $token = is_string($body['token'] ?? null) ? $body['token'] : '';
-            if (!$protection->validateToken($token, 'cauceReports', 'transition')) {
-                $message = 'El formulario expiró. Vuelve a intentarlo.';
-            } else {
-                try {
-                    $code = (string)($body['publicCode'] ?? '');
-                    if ($action === 'draft') {
-                        $draft = $this->communiques->draft($code);
-                        $message = 'Borrador listo (' . $draft['origin'] . '). Revísalo antes de publicar.';
-                    } elseif ($action === 'save_communique' || $action === 'publish_communique') {
-                        $saved = $this->communiques->save(
-                            $code,
-                            (string)($body['communiqueTitle'] ?? ''),
-                            (string)($body['communiqueBody'] ?? ''),
-                            $action === 'publish_communique',
-                        );
-                        $message = $saved['status'] === 'published' ? 'Comunicado publicado.' : 'Borrador guardado.';
-                    } elseif ($action === 'upload') {
-                        $upload = $request->getUploadedFiles()['photo'] ?? null;
-                        if (!$upload instanceof \Psr\Http\Message\UploadedFileInterface || $upload->getError() !== UPLOAD_ERR_OK
-                            || ($upload->getSize() ?? 0) > 8_000_000
-                        ) {
-                            throw new WorkflowException('Selecciona una imagen válida de hasta 8 MB.');
-                        }
-                        $this->workflow->uploadModerationEvidence($code, (string)($body['role'] ?? ''), $upload->getStream()->read(8_000_001));
-                        $message = 'Evidencia interna registrada.';
-                    } elseif ($action === 'share_evidence' || $action === 'hide_evidence') {
-                        $this->workflow->setEvidenceVisibility($code, (int)($body['evidenceUid'] ?? 0), $action === 'share_evidence');
-                        $message = 'Visibilidad de la evidencia actualizada.';
-                    } else {
-                        $status = $this->workflow->transition($code, $action, (string)($body['note'] ?? ''), (string)($body['publicSummary'] ?? ''));
-                        $message = 'Estado actual: ' . $status;
-                    }
-                } catch (WorkflowException | ImageRejected $exception) {
-                    $message = $exception->getMessage();
-                } finally {
-                    $GLOBALS['BE_USER'] = $backendUser;
-                }
-            }
-        }
-        $view = $this->moduleTemplateFactory->create($request);
+        GeneralUtility::makeInstance(PageRenderer::class)->loadJavaScriptModule('@cauce/reports/moderation.js');
         $view->setTitle('Reportes Cauce', 'Moderación');
-        $reports = $this->workflow->moderationQueue(onlyCommuniqueCandidates: !$moderate, filters: $filters);
-        if ($publishCommuniques) {
-            $reports = $this->communiques->enrichQueue($reports);
+        $pagination = $this->workflow->moderationQueue(onlyCommuniqueCandidates: !$moderate, filters: $filters);
+        $filters['page'] = $pagination['page'];
+        $reports = [];
+        foreach ($pagination['items'] as $report) {
+            $report['detailUrl'] = $this->url($filters + ['detail' => $report['publicCode']]);
+            $reports[] = $this->labelCase($report);
         }
-        $detail = $moderate && $caseCode !== '' ? $this->workflow->moderationDetail($caseCode) : null;
+        $detail = $caseCode !== '' ? $this->workflow->moderationDetail($caseCode, $moderate) : null;
         if ($detail !== null) {
-            foreach ($detail['evidence'] as &$image) {
-                $image['url'] = (string)$this->uriBuilder->buildUriFromRoute('web_cauce_reports', [
-                    'case' => $caseCode, 'evidence' => (int)$image['uid'],
-                ]);
+            $detail = $this->labelCase($detail);
+            if ($publishCommuniques) {
+                [$detail] = $this->communiques->enrichQueue([$detail]);
             }
-            unset($image);
-        }
-        if ($moderate) {
-            foreach ($reports as &$report) {
-                $report['detailUrl'] = (string)$this->uriBuilder->buildUriFromRoute('web_cauce_reports', ['case' => $report['publicCode']]);
+            if ($moderate) {
+                $detail['categoryLabel'] = $this->label('category.' . $detail['category'], $detail['categoryTitle']);
+                $detail['categoryOptions'] = array_map(fn (array $category): array => [
+                    'value' => $category['identifier'],
+                    'label' => $this->label('category.' . $category['identifier'], $category['title']),
+                    'selected' => $category['identifier'] === $detail['category'],
+                ], $detail['categoryOptions']);
+                $detail['location'] = $this->location($detail['latitude'], $detail['longitude']);
+                foreach ($detail['evidence'] as &$image) {
+                    $image['url'] = $this->url(['detail' => $caseCode, 'evidence' => (int)$image['uid']]);
+                    $image['roleLabel'] = $this->label('evidence.' . $image['role'], 'Fotografía');
+                }
+                unset($image);
+                foreach ($detail['history'] as &$event) {
+                    $event['fromLabel'] = $this->label('status.' . $event['from'], 'Recepción');
+                    $event['toLabel'] = $this->label('status.' . $event['to'], 'Estado registrado');
+                    $event['actorLabel'] = $event['username'] ?: ($event['backendActor'] > 0
+                        ? 'Usuario de backend #' . $event['backendActor']
+                        : $this->label('actor.' . $event['actor'], 'Equipo editorial'));
+                }
+                unset($event);
             }
-            unset($report);
         }
-        $query = $this->uriBuilder->buildUriFromRoute('web_cauce_reports');
+        $route = $this->uriBuilder->buildUriFromRoute(self::ROUTE);
+        parse_str($route->getQuery(), $parameters);
         $view->assignMultiple([
             'reports' => $reports,
             'detail' => $detail,
-            'filterAction' => (string)$query->withQuery(''),
-            'filterToken' => $this->routeToken($query->getQuery()),
-            'scopeFilter' => is_string($filters['scope'] ?? null) ? $filters['scope'] : '',
-            'statusFilter' => is_string($filters['status'] ?? null) ? $filters['status'] : '',
-            'caseFilter' => $caseCode,
+            'caseNotFound' => $caseCode !== '' && $detail === null,
+            'listUrl' => $this->url($filters),
+            'filterAction' => (string)$route->withQuery(''),
+            'filterToken' => (string)($parameters['token'] ?? ''),
+            'scopeOptions' => $this->options('scope', self::SCOPES, $filters['scope'] ?? ''),
+            'statusOptions' => $this->options('status', $moderate ? self::STATUSES : [ReportStatus::INTERVENTION, ReportStatus::RESOLVED], $filters['status'] ?? ''),
+            'provenanceOptions' => $this->options('provenance', self::PROVENANCES, $filters['provenance'] ?? ''),
+            'editScopeOptions' => $this->options('scope', self::SCOPES, $detail['scope'] ?? ''),
+            'caseFilter' => $filters['case'] ?? '',
             'canModerate' => $moderate,
-            'token' => $protection->generateToken('cauceReports', 'transition'),
-            'message' => $message,
+            'postAction' => $this->url($filters + ['detail' => $caseCode]),
+            'formToken' => $caseCode !== '' ? $protection->generateToken('cauceReports', 'transition', $caseCode) : '',
+            'pagination' => $pagination,
+            'previousUrl' => $filters['page'] > 1 ? $this->url(array_replace($filters, ['page' => $filters['page'] - 1])) : '',
+            'nextUrl' => $filters['page'] < $pagination['pages'] ? $this->url(array_replace($filters, ['page' => $filters['page'] + 1])) : '',
         ]);
         return $view->renderResponse('Moderation/Index');
     }
 
-    private function routeToken(string $query): string
+    private function executeAction(ServerRequestInterface $request, array $body, string $code, string $action, int $actor): string
     {
-        parse_str($query, $parameters);
-        return (string)($parameters['token'] ?? '');
+        switch ($action) {
+            case 'draft':
+                $draft = $this->communiques->draft($code);
+                return $draft['origin'] === 'live'
+                    ? 'Propuesta guardada como borrador. Revísala antes de publicar.'
+                    : 'Borrador de referencia guardado. Revísalo antes de publicar.';
+            case 'save_communique':
+            case 'publish_communique':
+                $saved = $this->communiques->save(
+                    $code, $this->value($body, 'communiqueTitle'), $this->value($body, 'communiqueBody'), $action === 'publish_communique',
+                );
+                return $saved['status'] === 'published' ? 'Comunicado publicado.' : 'Borrador guardado.';
+            case 'upload':
+                $upload = $request->getUploadedFiles()['photo'] ?? null;
+                if (!$upload instanceof UploadedFileInterface || $upload->getError() !== UPLOAD_ERR_OK || ($upload->getSize() ?? 0) > 8_000_000) {
+                    throw new WorkflowException('invalid_evidence');
+                }
+                $this->workflow->uploadModerationEvidence($code, $this->value($body, 'role'), $upload->getStream()->read(8_000_001));
+                return 'Evidencia interna registrada.';
+            case 'share_evidence':
+            case 'hide_evidence':
+                $share = $action === 'share_evidence';
+                $this->workflow->setEvidenceVisibility($code, (int)$this->value($body, 'evidenceUid'), $share);
+                return $share ? 'Evidencia autorizada para publicación.' : 'Evidencia retirada de la vista pública.';
+            case 'edit':
+                $this->workflow->editModeratedReport(
+                    $code, $this->value($body, 'title'), $this->value($body, 'description'), $this->value($body, 'category'),
+                    $this->value($body, 'scope'), $this->value($body, 'editVersion'), $actor,
+                );
+                return 'Información del reporte guardada.';
+            default:
+                $status = $this->workflow->transition(
+                    $code, $action, $this->value($body, 'note'), $this->value($body, 'publicSummary'),
+                    $this->value($body, 'citizenMessage'), $actor,
+                );
+                return 'Estado actualizado. ' . $this->label('status.' . $status, 'Consulta el historial.');
+        }
+    }
+
+    private function labelCase(array $case): array
+    {
+        return $case + [
+            'statusLabel' => $this->label('status.' . $case['status'], 'Estado registrado'),
+            'scopeLabel' => $this->label('scope.' . $case['scope'], 'Sin ámbito'),
+            'provenanceLabel' => $this->label('provenance.' . $case['provenance'], 'Sin verificar'),
+        ];
+    }
+
+    private function options(string $prefix, array $values, string $selected): array
+    {
+        return array_map(fn (string $value): array => [
+            'value' => $value, 'label' => $this->label($prefix . '.' . $value, $value), 'selected' => $value === $selected,
+        ], $values);
+    }
+
+    private function label(string $key, string $fallback): string
+    {
+        return $GLOBALS['LANG']->sL('LLL:EXT:cauce_reports/Resources/Private/Language/locallang_mod.xlf:' . $key) ?: $fallback;
+    }
+
+    private function filterValue(array $data, string $key, array $allowed): string
+    {
+        $value = $this->value($data, $key);
+        return in_array($value, $allowed, true) ? $value : '';
+    }
+
+    private function value(array $data, string $key): string
+    {
+        return is_string($data[$key] ?? null) ? $data[$key] : '';
+    }
+
+    private function caseCode(string $value): string
+    {
+        $value = strtoupper(trim($value));
+        return preg_match('/^CAU-[A-Z0-9-]{1,28}$/D', $value) ? $value : '';
+    }
+
+    private function url(array $arguments): string
+    {
+        return (string)$this->uriBuilder->buildUriFromRoute(self::ROUTE, $arguments);
+    }
+
+    private function location(mixed $latitude, mixed $longitude): ?array
+    {
+        if (!is_numeric($latitude) || !is_numeric($longitude) || !Geo::insideMadreDeDios((float)$latitude, (float)$longitude)) {
+            return null;
+        }
+        // Approximate regional position. Never send the original coordinate pair or request map tiles.
+        return [
+            'x' => 12 + 12 * (int)round(18 * ((float)$longitude - Geo::LONGITUDE_MIN) / (Geo::LONGITUDE_MAX - Geo::LONGITUDE_MIN)),
+            'y' => 12 + 12 * (int)round(8 * (Geo::LATITUDE_MAX - (float)$latitude) / (Geo::LATITUDE_MAX - Geo::LATITUDE_MIN)),
+        ];
     }
 }

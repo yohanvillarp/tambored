@@ -62,13 +62,18 @@ function initPrivateReceipt(): HTMLInputElement | null {
   const noteSubmit = clarification?.querySelector<HTMLButtonElement>('button');
   let confirmedReceipt = '';
   const tracking = form.closest<HTMLElement>('[data-tracking-modes]');
-  const paintStatus = (state: string, code = '') => {
+  const paintStatus = (state: string, code = '', citizenMessage?: string) => {
     const view = tracking && reportStatusView(tracking, state, code);
     if (!view) {
       status.textContent = 'Estado no disponible.';
       return;
     }
     status.replaceChildren(view);
+    if (state === 'action_needed' && typeof citizenMessage === 'string' && citizenMessage.trim()) {
+      const message = document.createElement('p');
+      message.textContent = citizenMessage;
+      status.append(message);
+    }
     if (['published', 'in_intervention', 'resolved'].includes(state) && code) {
       const link = document.createElement('button');
       link.type = 'button';
@@ -149,7 +154,7 @@ function initPrivateReceipt(): HTMLInputElement | null {
         confirmedReceipt = receiptToken;
         clarification.hidden = false;
       }
-      if (input.value.trim() === receiptToken) paintStatus(result.status, result.publicCode);
+      if (input.value.trim() === receiptToken) paintStatus(result.status, result.publicCode, result.citizenMessage);
     } catch {
       status.textContent = 'No se pudo consultar el comprobante. Inténtalo nuevamente.';
     } finally {

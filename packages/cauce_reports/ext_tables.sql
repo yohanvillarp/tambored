@@ -54,7 +54,10 @@ CREATE TABLE tx_caucereports_status_event (
     from_status varchar(32) DEFAULT '' NOT NULL,
     to_status varchar(32) DEFAULT '' NOT NULL,
     actor varchar(32) DEFAULT '' NOT NULL,
-    note text
+    note text,
+    citizen_message text,
+    backend_actor int unsigned DEFAULT 0 NOT NULL,
+    KEY report_event (report, uid)
 );
 
 CREATE TABLE tx_caucereports_communique (

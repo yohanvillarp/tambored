@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cauce\Reports\Service;
 
+use Cauce\Ai\Backend\TrustedBackendUser;
 use Cauce\Ai\Runtime\OperationResult;
 use Cauce\Ai\Runtime\OperationService;
 use Cauce\Reports\Domain\DocumentaryCleanup;
@@ -194,17 +195,32 @@ final class ReportWorkflow
             return null;
         }
         $query = $this->connectionPool->getQueryBuilderForTable(self::REPORT);
-        $report = $query->select('public_code', 'status', 'crdate')
+        $report = $query->select('uid', 'public_code', 'status', 'crdate')
             ->from(self::REPORT)
             ->where($query->expr()->eq('receipt_digest', $query->createNamedParameter($digest)))
             ->andWhere($query->expr()->gte('crdate', time() - ReportReceipt::LIFETIME))
             ->setMaxResults(1)->executeQuery()->fetchAssociative();
         $status = $report === false ? null : ReportReceipt::citizenStatus((string)$report['status']);
-        return $status === null ? null : [
+        if ($status === null) {
+            return null;
+        }
+        $result = [
             'publicCode' => $report['public_code'],
             'status' => $status,
             'receivedOn' => gmdate('Y-m-d', (int)$report['crdate']),
         ];
+        if ($status === 'action_needed') {
+            $events = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_status_event');
+            $event = $events->select('*')->from('tx_caucereports_status_event')
+                ->where($events->expr()->eq('report', (int)$report['uid']),
+                    $events->expr()->eq('to_status', $events->createNamedParameter(ReportStatus::NEEDS_INFORMATION)))
+                ->orderBy('uid', 'DESC')->setMaxResults(1)->executeQuery()->fetchAssociative();
+            $message = $event['citizen_message'] ?? '';
+            if ($message !== '') {
+                $result['citizenMessage'] = $message;
+            }
+        }
+        return $result;
     }
 
     public function addPrivateClarification(string $token, string $note): ?array
@@ -238,14 +254,18 @@ final class ReportWorkflow
         });
     }
 
-    public function transition(string $publicCode, string $action, string $note = '', string $publicSummary = ''): string
+    public function transition(string $publicCode, string $action, string $note = '', string $publicSummary = '', string $citizenMessage = '', int $backendActor = 0): string
     {
+        $citizenMessage = $action === 'request_information' ? trim($citizenMessage) : '';
+        if ($action === 'request_information' && ($citizenMessage === '' || mb_strlen($citizenMessage) > 800)) {
+            throw new WorkflowException('citizen_message_required');
+        }
         return $this->connectionPool->getConnectionForTable(self::REPORT)->transactional(
-            fn (): string => $this->commitTransition($publicCode, $action, mb_substr($note, 0, 2000), mb_substr($publicSummary, 0, 1000)),
+            fn (): string => $this->commitTransition($publicCode, $action, mb_substr($note, 0, 2000), mb_substr($publicSummary, 0, 1000), $citizenMessage, $backendActor),
         );
     }
 
-    private function commitTransition(string $publicCode, string $action, string $note, string $publicSummary): string
+    private function commitTransition(string $publicCode, string $action, string $note, string $publicSummary, string $citizenMessage, int $backendActor): string
     {
         $connection = $this->connectionPool->getConnectionForTable(self::REPORT);
         $connection->fetchOne('SELECT uid FROM ' . self::REPORT . ' WHERE public_code = ? FOR UPDATE', [$publicCode]);
@@ -253,6 +273,7 @@ final class ReportWorkflow
         if ($report === null) {
             throw new WorkflowException('unknown_report');
         }
+        $this->requireEditableCase($report);
         $target = match ($action) {
             'publish' => ReportStatus::PUBLISHED,
             'reject' => ReportStatus::REJECTED,
@@ -271,7 +292,7 @@ final class ReportWorkflow
                 (int)$report['uid'] => ['status' => $target],
             ],
         ]);
-        $this->addEvent((int)$report['uid'], $current, $target, 'moderator', $note);
+        $this->addEvent((int)$report['uid'], $current, $target, 'moderator', $note, $citizenMessage, $backendActor);
         if ($action === 'intervene' && ($publicCode !== DocumentaryCleanup::CODE || $this->latestIntervention((int)$report['uid']) === null)) {
             $this->writer->insert([
                 'tx_caucereports_intervention' => [
@@ -544,7 +565,7 @@ final class ReportWorkflow
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * @return array{items: list<array<string, mixed>>, total: int, page: int, pages: int}
      */
     public function moderationQueue(bool $onlyCommuniqueCandidates = false, array $filters = []): array
     {
@@ -553,86 +574,200 @@ final class ReportWorkflow
             $query->where($query->expr()->in('status', $query->createNamedParameter(
                 [ReportStatus::INTERVENTION, ReportStatus::RESOLVED],
                 Connection::PARAM_STR_ARRAY,
-            )));
+            )), $query->expr()->neq('provenance', $query->createNamedParameter('historical')));
         }
-        foreach (['scope' => 'scope', 'status' => 'status', 'case' => 'public_code'] as $filter => $column) {
+        foreach (['scope' => 'scope', 'status' => 'status', 'case' => 'public_code', 'provenance' => 'provenance'] as $filter => $column) {
             $value = $filters[$filter] ?? '';
             if (is_string($value) && $value !== '' && strlen($value) <= 50) {
                 $query->andWhere($query->expr()->eq($column, $query->createNamedParameter($value)));
             }
         }
+        $query->from(self::REPORT);
+        $total = (int)(clone $query)->count('uid')->executeQuery()->fetchOne();
+        $pageSize = 20;
+        $pages = max(1, (int)ceil($total / $pageSize));
+        $page = max(1, min($pages, (int)($filters['page'] ?? 1)));
         $rows = $query
-            ->select('public_code', 'title', 'scope', 'status', 'description', 'provenance')
-            ->from(self::REPORT)
-            ->orderBy('crdate', 'DESC')
-            ->setMaxResults(40)
+            ->select('public_code', 'title', 'scope', 'status', 'provenance', 'crdate')
+            ->addSelectLiteral("CASE
+                WHEN provenance = 'operational' AND status = 'pending_moderation' THEN 0
+                WHEN provenance = 'operational' AND status = 'needs_information' THEN 1
+                WHEN provenance = 'operational' THEN 2
+                WHEN provenance = 'historical' THEN 4
+                ELSE 3
+            END AS attention")
+            ->orderBy('attention', 'ASC')
+            ->addOrderBy('crdate', 'DESC')->addOrderBy('uid', 'DESC')
+            ->setFirstResult(($page - 1) * $pageSize)->setMaxResults($pageSize)
             ->executeQuery()
             ->fetchAllAssociative();
-        return array_map(static fn (array $row): array => [
+        $items = array_map(static fn (array $row): array => [
             'publicCode' => $row['public_code'],
             'title' => $row['title'],
             'scope' => $row['scope'],
             'status' => $row['status'],
-            'description' => $row['description'], 'provenance' => $row['provenance'],
+            'provenance' => $row['provenance'], 'createdAt' => (int)$row['crdate'],
         ], $rows);
+        return compact('items', 'total', 'page', 'pages');
     }
 
-    public function moderationDetail(string $code): ?array
+    public function moderationDetail(string $code, bool $withInternal = true): ?array
     {
         $row = $this->findReportByCode($code);
         if ($row === null) {
             return null;
         }
+        $status = (string)$row['status'];
+        $detail = [
+            'publicCode' => $row['public_code'], 'title' => $row['title'], 'description' => $row['description'],
+            'scope' => $row['scope'], 'status' => $status, 'provenance' => $row['provenance'],
+            'createdAt' => (int)$row['crdate'],
+        ];
+        if (!$withInternal) {
+            return ReportStatus::isPublic($status) && $row['provenance'] !== 'historical' ? $detail : null;
+        }
         $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_evidence');
         $evidence = $query->select('uid', 'role', 'publicly_visible')->from('tx_caucereports_evidence')
-            ->where($query->expr()->eq('report', (int)$row['uid']))->orderBy('uid', 'DESC')->executeQuery()->fetchAllAssociative();
+            ->where($query->expr()->eq('report', (int)$row['uid']))
+            ->orderBy('role', 'DESC')->addOrderBy('uid', 'DESC')->executeQuery()->fetchAllAssociative();
         $category = $this->findByUid('tx_caucereports_category', (int)$row['category']);
-        $status = (string)$row['status'];
+        $editable = $row['provenance'] !== 'historical' && $status !== ReportStatus::REJECTED;
         $actions = [];
         foreach ([
-            'publish' => [ReportStatus::PUBLISHED, 'Publicar reporte'],
-            'reject' => [ReportStatus::REJECTED, 'Cerrar sin publicar'],
-            'request_information' => [ReportStatus::NEEDS_INFORMATION, 'Solicitar información'],
-            'return_review' => [ReportStatus::PENDING, 'Volver a revisión'],
-            'intervene' => [ReportStatus::INTERVENTION, 'Iniciar intervención'],
-            'resolve' => [ReportStatus::RESOLVED, 'Cerrar intervención'],
-        ] as $id => [$target, $label]) {
-            if (ReportStatus::canTransition($status, $target)) {
-                $actions[$id] = $label;
+            'publish' => ReportStatus::PUBLISHED,
+            'reject' => ReportStatus::REJECTED,
+            'request_information' => ReportStatus::NEEDS_INFORMATION,
+            'return_review' => ReportStatus::PENDING,
+            'intervene' => ReportStatus::INTERVENTION,
+            'resolve' => ReportStatus::RESOLVED,
+        ] as $action => $target) {
+            if ($editable && ReportStatus::canTransition($status, $target)) {
+                $actions[$action] = true;
             }
         }
-        return [
-            'publicCode' => $row['public_code'], 'title' => $row['title'], 'description' => $row['description'],
-            'category' => $category['title'] ?? '', 'scope' => $row['scope'], 'status' => $status, 'provenance' => $row['provenance'],
+        $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_category');
+        return $detail + [
+            'category' => $category['identifier'] ?? '', 'categoryTitle' => $category['title'] ?? '',
+            'categoryOptions' => $query->select('identifier', 'title')->from('tx_caucereports_category')
+                ->orderBy('title')->executeQuery()->fetchAllAssociative(),
+            'editable' => $editable, 'editVersion' => $this->editVersion($row),
             'latitude' => $row['latitude'], 'longitude' => $row['longitude'], 'actions' => $actions, 'evidence' => $evidence,
             'history' => $this->history((int)$row['uid']), 'intervention' => $this->latestIntervention((int)$row['uid']),
         ];
     }
 
+    public function editModeratedReport(string $code, string $title, string $description, string $categoryId, string $scope, string $version, int $actor): void
+    {
+        $title = trim($title);
+        $description = trim($description);
+        if ($title === '' || $description === '' || mb_strlen($title) > 160 || mb_strlen($description) > 1200) {
+            throw new WorkflowException('invalid_report_text');
+        }
+        $scope = $this->requireScope($scope);
+        $category = $this->requireCategory($categoryId, $scope);
+        $connection = $this->connectionPool->getConnectionForTable(self::REPORT);
+        $connection->transactional(function () use ($connection, $code, $title, $description, $category, $scope, $version, $actor): void {
+            $connection->fetchOne('SELECT uid FROM ' . self::REPORT . ' WHERE public_code = ? FOR UPDATE', [$code]);
+            $row = $this->findReportByCode($code);
+            $this->requireEditableCase($row);
+            if (!hash_equals($this->editVersion($row), $version)) {
+                throw new WorkflowException('stale_report');
+            }
+            $fields = ['title' => $title, 'description' => $description, 'category' => (int)$category['uid'], 'scope' => $scope];
+            $previous = array_intersect_key($row, $fields);
+            $previous['category'] = (int)$previous['category'];
+            if ($fields == $previous) {
+                return;
+            }
+            $audit = [];
+            foreach (['title' => 'Título', 'description' => 'Descripción', 'category' => 'Categoría', 'scope' => 'Ámbito'] as $field => $label) {
+                if ($previous[$field] !== $fields[$field]) {
+                    $before = $field === 'category' ? ($this->findByUid('tx_caucereports_category', $previous[$field])['title'] ?? '—') : $previous[$field];
+                    $after = $field === 'category' ? $category['title'] : $fields[$field];
+                    $audit[] = $label . ' · Original: ' . $before . ' · Corrección: ' . $after;
+                }
+            }
+            if ($previous['category'] !== $fields['category']) {
+                $fields['department'] = (int)$category['department'];
+            }
+            $uid = (int)$row['uid'];
+            $this->writer->update([self::REPORT => [$uid => $fields]]);
+            $this->addEvent($uid, $row['status'], $row['status'], 'moderator_edit', implode("\n", $audit), backendActor: $actor);
+        });
+    }
+
+    private function editVersion(array $row): string
+    {
+        return hash('sha256', serialize([$row['title'], $row['description'], (int)$row['category'], $row['scope']]));
+    }
+
+    private function requireEditableCase(?array $row): void
+    {
+        if ($row === null) {
+            throw new WorkflowException('unknown_report');
+        }
+        if ($row['provenance'] === 'historical' || $row['status'] === ReportStatus::REJECTED) {
+            throw new WorkflowException('read_only_report');
+        }
+    }
+
     public function moderationEvidence(string $code, int $uid): array
     {
         $row = $this->caseEvidence($code, $uid);
-        $file = GeneralUtility::makeInstance(\TYPO3\CMS\Core\Resource\ResourceFactory::class)
-            ->getFileObject((int)$row['file_reference']);
-        if ($file->isMissing() || $file->getMimeType() !== 'image/jpeg') {
-            throw new WorkflowException('unknown_report');
-        }
-        return ['bytes' => $file->getContents(), 'mime' => 'image/jpeg'];
+        return $this->withPrivateEvidenceAccess(static function () use ($row): array {
+            $file = GeneralUtility::makeInstance(\TYPO3\CMS\Core\Resource\ResourceFactory::class)
+                ->getFileObject((int)$row['file_reference']);
+            if ($file->isMissing() || $file->getMimeType() !== 'image/jpeg'
+                || $file->getStorage()->isPublic() || $file->getStorage()->getName() !== 'cauce-reports-private') {
+                throw new WorkflowException('invalid_evidence');
+            }
+            return ['bytes' => $file->getContents(), 'mime' => 'image/jpeg'];
+        });
     }
 
     public function setEvidenceVisibility(string $code, int $uid, bool $visible): void
     {
-        $this->caseEvidence($code, $uid);
-        $this->writer->update(['tx_caucereports_evidence' => [$uid => ['publicly_visible' => $visible ? 1 : 0]]]);
+        $connection = $this->connectionPool->getConnectionForTable(self::REPORT);
+        $connection->transactional(function () use ($connection, $code, $uid, $visible): void {
+            $connection->fetchOne('SELECT uid FROM ' . self::REPORT . ' WHERE public_code = ? FOR UPDATE', [$code]);
+            $row = $this->findReportByCode($code);
+            if ($visible || $row === null || $row['provenance'] === 'historical') {
+                $this->requireEditableCase($row);
+            }
+            if ((bool)$this->caseEvidence($code, $uid)['publicly_visible'] !== $visible) {
+                $this->writer->update(['tx_caucereports_evidence' => [$uid => ['publicly_visible' => $visible ? 1 : 0]]]);
+            }
+        });
     }
 
     public function uploadModerationEvidence(string $code, string $role, string $bytes): void
     {
-        $row = $this->findReportByCode($code);
-        if ($row === null || !in_array($role, ['before', 'after'], true) || $bytes === '') {
+        if (!in_array($role, ['before', 'after'], true) || $bytes === '') {
             throw new WorkflowException('invalid_evidence');
         }
-        $this->storeEvidence((int)$row['uid'], $role, $this->images->reencode(base64_encode($bytes)));
+        $image = $this->images->reencode(base64_encode($bytes));
+        $connection = $this->connectionPool->getConnectionForTable(self::REPORT);
+        $connection->transactional(function () use ($connection, $code, $role, $image): void {
+            $connection->fetchOne('SELECT uid FROM ' . self::REPORT . ' WHERE public_code = ? FOR UPDATE', [$code]);
+            $row = $this->findReportByCode($code);
+            $this->requireEditableCase($row);
+            $uid = (int)$row['uid'];
+            if ($connection->count('uid', 'tx_caucereports_evidence', ['report' => $uid, 'role' => $role, 'sha256' => $image['sha256'], 'deleted' => 0]) === 0) {
+                $this->withPrivateEvidenceAccess(fn () => $this->storeEvidence($uid, $role, $image));
+            }
+        });
+    }
+
+    private function withPrivateEvidenceAccess(callable $operation): mixed
+    {
+        $backendUser = $GLOBALS['BE_USER'];
+        try {
+            // The module checks the moderation role and case before using the private storage.
+            GeneralUtility::makeInstance(TrustedBackendUser::class)->authenticate();
+            return $operation();
+        } finally {
+            $GLOBALS['BE_USER'] = $backendUser;
+        }
     }
 
     private function caseEvidence(string $code, int $uid): array
@@ -880,19 +1015,25 @@ final class ReportWorkflow
     private function history(int $reportUid, bool $publicOnly = false): array
     {
         $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_status_event');
-        $rows = $query
-            ->select('from_status', 'to_status', 'actor', 'note')
-            ->from('tx_caucereports_status_event')
-            ->where($query->expr()->eq('report', $query->createNamedParameter($reportUid, Connection::PARAM_INT)))
-            ->orderBy('uid', 'ASC')
-            ->executeQuery()
-            ->fetchAllAssociative();
-        return array_map(static fn (array $row): array => [
-            'from' => $row['from_status'],
-            'to' => $row['to_status'],
-            'actor' => $row['actor'],
-            'note' => !$publicOnly || $row['actor'] === 'editorial' ? (string)$row['note'] : '',
-        ], $rows);
+        $query->select('event.from_status', 'event.to_status', 'event.actor', 'event.note')
+            ->from('tx_caucereports_status_event', 'event')
+            ->where($query->expr()->eq('event.report', $reportUid))->orderBy('event.uid', 'ASC');
+        if ($publicOnly) {
+            $query->andWhere($query->expr()->neq('event.actor', $query->createNamedParameter('moderator_edit')));
+        } else {
+            $query->addSelect('event.crdate', 'event.citizen_message', 'event.backend_actor', 'account.username')
+                ->leftJoin('event', 'be_users', 'account', $query->expr()->eq('event.backend_actor', $query->quoteIdentifier('account.uid')));
+        }
+        return array_map(static function (array $row) use ($publicOnly): array {
+            $event = [
+                'from' => $row['from_status'], 'to' => $row['to_status'], 'actor' => $row['actor'],
+                'note' => !$publicOnly || $row['actor'] === 'editorial' ? (string)$row['note'] : '',
+            ];
+            return $publicOnly ? $event : $event + [
+                'createdAt' => (int)$row['crdate'],
+                'citizenMessage' => $row['citizen_message'], 'username' => $row['username'], 'backendActor' => (int)$row['backend_actor'],
+            ];
+        }, $query->executeQuery()->fetchAllAssociative());
     }
 
     /**
@@ -1013,20 +1154,23 @@ final class ReportWorkflow
         throw new \RuntimeException('No hay un directorio temporal escribible fuera del almacén privado de Cauce.');
     }
 
-    private function addEvent(int $reportUid, string $from, string $to, string $actor, string $note): void
+    private function addEvent(int $reportUid, string $from, string $to, string $actor, string $note, string $citizenMessage = '', int $backendActor = 0): void
     {
-        $this->writer->insert([
-            'tx_caucereports_status_event' => [
-                'NEWEVENT' => [
-                    'pid' => self::FOLDER_UID,
-                    'report' => $reportUid,
-                    'from_status' => $from,
-                    'to_status' => $to,
-                    'actor' => $actor,
-                    'note' => $note,
-                ],
-            ],
-        ]);
+        $fields = [
+            'pid' => self::FOLDER_UID,
+            'report' => $reportUid,
+            'from_status' => $from,
+            'to_status' => $to,
+            'actor' => $actor,
+            'note' => $note,
+        ];
+        if ($citizenMessage !== '') {
+            $fields['citizen_message'] = $citizenMessage;
+        }
+        if ($backendActor > 0) {
+            $fields['backend_actor'] = $backendActor;
+        }
+        $this->writer->insert(['tx_caucereports_status_event' => ['NEWEVENT' => $fields]]);
     }
 
     private function closeIntervention(int $reportUid): void

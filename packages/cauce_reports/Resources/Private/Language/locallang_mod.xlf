@@ -11,6 +11,138 @@
             <trans-unit id="mlang_labels_tablabel" resname="mlang_labels_tablabel">
                 <source>Reportes Cauce</source>
             </trans-unit>
+            <trans-unit id="status.pending_moderation" resname="status.pending_moderation">
+                <source>En revisión</source>
+            </trans-unit>
+            <trans-unit id="status.needs_information" resname="status.needs_information">
+                <source>Requiere información</source>
+            </trans-unit>
+            <trans-unit id="status.published" resname="status.published">
+                <source>Publicado</source>
+            </trans-unit>
+            <trans-unit id="status.in_intervention" resname="status.in_intervention">
+                <source>En intervención</source>
+            </trans-unit>
+            <trans-unit id="status.resolved" resname="status.resolved">
+                <source>Resuelto</source>
+            </trans-unit>
+            <trans-unit id="status.rejected" resname="status.rejected">
+                <source>Cerrado sin publicación</source>
+            </trans-unit>
+            <trans-unit id="scope.participacion" resname="scope.participacion">
+                <source>Participación</source>
+            </trans-unit>
+            <trans-unit id="scope.ambiente" resname="scope.ambiente">
+                <source>Ambiente</source>
+            </trans-unit>
+            <trans-unit id="provenance.operational" resname="provenance.operational">
+                <source>Operativo</source>
+            </trans-unit>
+            <trans-unit id="provenance.synthetic" resname="provenance.synthetic">
+                <source>Simulado</source>
+            </trans-unit>
+            <trans-unit id="provenance.historical" resname="provenance.historical">
+                <source>Histórico oficial</source>
+            </trans-unit>
+            <trans-unit id="provenance.reference" resname="provenance.reference">
+                <source>Prueba o referencia</source>
+            </trans-unit>
+            <trans-unit id="provenance.unverified" resname="provenance.unverified">
+                <source>Sin verificar</source>
+            </trans-unit>
+            <trans-unit id="category.bache" resname="category.bache">
+                <source>Bache</source>
+            </trans-unit>
+            <trans-unit id="category.residuos" resname="category.residuos">
+                <source>Residuos</source>
+            </trans-unit>
+            <trans-unit id="category.inundacion" resname="category.inundacion">
+                <source>Inundación</source>
+            </trans-unit>
+            <trans-unit id="category.alumbrado" resname="category.alumbrado">
+                <source>Alumbrado</source>
+            </trans-unit>
+            <trans-unit id="category.senalizacion" resname="category.senalizacion">
+                <source>Señalización</source>
+            </trans-unit>
+            <trans-unit id="category.espacio_publico" resname="category.espacio_publico">
+                <source>Espacio público</source>
+            </trans-unit>
+            <trans-unit id="category.otro" resname="category.otro">
+                <source>Otro</source>
+            </trans-unit>
+            <trans-unit id="actor.citizen" resname="actor.citizen">
+                <source>Ciudadano</source>
+            </trans-unit>
+            <trans-unit id="actor.moderator" resname="actor.moderator">
+                <source>Moderación</source>
+            </trans-unit>
+            <trans-unit id="actor.editorial" resname="actor.editorial">
+                <source>Equipo editorial</source>
+            </trans-unit>
+            <trans-unit id="actor.demo_seed" resname="actor.demo_seed">
+                <source>Registro simulado</source>
+            </trans-unit>
+            <trans-unit id="actor.revisor_demo" resname="actor.revisor_demo">
+                <source>Revisión de referencia</source>
+            </trans-unit>
+            <trans-unit id="actor.system" resname="actor.system">
+                <source>Sistema</source>
+            </trans-unit>
+            <trans-unit id="actor.import" resname="actor.import">
+                <source>Importación</source>
+            </trans-unit>
+            <trans-unit id="evidence.before" resname="evidence.before">
+                <source>Antes</source>
+            </trans-unit>
+            <trans-unit id="evidence.after" resname="evidence.after">
+                <source>Después</source>
+            </trans-unit>
+            <trans-unit id="error.invalid_transition" resname="error.invalid_transition">
+                <source>El estado del caso cambió o no permite esta acción.</source>
+            </trans-unit>
+            <trans-unit id="error.unknown_report" resname="error.unknown_report">
+                <source>El reporte o la evidencia ya no está disponible.</source>
+            </trans-unit>
+            <trans-unit id="error.invalid_evidence" resname="error.invalid_evidence">
+                <source>Selecciona una imagen JPEG, PNG o WebP válida de hasta 8 MB.</source>
+            </trans-unit>
+            <trans-unit id="error.citizen_message_required" resname="error.citizen_message_required">
+                <source>Escribe qué información debe aclarar el ciudadano en un mensaje de hasta 800 caracteres.</source>
+            </trans-unit>
+            <trans-unit id="error.invalid_report_text" resname="error.invalid_report_text">
+                <source>Escribe un título de hasta 160 caracteres y una descripción de hasta 1200.</source>
+            </trans-unit>
+            <trans-unit id="error.invalid_scope" resname="error.invalid_scope">
+                <source>Selecciona un ámbito válido.</source>
+            </trans-unit>
+            <trans-unit id="error.unknown_category" resname="error.unknown_category">
+                <source>La categoría seleccionada ya no está disponible.</source>
+            </trans-unit>
+            <trans-unit id="error.category_scope" resname="error.category_scope">
+                <source>La categoría seleccionada no corresponde al ámbito elegido.</source>
+            </trans-unit>
+            <trans-unit id="error.read_only_report" resname="error.read_only_report">
+                <source>Este caso se conserva para consulta y no admite correcciones.</source>
+            </trans-unit>
+            <trans-unit id="error.stale_report" resname="error.stale_report">
+                <source>Alguien modificó el reporte. Revisa la versión actual antes de volver a guardarlo.</source>
+            </trans-unit>
+            <trans-unit id="error.confirmation_required" resname="error.confirmation_required">
+                <source>Confirma la acción antes de continuar.</source>
+            </trans-unit>
+            <trans-unit id="error.invalid_json" resname="error.invalid_json">
+                <source>Completa el título y el cuerpo del comunicado.</source>
+            </trans-unit>
+            <trans-unit id="error.communique_published" resname="error.communique_published">
+                <source>El comunicado ya está publicado.</source>
+            </trans-unit>
+            <trans-unit id="error.communique_draft_exists" resname="error.communique_draft_exists">
+                <source>Ya existe un borrador. Revísalo en la ficha.</source>
+            </trans-unit>
+            <trans-unit id="error.communique_too_long" resname="error.communique_too_long">
+                <source>Reduce el cuerpo del comunicado a 12 000 caracteres.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

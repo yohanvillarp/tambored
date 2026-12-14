@@ -37,6 +37,17 @@ Desde [TYPO3 en DDEV](https://cauce.ddev.site/typo3/) con un perfil editorial, a
 - Para recuperación de cuentas en producción, configura `TYPO3_MAIL_DSN` con `smtps://` o `smtp://` con `require_tls=true`. Usa el servidor de envío autenticado de tu proveedor y un remitente verificado en `TYPO3_MAIL_FROM`. Usa 587 o 465 según el proveedor y verifica entrega antes de depender del restablecimiento. Sin configuración válida el restablecimiento por correo permanece deshabilitado. [SMTP saliente en Azure](https://learn.microsoft.com/en-us/azure/virtual-network/troubleshoot-outbound-smtp-connectivity)
 - Para revisar Compose en el servidor utiliza `docker compose --env-file /etc/cauce/runtime.env -f deploy/compose.yaml config --quiet`. La vista completa de `config` puede incluir secretos interpolados. La imagen excluye los archivos privados locales y el acceso HTTP no atraviesa directorios de configuración.
 
+## Actualización del módulo Reportes Cauce
+
+Después del respaldo y una vez actualizada la imagen web, incorpora las columnas aditivas `citizen_message` y `backend_actor` y el índice del historial antes de utilizar Moderación. El proceso conserva los casos y las notas anteriores. Las solicitudes anteriores a este cambio conservan la orientación genérica en el seguimiento privado.
+
+Desde `/opt/cauce/deploy` en la VM:
+
+```bash
+sudo docker compose --env-file /etc/cauce/runtime.env -f compose.yaml exec -T web php vendor/bin/typo3 extension:setup --extension=cauce_reports
+sudo docker compose --env-file /etc/cauce/runtime.env -f compose.yaml exec -T web php vendor/bin/typo3 cache:flush
+```
+
 ## Traslado de contenidos y medios
 
 1. Antes del traslado, acuerda una pausa de escritura. Desde DDEV, exporta la base con `ddev export-db --file=RUTA_PRIVADA/db.sql.gz`. Archiva por separado `public/fileadmin` y `var/caucereports` desde el contenedor DDEV. Conserva SQL y medios juntos en una copia privada. La base contiene UID, referencias FAL, permisos, Workspaces, versiones y cuentas. Algunas tablas contienen información privada.

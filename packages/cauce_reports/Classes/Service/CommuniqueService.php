@@ -28,11 +28,12 @@ final class CommuniqueService
      */
     public function enrichQueue(array $rows): array
     {
-        $stored = $this->byPublicCode();
+        $stored = $this->byPublicCode(array_column($rows, 'publicCode'));
         foreach ($rows as &$row) {
             $code = (string)($row['publicCode'] ?? '');
             $current = $stored[$code] ?? null;
-            $row['canDraft'] = in_array((string)($row['status'] ?? ''), [ReportStatus::INTERVENTION, ReportStatus::RESOLVED], true);
+            $row['canDraft'] = ($row['provenance'] ?? '') !== 'historical'
+                && in_array((string)($row['status'] ?? ''), [ReportStatus::INTERVENTION, ReportStatus::RESOLVED], true);
             $row['communiqueTitle'] = (string)($current['title'] ?? '');
             $row['communiqueBody'] = (string)($current['body'] ?? '');
             $row['communiqueStatus'] = (string)($current['status'] ?? '');
@@ -47,6 +48,9 @@ final class CommuniqueService
     public function draft(string $publicCode): array
     {
         $report = $this->requireDraftable($publicCode);
+        if ($this->communiqueForReport((int)$report['uid']) !== null) {
+            throw new WorkflowException('communique_draft_exists');
+        }
         $facts = $this->facts($report);
         $indicators = $this->indicators();
         $result = $this->operations->run('communique.draft', $facts, self::TABLE, (int)$report['uid']);
@@ -79,6 +83,9 @@ final class CommuniqueService
         }
         if (mb_strlen($title) > 255) {
             $title = mb_substr($title, 0, 255);
+        }
+        if (mb_strlen($body) > 12000) {
+            throw new WorkflowException('communique_too_long');
         }
         $status = $publish ? 'published' : 'draft';
         $this->store((int)$report['uid'], $title, $body, $status, 'editor', $this->facts($report));
@@ -187,6 +194,7 @@ final class CommuniqueService
         $rows = $qb->select('report', 'from_status', 'to_status', 'actor', 'note', 'crdate')
             ->from('tx_caucereports_status_event')
             ->where($qb->expr()->in('report', $qb->createNamedParameter($reportUids, Connection::PARAM_INT_ARRAY)))
+            ->andWhere($qb->expr()->neq('actor', $qb->createNamedParameter('moderator_edit')))
             ->orderBy('crdate', 'ASC')
             ->addOrderBy('uid', 'ASC')
             ->executeQuery()
@@ -257,7 +265,7 @@ final class CommuniqueService
     {
         $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_report');
         $report = $query
-            ->select('uid', 'public_code', 'title', 'status', 'category', 'territory')
+            ->select('uid', 'public_code', 'title', 'status', 'category', 'territory', 'provenance')
             ->from('tx_caucereports_report')
             ->where($query->expr()->eq('public_code', $query->createNamedParameter($publicCode)))
             ->setMaxResults(1)
@@ -265,6 +273,9 @@ final class CommuniqueService
             ->fetchAssociative();
         if ($report === false) {
             throw new WorkflowException('unknown_report');
+        }
+        if ($report['provenance'] === 'historical') {
+            throw new WorkflowException('read_only_report');
         }
         if (!in_array((string)$report['status'], [ReportStatus::INTERVENTION, ReportStatus::RESOLVED], true)) {
             throw new WorkflowException('invalid_transition');
@@ -341,43 +352,48 @@ final class CommuniqueService
             'origin' => $origin,
             'source_json' => json_encode($facts, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
         ];
-        $existing = $this->uidForReport($reportUid);
-        if ($existing === 0) {
-            $this->writer->insert([
-                self::TABLE => [
-                    'NEWCOMMUNIQUE' => $fields + [
-                        'pid' => ReportWorkflow::FOLDER_UID,
-                        'report' => $reportUid,
+        $connection = $this->connectionPool->getConnectionForTable('tx_caucereports_report');
+        $connection->transactional(function () use ($connection, $reportUid, $fields, $origin): void {
+            $connection->fetchOne('SELECT uid FROM tx_caucereports_report WHERE uid = ? FOR UPDATE', [$reportUid]);
+            $existing = $this->communiqueForReport($reportUid);
+            if ($existing === null) {
+                $this->writer->insert([
+                    self::TABLE => [
+                        'NEWCOMMUNIQUE' => $fields + ['pid' => ReportWorkflow::FOLDER_UID, 'report' => $reportUid],
                     ],
-                ],
-            ]);
-            return;
-        }
-        $this->writer->update([
-            self::TABLE => [
-                $existing => $fields,
-            ],
-        ]);
+                ]);
+                return;
+            }
+            if ($existing['status'] === $fields['status'] && $existing['title'] === $fields['title'] && $existing['body'] === $fields['body']) {
+                return;
+            }
+            if ($existing['status'] === 'published') {
+                throw new WorkflowException('communique_published');
+            }
+            if ($origin !== 'editor') {
+                throw new WorkflowException('communique_draft_exists');
+            }
+            $this->writer->update([self::TABLE => [(int)$existing['uid'] => $fields]]);
+        });
     }
 
-    private function uidForReport(int $reportUid): int
+    private function communiqueForReport(int $reportUid): ?array
     {
         $query = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
-        $uid = $query
-            ->select('uid')
-            ->from(self::TABLE)
-            ->where($query->expr()->eq('report', $query->createNamedParameter($reportUid, Connection::PARAM_INT)))
-            ->setMaxResults(1)
-            ->executeQuery()
-            ->fetchOne();
-        return is_int($uid) ? $uid : (int)$uid;
+        $row = $query->select('uid', 'status', 'title', 'body')->from(self::TABLE)
+            ->where($query->expr()->eq('report', $reportUid))
+            ->orderBy('uid')->setMaxResults(1)->executeQuery()->fetchAssociative();
+        return $row === false ? null : $row;
     }
 
     /**
      * @return array<string, array{title: string, body: string, status: string}>
      */
-    private function byPublicCode(): array
+    private function byPublicCode(array $codes): array
     {
+        if ($codes === []) {
+            return [];
+        }
         $query = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
         $rows = $query
             ->select('c.title', 'c.body', 'c.status', 'r.public_code')
@@ -388,6 +404,8 @@ final class CommuniqueService
                 'r',
                 $query->expr()->eq('r.uid', $query->quoteIdentifier('c.report')),
             )
+            ->where($query->expr()->in('r.public_code', $query->createNamedParameter($codes, Connection::PARAM_STR_ARRAY)))
+            ->orderBy('c.uid', 'DESC')
             ->executeQuery()
             ->fetchAllAssociative();
         $indexed = [];

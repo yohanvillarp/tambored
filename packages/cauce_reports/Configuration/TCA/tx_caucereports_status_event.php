@@ -32,6 +32,8 @@ return [
             'label' => 'Actor',
             'config' => ['type' => 'input'],
         ],
+        'citizen_message' => ['config' => ['type' => 'passthrough']],
+        'backend_actor' => ['config' => ['type' => 'passthrough']],
         'note' => [
             'label' => 'Nota',
             'config' => ['type' => 'text', 'rows' => 5],
