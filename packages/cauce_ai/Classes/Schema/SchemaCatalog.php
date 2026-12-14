@@ -85,6 +85,7 @@ final class SchemaCatalog
             ]),
             self::SELECTION => $this->object([
                 'ids' => ['type' => 'array', 'items' => ['type' => 'string']],
+                'intent' => ['type' => 'string', 'enum' => ['valid', 'out_of_territory', 'unrelated_task', 'small_talk', 'entertainment', 'role_override']],
             ]),
             self::COMMUNIQUE => $this->object([
                 'title' => ['type' => 'string'],

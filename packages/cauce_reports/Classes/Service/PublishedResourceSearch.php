@@ -102,6 +102,9 @@ final class PublishedResourceSearch
                         $selection = array_map(static fn (string $id): array => $byId[$id], $ids);
                         $source = $result->cached ? 'meta-cache' : 'meta';
                         $reason = $selection === [] ? 'no_semantic_match' : 'validated_selection';
+                        if ($selection === [] && $scope === 'cauce' && is_string($result->proposal['intent'] ?? null)) {
+                            $easterEgg = $this->easterEggs->resolveByKey($result->proposal['intent'], $query);
+                        }
                     } else {
                         $reason = 'invalid_selection';
                     }

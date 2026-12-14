@@ -43,7 +43,7 @@ final class SearchEasterEgg
                 '/(resuelve|calcula|deriva|integra)\s+(esta|la|el|un|una)?\s*(ecuacion|integral|derivada|operacion|problema\s+matematico)/iu',
                 '/(haz|ayudame\s+con)\s+(mi\s+)?(tarea|ensayo|monografia|tesis|examen)/iu',
                 '/(escribe|genera|programa|crea)\s+(un\s+)?(codigo|script|programa|funcion)\s+(en\s+)?(python|javascript|java|php|c\+\+|sql)/iu',
-                '/(receta\s+de|como\s+(cocinar|preparar)\s+(una?\s+)?(lasagna|lasaña|pizza|torta|ceviche|arroz|pasta|sopa))/iu',
+                '/(receta\s+de|como\s+(cocinar|preparar)|ensename\s+a\s+(cocinar|preparar))/iu',
                 '/(traduce\s+(esto|al\s+ingles|al\s+frances)|redacta\s+un\s+correo\s+para)/iu',
             ],
         ],
@@ -54,7 +54,7 @@ final class SearchEasterEgg
             'patterns' => [
                 '/^(hola|buenos\s+dias|buenas\s+tardes|buenas\s+noches)[\s,!?.]*(como\s+estas|que\s+tal|todo\s+bien)?[\s!?.]*$/iu',
                 '/^(como\s+estas|que\s+tal\s+estas|quien\s+eres|como\s+te\s+llamas|eres\s+una?\s+(ia|robot|bot|chatbot)|tienes\s+sentimientos)[\s!?.]*$/iu',
-                '/(cuentame\s+de\s+ti|hablemos\s+de\s+la\s+vida|que\s+opinas\s+de\s+la\s+vida)/iu',
+                '/(cuentame\s+de\s+ti|hablemos\s+de\s+la\s+vida|que\s+opinas\s+de\s+la\s+vida|te\s+sientes\s+(solo|triste|feliz|aburrido))/iu',
             ],
         ],
         'out_of_territory' => [
@@ -62,7 +62,7 @@ final class SearchEasterEgg
             'title' => 'Tu consulta se salió de cauce.',
             'message' => 'La Amazonía es extensa. Mis competencias, no tanto.',
             'patterns' => [
-                '/(vuelos|hoteles|clima|tiempo|restaurantes|turismo|que\s+hacer|playas|mapa|noticias)\s+(en|a|de|hacia)\s+(tokio|paris|madrid|londres|nueva\s+york|miami|cancun|buenos\s+aires|santiago|bogota|roma|barcelona|europa|asia|marte|la\s+luna)/iu',
+                '/(vuelos|hoteles|clima|tiempo|restaurantes|turismo|vacaciones|visitar|que\s+hacer|playas|mapa|noticias)\s+(en|a|de|hacia|durante\s+mis\s+vacaciones\s+en)\s+(japon|tokio|paris|francia|madrid|espana|londres|nueva\s+york|miami|cancun|mexico|buenos\s+aires|argentina|santiago|chile|bogota|colombia|roma|italia|barcelona|europa|asia|marte|la\s+luna)/iu',
                 '/(capital\s+de\s+(francia|japon|espana|españa|italia|alemania)|distancia\s+a\s+marte)/iu',
             ],
         ],
@@ -102,6 +102,18 @@ final class SearchEasterEgg
         return null;
     }
 
+    public function resolveByKey(string $key, string $query): ?array
+    {
+        if (!isset(self::VARIANTS[$key])) {
+            return null;
+        }
+        $clean = trim($query);
+        if ($clean === '' || preg_match(self::PROTECTED_PATTERN, self::stripAccents($clean)) === 1) {
+            return null;
+        }
+        return $this->resolveLocalized($key, self::VARIANTS[$key]);
+    }
+
     private function resolveLocalized(string $key, array $config): array
     {
         $lang = $this->languageServiceFactory->create('es');
@@ -121,7 +133,7 @@ final class SearchEasterEgg
     private static function stripAccents(string $text): string
     {
         return strtr(mb_strtolower($text), [
-            'á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u',
+            'á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n',
         ]);
     }
 }
