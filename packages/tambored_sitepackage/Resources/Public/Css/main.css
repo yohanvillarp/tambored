@@ -5358,6 +5358,21 @@ body.is-search-open {
   color: #52615a;
 }
 
+.search-sheet__form select[name="portalOnly"] {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid rgba(18, 28, 23, 0.22);
+  border-radius: 4px;
+  background: #fff;
+  color: #121c17;
+  font: inherit;
+}
+
+.search-sheet__form select[name="portalOnly"]:focus-visible {
+  outline: 2px solid var(--portal-accent, #1b5e42);
+  outline-offset: 2px;
+}
+
 .resource-search__results {
   list-style: none;
   margin: 1rem 0 0;

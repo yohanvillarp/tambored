@@ -56,6 +56,7 @@ export async function initPublicMapSection(): Promise<void> {
   }
 
   let allReports: any[] = [];
+  let selectedCode = '';
   const markersByCode = new Map<string, any>();
 
   const render = () => {
@@ -63,6 +64,7 @@ export async function initPublicMapSection(): Promise<void> {
     const catVal = filterCategory?.value || 'all';
     const statusVal = filterStatus?.value || 'all';
     const queryVal = (filterQuery?.value || '').trim().toLowerCase();
+    markersByCode.clear();
 
     if (filterReset) {
       const hasCustom =
@@ -78,6 +80,9 @@ export async function initPublicMapSection(): Promise<void> {
       if (catVal !== 'all' && r.category !== catVal) return false;
       if (statusVal !== 'all' && r.status !== statusVal) return false;
       if (queryVal) {
+        if (selectedCode && queryVal === selectedCode.toLowerCase()) {
+          return String(r.publicCode).toUpperCase() === selectedCode;
+        }
         const hay = `${r.publicCode || ''} ${r.title || ''} ${r.description || ''}`.toLowerCase();
         if (!hay.includes(queryVal)) return false;
       }
@@ -105,6 +110,8 @@ export async function initPublicMapSection(): Promise<void> {
     filtered.forEach((report) => {
       const card = document.createElement('article');
       card.className = 'report-entry';
+      card.id = `incidencia-${report.publicCode}`;
+      card.tabIndex = -1;
 
       const top = document.createElement('div');
       top.className = 'report-entry__top';
@@ -120,6 +127,12 @@ export async function initPublicMapSection(): Promise<void> {
 
       top.appendChild(code);
       top.appendChild(badge);
+      if (report.simulated) {
+        const provenance = document.createElement('span');
+        provenance.className = 'status-tag';
+        provenance.textContent = 'Simulado · ubicación aproximada';
+        top.appendChild(provenance);
+      }
 
       const title = document.createElement('strong');
       title.style.fontSize = '16px';
@@ -178,7 +191,7 @@ export async function initPublicMapSection(): Promise<void> {
 
         popupEl.appendChild(pCode);
         popupEl.appendChild(pMeta);
-        popupEl.appendChild(pTrack);
+        if (!report.simulated) popupEl.appendChild(pTrack);
         markerRef.bindPopup(popupEl);
         markerRef.addTo(markersLayer);
         if (report.publicCode) markersByCode.set(String(report.publicCode).toUpperCase(), { marker: markerRef, report });
@@ -204,7 +217,7 @@ export async function initPublicMapSection(): Promise<void> {
       btnTrack.className = 'report-entry__action report-entry__action--primary';
       btnTrack.textContent = 'Ver seguimiento';
       btnTrack.addEventListener('click', () => openReportTracking(String(report.publicCode || '')));
-      actions.appendChild(btnTrack);
+      if (!report.simulated) actions.appendChild(btnTrack);
 
       card.appendChild(actions);
       listEl.appendChild(card);
@@ -227,29 +240,39 @@ export async function initPublicMapSection(): Promise<void> {
     });
   }
 
+  const openLinkedReport = () => {
+    const hashCode = /^#incidencia-([a-z0-9-]{1,32})$/i.exec(location.hash)?.[1];
+    const legacyCode = new URLSearchParams(window.location.search).get('caso');
+    selectedCode = (hashCode ?? legacyCode ?? '').trim().toUpperCase();
+    if (selectedCode && filterQuery) {
+      if (filterScope) filterScope.value = initialScope;
+      if (filterCategory) filterCategory.value = 'all';
+      if (filterStatus) filterStatus.value = 'all';
+      filterQuery.value = selectedCode;
+    }
+    render();
+    if (!selectedCode) return;
+    const card = document.getElementById(`incidencia-${selectedCode}`);
+    card?.focus({ preventScroll: true });
+    if (publicMap) {
+      section.scrollIntoView({ block: 'start' });
+      const entry = markersByCode.get(selectedCode);
+      if (entry) {
+        publicMap.setView([entry.report.latitude, entry.report.longitude], 16);
+        entry.marker.openPopup();
+      }
+    } else {
+      card?.scrollIntoView({ block: 'nearest' });
+    }
+  };
+  window.addEventListener('hashchange', openLinkedReport);
+
   fetch('/cauce/api/reports/public', { headers: { Accept: 'application/json' } })
     .then((r) => (r.ok ? r.json() : { reports: [] }))
     .then((data) => {
       allReports = Array.isArray(data.reports) ? data.reports : [];
       publicReportSnapshot.reports = allReports;
-      const requestedCase = new URLSearchParams(window.location.search).get('caso')?.trim().toUpperCase() || '';
-      if (requestedCase && filterQuery) {
-        if (filterScope) filterScope.value = 'all';
-        if (filterCategory) filterCategory.value = 'all';
-        if (filterStatus) filterStatus.value = 'all';
-        filterQuery.value = requestedCase;
-      }
-      render();
-      if (requestedCase) {
-        const entry = markersByCode.get(requestedCase);
-        if (entry && publicMap && entry.report.latitude && entry.report.longitude) {
-          publicMap.setView([entry.report.latitude, entry.report.longitude], 16, { animate: true });
-          entry.marker.openPopup();
-        }
-        if (allReports.some((r: any) => String(r.publicCode || '').toUpperCase() === requestedCase)) {
-          openReportTracking(requestedCase);
-        }
-      }
+      openLinkedReport();
     })
     .catch(() => {
       listEl.textContent = 'No se pudo cargar el listado de reportes públicos.';

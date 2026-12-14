@@ -262,7 +262,7 @@
             </button>
         </div>
         <form data-resource-search="cauce" method="post" action="/cauce/api/assist" class="search-sheet__form">
-            <label for="cauce-global-search-input" class="sr-only">Buscar páginas, trámites, documentos o atractivos</label>
+            <label for="cauce-global-search-input" class="sr-only">Buscar contenidos y servicios de Cauce</label>
             <div class="search-sheet__bar">
                 <input id="cauce-global-search-input"
                        name="query"
@@ -270,11 +270,17 @@
                        maxlength="240"
                        required
                        autocomplete="off"
-                       placeholder="Buscar páginas, trámites, documentos o atractivos…">
+                       placeholder="Buscar contenidos y servicios…">
                 <button type="submit" class="btn-solid">Buscar</button>
             </div>
             <div class="resource-search__meta">
-                <span class="resource-search__hint">Búsqueda directa en contenidos publicados; asistencia inteligente solo ante consultas ambiguas.</span>
+                <label class="resource-search__assist">
+                    <span class="sr-only">Alcance de la búsqueda</span>
+                    <select name="portalOnly">
+                        <option value="all">Todos los portales</option>
+                        <option value="current">Solo {site.configuration.websiteTitle}</option>
+                    </select>
+                </label>
                 <label class="resource-search__assist"><input type="checkbox" name="directOnly" /> Solo búsqueda directa</label>
             </div>
         </form>

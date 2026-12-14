@@ -34,6 +34,7 @@ final class PublishedResourceSearch
         private readonly SiteFinder $sites,
         private readonly EditorialCatalog $catalog,
         private readonly ReportWorkflow $workflow,
+        private readonly CommuniqueService $communiques,
         private readonly OperationService $operations,
         private readonly AiMode $mode,
         private readonly LogManager $logging,
@@ -42,7 +43,7 @@ final class PublishedResourceSearch
         private readonly SearchEasterEgg $easterEggs,
     ) {}
 
-    public function search(string $scope, string $query, bool $assisted, int $visitMinutes = 0, bool $landOnly = false): array
+    public function search(string $scope, string $query, bool $assisted, int $visitMinutes = 0, bool $landOnly = false, ?string $portalOnly = null): array
     {
         if (!in_array($scope, self::SCOPES, true) || !mb_check_encoding($query, 'UTF-8') || mb_strlen($query) > 240
             || $visitMinutes < 0 || $visitMinutes > 720 || preg_match('/[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b\d{8,}\b/iu', $query)
@@ -50,22 +51,13 @@ final class PublishedResourceSearch
             throw new WorkflowException('invalid_query');
         }
         $terms = ResourceRanking::terms($query);
-        $resources = $terms === [] ? [] : match ($scope) {
-            'transparencia' => [...$this->passages($query), ...$this->resources($scope, toolsOnly: true)],
-            'turismo' => [...$this->attractions($visitMinutes, $landOnly), ...$this->resources($scope, toolsOnly: true)],
-            'ambiente' => [...$this->resources($scope), ...$this->passages($query, environmentalOnly: true)],
-            'cauce' => [...$this->resources($scope), ...$this->attractions(0, false), ...$this->documents()],
-            default => $this->resources($scope),
-        };
-        if ($terms !== [] && in_array($scope, ['ambiente', 'cauce'], true)) {
-            $publishedTools = $scope === 'cauce' ? $resources : $this->resources('cauce', toolsOnly: true);
-            array_push($resources, ...$this->environmentCategories($publishedTools));
-        }
+        $resources = $terms === [] ? [] : $this->candidates($scope, $query, $visitMinutes, $landOnly, $portalOnly);
+        $global = $scope === 'cauce' && $portalOnly === null;
         $ranking = ResourceRanking::rank($query, $resources);
         $selection = $ranking['manual'];
         $pool = [];
         $source = 'direct';
-        $easterEgg = $scope === 'cauce' && !$ranking['direct'] ? $this->easterEggs->match($query) : null;
+        $easterEgg = $global && !$ranking['direct'] ? $this->easterEggs->match($query) : null;
         if ($easterEgg !== null) {
             $selection = [];
         }
@@ -97,7 +89,7 @@ final class PublishedResourceSearch
                 try {
                     $result = $this->operations->run('resources.select', [
                         'query' => $query,
-                        'scope' => $scope,
+                        'scope' => $portalOnly ?? $scope,
                         'candidates' => array_map(static fn (array $candidate): array => self::modelCandidate($candidate, $query), $pool),
                     ]);
                     $operationUid = $result->operationUid;
@@ -108,7 +100,7 @@ final class PublishedResourceSearch
                         $selection = array_map(static fn (string $id): array => $byId[$id], $ids);
                         $source = $result->cached ? 'meta-cache' : 'meta';
                         $reason = $selection === [] ? 'no_semantic_match' : 'validated_selection';
-                        if ($selection === [] && $scope === 'cauce' && is_string($result->proposal['intent'] ?? null)) {
+                        if ($selection === [] && $global && is_string($result->proposal['intent'] ?? null)) {
                             $easterEgg = $this->easterEggs->resolveByKey($result->proposal['intent'], $query);
                         }
                     } else {
@@ -122,7 +114,7 @@ final class PublishedResourceSearch
 
         // Keep this context limited to server-owned identifiers and numeric counts.
         $this->logging->getLogger('Cauce.Reports.Search')->info('Decisión de búsqueda de recursos', [
-            'scope' => $scope,
+            'scope' => $portalOnly ?? $scope,
             'source' => $source,
             'reason' => $reason,
             'candidateCounts' => array_count_values(array_column($resources, 'category')),
@@ -149,7 +141,7 @@ final class PublishedResourceSearch
                         $resource['text'] = self::cleanExcerpt($fragment, 180);
                     }
                 }
-                unset($resource['keywords'], $resource['index'], $resource['accessType'], $resource['headings'], $resource['group'], $resource['actions'], $resource['capability']);
+                unset($resource['keywords'], $resource['index'], $resource['accessType'], $resource['headings'], $resource['group'], $resource['actions'], $resource['capability'], $resource['aliases'], $resource['related']);
                 return $resource;
             }, $selection),
         ];
@@ -171,10 +163,11 @@ final class PublishedResourceSearch
         ] + array_intersect_key($candidate, array_flip(['durationMinutes', 'accessType', 'page', 'simulated']));
     }
 
-    private function resources(string $scope, bool $toolsOnly = false): array
+    private function resources(string $scope, array &$destinations, bool $toolsOnly = false, ?string $portalOnly = null): array
     {
         $sites = $this->sites->getAllSites();
         $portals = match (true) {
+            $portalOnly !== null => [$portalOnly],
             $toolsOnly && $scope !== 'cauce' => [$scope],
             $scope === 'tambopata' => ['tambopata', 'ambiente', 'servicios'],
             $scope === 'ambiente' => ['ambiente'],
@@ -211,9 +204,14 @@ final class PublishedResourceSearch
                 $headings = [];
                 $group = 'page-' . $uid;
                 $related = [];
-                foreach ($this->catalog->liveRecords('tt_content', ['pid' => $uid]) as $block) {
-                    if (!in_array(trim((string)$block['fe_group']), ['', '0'], true)) {
+                foreach ($this->catalog->liveRecords('tt_content', ['pid' => $uid, 'colPos' => 0]) as $block) {
+                    if (!in_array(trim((string)$block['fe_group']), ['', '0'], true)
+                        || !in_array((int)$block['sys_language_uid'], [-1, 0], true)
+                    ) {
                         continue;
+                    }
+                    if (empty($page['no_search'])) {
+                        $destinations[$portal][$block['CType']] = $url;
                     }
                     $blockHeader = self::editorialText((string)$block['header']);
                     $blockBody = self::editorialText((string)$block['bodytext']);
@@ -296,44 +294,148 @@ final class PublishedResourceSearch
                 ];
             }
         }
-        if (!$toolsOnly && $scope !== 'ambiente') {
-            $tambopata = $this->sites->getSiteByIdentifier('tambopata');
-            $root = $tambopata->getRootPageId();
-            if (isset($roots[$root])) {
-                foreach ($this->catalog->liveRecords('tx_tamboredsitepackage_activity', ['pid' => $root]) as $activity) {
-                    $anchor = $activity['kind'] === 'event' ? 'actividad-' : 'publicacion-';
-                    $resources[] = [
-                        'id' => 'activity-' . $activity['uid'],
-                        'title' => $activity['title'],
-                        'portal' => 'Tambopata',
-                        'category' => $activity['kind'] === 'event' ? 'Agenda' : 'Publicación',
-                        'text' => self::cleanExcerpt(strip_tags((string)$activity['summary']), 180),
-                        'index' => self::cleanExcerpt(self::editorialText($activity['summary'] . ' ' . $activity['bodytext']), 1800),
-                        'url' => (string)$tambopata->getRouter()->generateUri($root, type: 'url') . '#' . $anchor . $activity['uid'],
-                    ];
+        return $resources;
+    }
+
+    private function candidates(string $scope, string $query, int $visitMinutes, bool $landOnly, ?string $portalOnly): array
+    {
+        $destinations = [];
+        $specialized = $portalOnly === null && in_array($scope, ['turismo', 'transparencia'], true);
+        $resources = $this->resources($scope, $destinations, $specialized, $portalOnly);
+        foreach ($destinations as $portal => $components) {
+            array_push($resources, ...$this->activities($portal, $components), ...$this->cases($portal, $components));
+            if (isset($components['cauce_tambopata_communiques'])) {
+                array_push($resources, ...$this->communiqueResources($portal, $components['cauce_tambopata_communiques']));
+            }
+            if (isset($components['cauce_services_catalog'])) {
+                array_push($resources, ...$this->procedures($portal, $components['cauce_services_catalog']));
+            }
+            if (isset($components['cauce_tourism_catalog'])) {
+                array_push($resources, ...$this->attractions($portal, $components['cauce_tourism_catalog'], $visitMinutes, $landOnly));
+            }
+            if (isset($components['cauce_document_room'])) {
+                array_push($resources, ...$this->documents($portal));
+                if ($specialized) {
+                    array_push($resources, ...$this->passages($query, $portal));
                 }
             }
-            $catalogUrl = (string)$this->sites->getSiteByIdentifier('servicios')->getRouter()->generateUri(231, type: 'url');
-            foreach ($this->workflow->procedures() as $procedure) {
-                $guide = [(string)$procedure['responsibleEntity'], (string)$procedure['disclaimer']];
-                $headings = [];
-                foreach ($procedure['blocks'] as $block) {
-                    $headings[] = (string)($block['title'] ?? $block['label'] ?? '');
-                    $guide[] = (string)($block['body'] ?? '');
-                    array_push($guide, ...array_map('strval', (array)($block['items'] ?? [])));
-                }
+        }
+        if ($portalOnly === null && in_array($scope, ['ambiente', 'cauce'], true)) {
+            $otherDestinations = [];
+            $tools = $scope === 'cauce' ? $resources : $this->resources('cauce', $otherDestinations, toolsOnly: true);
+            array_push($resources, ...$this->environmentCategories($tools));
+            if ($scope === 'ambiente') {
+                array_push($resources, ...$this->passages($query, 'transparencia', environmentalOnly: true));
+            }
+        }
+        return $resources;
+    }
+
+    private function activities(string $portal, array $components): array
+    {
+        $resources = [];
+        $root = $this->sites->getSiteByIdentifier($portal)->getRootPageId();
+        foreach (['cauce_tambopata_publications' => 'publication', 'cauce_tambopata_agenda' => 'event'] as $type => $kind) {
+            if (!isset($components[$type])) {
+                continue;
+            }
+            $anchor = $kind === 'event' ? 'actividad-' : 'publicacion-';
+            foreach ($this->catalog->liveRecords('tx_tamboredsitepackage_activity', ['pid' => $root, 'kind' => $kind, 'sys_language_uid' => 0]) as $activity) {
                 $resources[] = [
-                    'id' => 'service-' . $procedure['identifier'],
-                    'title' => $procedure['heading'],
-                    'portal' => 'Servicios',
-                    'category' => 'Trámite',
-                    'text' => self::cleanExcerpt(trim($procedure['responsibleEntity'] . ' ' . $procedure['disclaimer']), 180),
-                    'keywords' => implode(' ', $procedure['keywords']),
-                    'headings' => self::editorialText(implode(' ', $headings)),
-                    'index' => self::cleanExcerpt(self::editorialText(implode(' ', $guide)), 2400),
-                    'url' => $catalogUrl . '#tramite-' . rawurlencode($procedure['identifier']),
+                    'id' => 'activity-' . $activity['uid'],
+                    'title' => $activity['title'],
+                    'portal' => self::portalLabel($portal),
+                    'category' => $kind === 'event' ? 'Agenda' : 'Publicación',
+                    'text' => self::cleanExcerpt(self::editorialText($activity['summary']), 180),
+                    'index' => self::cleanExcerpt(self::editorialText($activity['summary'] . ' ' . $activity['bodytext']), 1800),
+                    'url' => $components[$type] . '#' . $anchor . $activity['uid'],
                 ];
             }
+        }
+        return $resources;
+    }
+
+    private function cases(string $portal, array $components): array
+    {
+        $environmental = !isset($components['cauce_public_map']);
+        $url = $components['cauce_public_map'] ?? $components['cauce_environment_map'] ?? null;
+        if ($url === null) {
+            return [];
+        }
+        return array_map(static function (array $report) use ($portal, $url): array {
+            $code = $report['publicCode'];
+            return [
+                'id' => 'report-' . $portal . '-' . $code,
+                'title' => $report['title'],
+                'portal' => self::portalLabel($portal),
+                'category' => 'Incidencia',
+                'text' => self::cleanExcerpt(self::editorialText($report['description']), 180),
+                'index' => self::editorialText($report['description']),
+                'keywords' => $code . ' ' . str_replace('_', ' ', $report['category']),
+                'aliases' => [$code, self::caseTitle($report['title'])],
+                'group' => 'report-' . $code,
+                'related' => 'case-' . $code,
+                'simulated' => $report['simulated'],
+                'url' => (string)(new Uri($url))->withFragment('incidencia-' . $code),
+            ];
+        }, $this->workflow->publicReports($environmental ? 'ambiente' : null, withEvidence: false));
+    }
+
+    private function communiqueResources(string $portal, string $url): array
+    {
+        $resources = [];
+        foreach ($this->communiques->publicRecords() as $row) {
+            $code = $row['public_code'];
+            $resources[$code] ??= [
+                'id' => 'communique-' . $code,
+                'title' => $row['title'],
+                'portal' => self::portalLabel($portal),
+                'category' => 'Comunicado',
+                'text' => self::cleanExcerpt(self::editorialText($row['body']), 180),
+                'headings' => self::caseTitle($row['report_title']),
+                'keywords' => $code . ' ' . str_replace('_', ' ', (string)$row['category_id']),
+                'index' => self::editorialText($row['body'] . ' ' . $row['report_description']),
+                'aliases' => [$code, self::caseTitle($row['title']), self::caseTitle($row['report_title'])],
+                'related' => 'case-' . $code,
+                'simulated' => $row['provenance'] === 'synthetic',
+                'url' => $url . '#comunicado-' . rawurlencode($code),
+            ];
+        }
+        return array_values($resources);
+    }
+
+    private static function portalLabel(string $portal): string
+    {
+        return self::PORTAL_LABELS[$portal] ?? ucfirst($portal);
+    }
+
+    private static function caseTitle(string $title): string
+    {
+        return preg_replace('/^\[Simulado\]\s*/u', '', $title) ?? $title;
+    }
+
+    private function procedures(string $portal, string $catalogUrl): array
+    {
+        $resources = [];
+        foreach ($this->workflow->procedures() as $procedure) {
+            $guide = [(string)$procedure['responsibleEntity'], (string)$procedure['disclaimer']];
+            $headings = [];
+            foreach ($procedure['blocks'] as $block) {
+                $headings[] = (string)($block['title'] ?? $block['label'] ?? '');
+                $guide[] = (string)($block['body'] ?? '');
+                array_push($guide, ...array_map('strval', (array)($block['items'] ?? [])));
+            }
+            $resources[] = [
+                'id' => 'service-' . $procedure['identifier'],
+                'title' => $procedure['heading'],
+                'portal' => self::portalLabel($portal),
+                'category' => 'Trámite',
+                'text' => self::cleanExcerpt(trim($procedure['responsibleEntity'] . ' ' . $procedure['disclaimer']), 180),
+                'keywords' => implode(' ', $procedure['keywords']),
+                'headings' => self::editorialText(implode(' ', $headings)),
+                'index' => self::cleanExcerpt(self::editorialText(implode(' ', $guide)), 2400),
+                'url' => $catalogUrl . '#tramite-' . rawurlencode($procedure['identifier']),
+            ];
         }
         return $resources;
     }
@@ -390,9 +492,8 @@ final class PublishedResourceSearch
         return $records;
     }
 
-    private function attractions(int $visitMinutes, bool $landOnly): array
+    private function attractions(string $portal, string $url, int $visitMinutes, bool $landOnly): array
     {
-        $url = (string)$this->sites->getSiteByIdentifier('turismo')->getRouter()->generateUri(241, type: 'url');
         $items = [];
         foreach ($this->workflow->attractions() as $row) {
             $minutes = (int)$row['durationMinutes'];
@@ -405,7 +506,7 @@ final class PublishedResourceSearch
             $items[] = [
                 'id' => 'attraction-' . $row['id'],
                 'title' => $row['name'],
-                'portal' => 'Turismo',
+                'portal' => self::portalLabel($portal),
                 'category' => 'Atractivo',
                 'text' => self::cleanExcerpt(trim(implode(' ', array_filter([$row['activities'], $row['visitDetails'], $row['accessDetails'], $row['restrictions']]))), 180),
                 'keywords' => $row['tag'],
@@ -419,9 +520,9 @@ final class PublishedResourceSearch
         return $items;
     }
 
-    private function documents(): array
+    private function documents(string $portal): array
     {
-        $baseUrl = rtrim((string)$this->sites->getSiteByIdentifier('transparencia')->getBase(), '/');
+        $baseUrl = rtrim((string)$this->sites->getSiteByIdentifier($portal)->getBase(), '/');
         $items = [];
         foreach ($this->catalog->liveRecords(EditorialCatalog::DOCUMENT) as $row) {
             $source = (string)$row['source_url'];
@@ -442,8 +543,9 @@ final class PublishedResourceSearch
             }
             $items[] = [
                 'id' => 'document-' . $row['identifier'],
+                'group' => 'document-' . $row['identifier'],
                 'title' => $row['title'],
-                'portal' => 'Transparencia',
+                'portal' => self::portalLabel($portal),
                 'category' => 'Documento',
                 'text' => self::cleanExcerpt(strip_tags((string)$row['summary']), 180),
                 'keywords' => $row['topic'] . ' ' . $row['issuer'],
@@ -454,10 +556,10 @@ final class PublishedResourceSearch
         return $items;
     }
 
-    private function passages(string $query, bool $environmentalOnly = false): array
+    private function passages(string $query, string $portal, bool $environmentalOnly = false): array
     {
         $resources = [];
-        $baseUrl = (string)$this->sites->getSiteByIdentifier('transparencia')->getBase();
+        $baseUrl = (string)$this->sites->getSiteByIdentifier($portal)->getBase();
         foreach (array_slice($this->catalog->liveRecords(EditorialCatalog::DOCUMENT), 0, 30) as $row) {
             $environmental = ResourceRanking::matches(['ambiental', 'conservacion', 'riesgo', 'residuo'], $row['topic'] . ' ' . $row['title']) > 0;
             if ($environmentalOnly && !$environmental) {
@@ -484,7 +586,7 @@ final class PublishedResourceSearch
                     $resources[] = [
                         'id' => 'pdf-' . $row['uid'] . '-' . $number,
                         'title' => $row['title'],
-                        'portal' => 'Transparencia',
+                        'portal' => self::portalLabel($portal),
                         'category' => 'Documento',
                         'text' => $best,
                         'group' => 'document-' . $row['identifier'],

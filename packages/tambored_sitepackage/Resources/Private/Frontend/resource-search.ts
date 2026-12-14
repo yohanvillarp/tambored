@@ -111,8 +111,9 @@ function resultItem(resource: Resource): HTMLLIElement {
   const metaParts: string[] = [];
   if (resource.category) metaParts.push(resource.category);
   if (resource.portal) metaParts.push(resource.portal);
+  if (resource.simulated) metaParts.push(resource.category === 'Documento' ? 'Documento de referencia' : 'Registro simulado');
   if (resource.page) {
-    metaParts.push(`Página ${resource.page}${resource.simulated ? ' · Referencia' : ''}`);
+    metaParts.push(`Página ${resource.page}`);
   }
   if (metaParts.length > 0) {
     const meta = document.createElement('div');
@@ -193,7 +194,11 @@ function initSearchOverlay(): void {
   closeBtns.forEach((btn) => btn.addEventListener('click', () => setOpen(false)));
 
   overlay.addEventListener('click', (event) => {
-    if (event.target === overlay) setOpen(false);
+    if (event.target === overlay || (event.target instanceof Element
+      && event.target.closest('.resource-search__card-title[href]')
+      && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)) {
+      setOpen(false);
+    }
   });
 
   document.addEventListener('keydown', (event) => {
@@ -250,6 +255,7 @@ export function initResourceSearch(): void {
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({
             scope: form.dataset.resourceSearch,
+            portalOnly: data.get('portalOnly') === 'current',
             query,
             assisted: !data.has('directOnly'),
             visitMinutes: Number(data.get('visitMinutes') || 0),

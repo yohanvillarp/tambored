@@ -371,7 +371,7 @@ function initPublishedCommuniques(): void {
     foot.className = 'tambo-communique-detail__foot';
     const caseLink = document.createElement('a');
     caseLink.className = 'cta cta--solid';
-    caseLink.href = `${participaPortalBase()}/?caso=${encodeURIComponent(item.publicCode)}#mapa-publico`;
+    caseLink.href = `${participaPortalBase()}/#incidencia-${encodeURIComponent(item.publicCode)}`;
     caseLink.textContent = `Localizar ${item.publicCode} en Participación ↗`;
     foot.appendChild(caseLink);
     scrollArea.appendChild(foot);
@@ -405,8 +405,6 @@ function initPublishedCommuniques(): void {
 
     const grid = document.createElement('div');
     grid.className = 'tambo-dispatch-grid';
-    const targetCode = location.hash.startsWith('#comunicado-') ? decodeURIComponent(location.hash.slice('#comunicado-'.length)) : '';
-    let autoOpenItem: PublishedCommunique | null = null;
 
     filtered.forEach((item) => {
       const card = document.createElement('article');
@@ -470,18 +468,52 @@ function initPublishedCommuniques(): void {
       body.append(meta, h3, excerpt, foot);
       card.append(artWrap, body);
       grid.appendChild(card);
-
-      if (targetCode && item.publicCode === targetCode) {
-        autoOpenItem = item;
-      }
     });
 
     container.appendChild(grid);
     animateFeedbackReveal(grid);
-    if (autoOpenItem) {
-      openDrawer(autoOpenItem, null);
+  };
+
+  const parseCommunique = (i: any): PublishedCommunique => ({
+    publicCode: String(i.publicCode || ''),
+    title: String(i.title || ''),
+    summary: String(i.summary || ''),
+    body: String(i.body || ''),
+    reportStatus: String(i.reportStatus || 'published'),
+    category: String(i.category || 'otro'),
+    provenance: String(i.provenance || 'operational'),
+    simulated: Boolean(i.simulated),
+    updatedAt: String(i.updatedAt || ''),
+    report: i.report || undefined,
+    history: Array.isArray(i.history) ? i.history : [],
+    interventions: Array.isArray(i.interventions) ? i.interventions : [],
+    evidence: Array.isArray(i.evidence) ? i.evidence : [],
+  });
+
+  const openLinkedCommunique = async () => {
+    const hash = location.hash;
+    const code = /^#comunicado-([a-z0-9-]{1,32})$/i.exec(hash)?.[1];
+    if (!code) return;
+    const listed = allItems.find((item) => item.publicCode === code);
+    if (listed) {
+      openDrawer(listed, document.getElementById(`comunicado-${code}`)?.querySelector('button'));
+      return;
+    }
+    try {
+      const response = await fetch(`/cauce/api/communiques/${encodeURIComponent(code)}`, { headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error('communique-unavailable');
+      const { communique } = await response.json();
+      if (location.hash === hash) openDrawer(parseCommunique(communique));
+    } catch {
+      if (location.hash === hash) {
+        const notice = document.createElement('p');
+        notice.setAttribute('role', 'status');
+        notice.textContent = 'Este comunicado no está disponible.';
+        container.prepend(notice);
+      }
     }
   };
+  window.addEventListener('hashchange', () => void openLinkedCommunique());
 
   const load = () => {
     renderStateBox(container, 'loading', 'Cargando comunicados…', 'Consultando comunicados revisados y publicados.');
@@ -493,22 +525,9 @@ function initPublishedCommuniques(): void {
       })
       .then((data) => {
         const items = Array.isArray(data.communiques) ? data.communiques : [];
-        allItems = items.map((i: any) => ({
-          publicCode: String(i.publicCode || ''),
-          title: String(i.title || ''),
-          summary: String(i.summary || ''),
-          body: String(i.body || ''),
-          reportStatus: String(i.reportStatus || 'published'),
-          category: String(i.category || 'otro'),
-          provenance: String(i.provenance || 'operational'),
-          simulated: Boolean(i.simulated),
-          updatedAt: String(i.updatedAt || ''),
-          report: i.report || undefined,
-          history: Array.isArray(i.history) ? i.history : [],
-          interventions: Array.isArray(i.interventions) ? i.interventions : [],
-          evidence: Array.isArray(i.evidence) ? i.evidence : [],
-        }));
+        allItems = items.map(parseCommunique);
         render();
+        void openLinkedCommunique();
       })
       .catch(() => {
         allItems = [];

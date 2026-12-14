@@ -100,6 +100,21 @@ final class ResourceRankingTest extends TestCase
         self::assertSame(ResourceRanking::terms('detalle de hospitales'), ResourceRanking::terms('detalles de hospital'));
     }
 
+    public function testExactPublicCaseRetainsItsDistinctReportAndCommunique(): void
+    {
+        $case = ['related' => 'case-1', 'aliases' => ['Limpieza del pasaje', 'CAU-TEST']];
+        $rows = [
+            ['id' => 'report', 'title' => 'Limpieza del pasaje', 'text' => '', 'category' => 'Incidencia'] + $case,
+            ['id' => 'release', 'title' => 'Cierre de la intervención', 'text' => '', 'category' => 'Comunicado'] + $case,
+            ['id' => 'guide', 'title' => 'Orientación sobre limpieza', 'text' => 'Limpieza del pasaje', 'category' => 'Trámite'],
+        ];
+        foreach (['Limpieza del pasaje', 'CAU-TEST', 'Cierre de la intervención'] as $query) {
+            $result = ResourceRanking::rank($query, $rows);
+            self::assertTrue($result['direct']);
+            self::assertEqualsCanonicalizing(['report', 'release'], array_column($result['manual'], 'id'));
+        }
+    }
+
     public function testShortlistReservesPlacesForEachCatalogWithoutDuplicates(): void
     {
         $rows = [

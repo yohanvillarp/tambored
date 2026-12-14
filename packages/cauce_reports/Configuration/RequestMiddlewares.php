@@ -11,6 +11,7 @@ return [
             ],
             'after' => [
                 'typo3/cms-core/normalized-params-attribute',
+                'typo3/cms-frontend/site',
             ],
         ],
     ],

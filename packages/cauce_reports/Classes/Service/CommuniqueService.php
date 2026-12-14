@@ -88,10 +88,10 @@ final class CommuniqueService
     /**
      * @return list<array{publicCode: string, title: string, summary: string, body: string, reportStatus: string, updatedAt: string}>
      */
-    public function published(): array
+    public function publicRecords(?string $publicCode = null, ?int $limit = null): array
     {
         $query = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
-        $rows = $query
+        $query
             ->select('c.title', 'c.body', 'c.tstamp', 'r.public_code', 'r.provenance')
             ->addSelectLiteral('r.uid AS report_uid, r.title AS report_title, r.description AS report_description, r.scope AS report_scope, r.crdate AS report_crdate, r.status AS report_status, cat.identifier AS category_id')
             ->from(self::TABLE, 'c')
@@ -111,10 +111,19 @@ final class CommuniqueService
             ->andWhere($query->expr()->in('r.provenance', $query->createNamedParameter(['operational', 'synthetic'], Connection::PARAM_STR_ARRAY)))
             ->andWhere($query->expr()->in('r.status', $query->createNamedParameter(ReportStatus::PUBLIC_STATUSES, Connection::PARAM_STR_ARRAY)))
             ->orderBy('c.tstamp', 'DESC')
-            ->addOrderBy('c.uid', 'DESC')
-            ->setMaxResults(20)
-            ->executeQuery()
-            ->fetchAllAssociative();
+            ->addOrderBy('c.uid', 'DESC');
+        if ($publicCode !== null) {
+            $query->andWhere($query->expr()->eq('r.public_code', $query->createNamedParameter($publicCode)));
+        }
+        if ($limit !== null) {
+            $query->setMaxResults($limit);
+        }
+        return $query->executeQuery()->fetchAllAssociative();
+    }
+
+    public function published(?string $publicCode = null): array
+    {
+        $rows = $this->publicRecords($publicCode, $publicCode === null ? 20 : 1);
 
         if ($rows === []) {
             return [];
@@ -171,7 +180,7 @@ final class CommuniqueService
     private function publicHistoryByReport(array $reportUids): array
     {
         $qb = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_status_event');
-        $rows = $qb->select('report', 'from_status', 'to_status', 'note', 'crdate')
+        $rows = $qb->select('report', 'from_status', 'to_status', 'actor', 'note', 'crdate')
             ->from('tx_caucereports_status_event')
             ->where($qb->expr()->in('report', $qb->createNamedParameter($reportUids, Connection::PARAM_INT_ARRAY)))
             ->orderBy('crdate', 'ASC')
@@ -183,7 +192,7 @@ final class CommuniqueService
             $grouped[(int)$row['report']][] = [
                 'fromStatus' => (string)$row['from_status'],
                 'toStatus' => (string)$row['to_status'],
-                'note' => trim((string)$row['note']),
+                'note' => in_array($row['actor'], ['editorial', 'demo_seed', 'revisor_demo'], true) ? trim((string)$row['note']) : '',
                 'createdAt' => (int)$row['crdate'] > 0 ? gmdate(DATE_ATOM, (int)$row['crdate']) : '',
             ];
         }

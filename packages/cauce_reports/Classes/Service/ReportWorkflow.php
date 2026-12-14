@@ -402,7 +402,7 @@ final class ReportWorkflow
     /**
      * @return list<array<string, mixed>>
      */
-    public function publicReports(mixed $scope = null): array
+    public function publicReports(mixed $scope = null, bool $withEvidence = true): array
     {
         $query = $this->connectionPool->getQueryBuilderForTable(self::REPORT);
         $query
@@ -419,7 +419,7 @@ final class ReportWorkflow
         }
         $categories = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_category')
             ->select('uid', 'identifier')->from('tx_caucereports_category')->executeQuery()->fetchAllKeyValue();
-        $rolesByReport = $this->publicEvidenceRoles(array_map('intval', array_column($rows, 'uid')));
+        $rolesByReport = $withEvidence ? $this->publicEvidenceRoles(array_map('intval', array_column($rows, 'uid'))) : [];
         $items = [];
         foreach ($rows as $row) {
             $items[] = $this->publicCard(

@@ -80,6 +80,12 @@ final class ReportApiMiddleware implements MiddlewareInterface
             if ($routed !== null) {
                 return $routed;
             }
+            if ($request->getMethod() === 'GET' && preg_match('#^/cauce/api/communiques/([A-Za-z0-9-]{1,32})$#D', $path, $match) === 1) {
+                $communique = $this->communiques->published($match[1])[0] ?? null;
+                return $communique === null
+                    ? new JsonResponse(['error' => 'not_found'], 404)
+                    : new JsonResponse(['communique' => $communique]);
+            }
             if ($request->getMethod() === 'GET' && preg_match('#^/cauce/api/reports/([A-Za-z0-9-]+)$#', $path, $match) === 1) {
                 return new JsonResponse($this->workflow->publicDetail($match[1]));
             }
@@ -182,10 +188,19 @@ final class ReportApiMiddleware implements MiddlewareInterface
         if (!is_string($data['scope'] ?? null) || !is_string($data['query'] ?? null)) {
             return new JsonResponse(['error' => 'invalid_query'], 400, $headers);
         }
+        $portal = null;
+        if (($data['portalOnly'] ?? false) === true) {
+            $site = $request->getAttribute('site');
+            if (!$site instanceof \TYPO3\CMS\Core\Site\Entity\Site || $data['scope'] !== 'cauce') {
+                return new JsonResponse(['error' => 'invalid_scope'], 400, $headers);
+            }
+            $portal = $site->getIdentifier();
+        }
         $result = $this->resourceSearch->search(
             $data['scope'], trim($data['query']), ($data['assisted'] ?? false) === true,
             is_int($data['visitMinutes'] ?? null) ? $data['visitMinutes'] : 0,
             ($data['landOnly'] ?? false) === true,
+            $portal,
         );
         return new JsonResponse($result, 200, $headers);
     }

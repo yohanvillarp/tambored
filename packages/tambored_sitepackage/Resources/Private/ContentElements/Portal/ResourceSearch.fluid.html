@@ -1,1 +1,15 @@
-<f:render partial="Portals/ResourceSearch" arguments="{scope: settings.cauce.portalKey, heading: data.header, label: data.subheader, instance: data.uid}" />
+<f:if condition="{settings.cauce.portalKey} == 'cauce' || {settings.cauce.portalKey} == 'tambopata'">
+    <f:then>
+        <section class="section" aria-labelledby="resource-search-{data.uid}">
+            <div class="wrap resource-search">
+                <h2 id="resource-search-{data.uid}">{data.header}</h2>
+                <p>{data.subheader}</p>
+                <button type="button" class="btn-solid" data-cauce-search-toggle
+                        aria-controls="cauce-search-overlay" aria-expanded="false">Abrir buscador</button>
+            </div>
+        </section>
+    </f:then>
+    <f:else>
+        <f:render partial="Portals/ResourceSearch" arguments="{scope: settings.cauce.portalKey, heading: data.header, label: data.subheader, instance: data.uid}" />
+    </f:else>
+</f:if>

@@ -9,6 +9,7 @@ Los siete sitios y sus árboles ya existen en DDEV. Las portadas tienen bloques 
 El [corte de culminación funcional](14-culminacion-funcional.md) registra cambios aplicados y comprobaciones de edición, seguimiento ciudadano, páginas e IA.
 
 - El buscador global descubre herramientas publicadas en Layout. Los formularios, mapas, planificadores y el seguimiento pueden aparecer junto a guías, fichas y documentos. El [contrato HTTP](contracts/reports.md#consulta-pública-compartida) describe cómo se priorizan los destinos de acción.
+- La misma búsqueda permite limitar los resultados al sitio actual. Los comunicados y las incidencias públicas conservan destinos separados para leer el comunicado o seleccionar el caso en el mapa.
 
 - Culminación territorial en DDEV con cinco páginas interiores, nueve fichas turísticas, nueve guías de Servicios y cabeceras compactas para Participación y Servicios. Las fuentes y pasos de instalación quedaron en el [inventario editorial](11-editorial-inventory.md#culminación-territorial).
 

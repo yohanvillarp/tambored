@@ -101,7 +101,9 @@ final class ResourceRanking
 
         foreach ($indexed as [$resource, $counts, $lengths, $tokens]) {
             $id = $resource['id'];
-            $exact[$id] = $normalized !== '' && $normalized === self::normalize($resource['title']);
+            $exact[$id] = $normalized !== '' && in_array($normalized, array_map(
+                self::normalize(...), [$resource['title'], ...($resource['aliases'] ?? [])],
+            ), true);
             $score = 0.0;
             $coveredWeight = 0.0;
             $matched[$id] = 0;
@@ -148,7 +150,17 @@ final class ResourceRanking
         $ranked = array_values($groups);
         $first = $ranked[0]['id'] ?? '';
         $second = $ranked[1]['id'] ?? '';
-        $exactDestination = ($exact[$first] ?? false) && !($exact[$second] ?? false);
+        $relation = $ranked[0]['related'] ?? null;
+        $exactDestination = $exact[$first] ?? false;
+        foreach ($ranked as $match) {
+            if (!$exact[$match['id']]) {
+                break;
+            }
+            if ($match['id'] !== $first && ($relation === null || ($match['related'] ?? null) !== $relation)) {
+                $exactDestination = false;
+                break;
+            }
+        }
         $margin = ($scores[$first] ?? 0) > 0 ? 1 - ($scores[$second] ?? 0) / $scores[$first] : 0;
         $directAction = !$exactDestination && ($actionMatches[$first] ?? false) && ($actionTopics[$first] ?? 0) >= 2
             && (!($actionMatches[$second] ?? false) || $margin >= self::DIRECT_MARGIN);
@@ -160,10 +172,10 @@ final class ResourceRanking
             ? array_diff_key($actionWeights, array_flip(self::terms($ranked[0]['actions'])))
             : [];
         $alternativeThreshold = self::ACTION_COVERAGE * array_sum($topicWeights);
-        $manual = array_values(array_filter($ranked, static function (array $resource) use ($direct, $directAction, $first, $exact, $coverage, $matched, $queryTerms, $distinctive, $topicWeights, $alternativeThreshold): bool {
+        $manual = array_values(array_filter($ranked, static function (array $resource) use ($direct, $directAction, $exactDestination, $relation, $first, $exact, $coverage, $matched, $queryTerms, $distinctive, $topicWeights, $alternativeThreshold): bool {
             $id = $resource['id'];
             if ($direct && !$directAction) {
-                return $id === $first;
+                return $id === $first || ($exactDestination && $relation !== null && ($resource['related'] ?? null) === $relation);
             }
             if ($directAction && in_array($resource['category'], ['Trámite', 'Publicación', 'Documento'], true)) {
                 $description = $resource['title'] . ' ' . ($resource['headings'] ?? '') . ' ' . ($resource['keywords'] ?? '');
