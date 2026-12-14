@@ -406,9 +406,9 @@ final class ReportWorkflow
     {
         $query = $this->connectionPool->getQueryBuilderForTable(self::REPORT);
         $query
-            ->select('uid', 'public_code', 'title', 'description', 'scope', 'status', 'latitude', 'longitude', 'category')
+            ->select('uid', 'public_code', 'title', 'description', 'scope', 'status', 'latitude', 'longitude', 'category', 'provenance')
             ->from(self::REPORT)
-            ->where($query->expr()->eq('provenance', $query->createNamedParameter('operational')))
+            ->where($query->expr()->in('provenance', $query->createNamedParameter(['operational', 'synthetic'], Connection::PARAM_STR_ARRAY)))
             ->andWhere($query->expr()->in('status', $query->createNamedParameter(ReportStatus::PUBLIC_STATUSES, Connection::PARAM_STR_ARRAY)));
         if ($scope !== null) {
             $query->andWhere($query->expr()->eq('scope', $query->createNamedParameter($this->requireScope($scope))));
@@ -729,14 +729,25 @@ final class ReportWorkflow
             ->executeQuery()
             ->fetchAllKeyValue();
         $query = $this->connectionPool->getQueryBuilderForTable(self::REPORT);
-        $rows = $query->select('status', 'scope', 'category')->from(self::REPORT)
-            ->where($query->expr()->eq('provenance', $query->createNamedParameter('operational')))
+        $allRows = $query->select('status', 'scope', 'category', 'provenance')->from(self::REPORT)
+            ->where($query->expr()->in('provenance', $query->createNamedParameter(['operational', 'synthetic', 'historical'], Connection::PARAM_STR_ARRAY)))
             ->executeQuery()->fetchAllAssociative();
-        foreach ($rows as &$row) {
-            $row['category'] = $categories[$row['category']] ?? 'sin_categoria';
+        $countsByProvenance = ['operational' => 0, 'synthetic' => 0, 'historical' => 0];
+        $rows = [];
+        foreach ($allRows as $row) {
+            $prov = (string)$row['provenance'];
+            if (isset($countsByProvenance[$prov])) {
+                $countsByProvenance[$prov]++;
+            }
+            if ($prov === 'operational' || $prov === 'synthetic') {
+                $row['category'] = $categories[$row['category']] ?? 'sin_categoria';
+                $rows[] = $row;
+            }
         }
-        unset($row);
-        return IndicatorSummary::fromRows($rows);
+        $summary = IndicatorSummary::fromRows($rows);
+        $summary['countsByProvenance'] = $countsByProvenance;
+        $summary['includesSynthetic'] = $countsByProvenance['synthetic'] > 0;
+        return $summary;
     }
 
     /**
@@ -754,6 +765,8 @@ final class ReportWorkflow
             'scope' => $row['scope'],
             'category' => $category,
             'status' => $row['status'],
+            'provenance' => $row['provenance'] ?? 'operational',
+            'simulated' => ($row['provenance'] ?? '') === 'synthetic',
             'latitude' => (float)$row['latitude'],
             'longitude' => (float)$row['longitude'],
             'evidence' => $this->evidenceLinks($code, (int)$row['uid'], $evidenceRoles),

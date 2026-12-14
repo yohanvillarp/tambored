@@ -1,0 +1,23 @@
+{
+  "source": "MININTER — Estadísticas de Denuncias Policiales SIDPOL (2026, agregado departamental sin PII)",
+  "sourceUrl": "https://www.datosabiertos.gob.pe/dataset/denuncias-policiales-registradas-nivel-nacional-mininter",
+  "downloadUrl": "https://www.datosabiertos.gob.pe/sites/default/files/DATASET_Denuncias%20Policiales_2026.csv",
+  "license": "Datos Abiertos Perú — Uso libre con atribución",
+  "importedOn": "2026-12-14",
+  "totalScanned": 37683,
+  "matchedRows": 356,
+  "byProvince": {
+    "TAMBOPATA": 6400,
+    "MANU": 480,
+    "TAHUAMANU": 199
+  },
+  "topModalities": {
+    "Otros": 3443,
+    "Hurto": 1493,
+    "Violencia contra la mujer e integrantes": 1424,
+    "Robo": 350,
+    "Estafa": 205,
+    "ExtorsiÃ³n": 145,
+    "Secuestro": 19
+  }
+}
