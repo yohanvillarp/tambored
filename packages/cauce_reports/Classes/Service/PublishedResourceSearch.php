@@ -194,26 +194,51 @@ final class PublishedResourceSearch
                     if (!in_array(trim((string)$block['fe_group']), ['', '0'], true)) {
                         continue;
                     }
-                    $bodyIndex .= ' ' . strip_tags((string)$block['header']) . ' ' . strip_tags((string)$block['bodytext']);
-                    if ($portal !== 'ambiente' || $uid !== 14 || $block['CType'] !== 'cauce_editorial_band') {
-                        continue;
-                    }
-                    foreach ($this->catalog->liveRecords('tx_tamboredsitepackage_item', [
-                        'parent_uid' => (int)$block['uid'], 'parent_table' => 'tt_content', 'parent_field' => 'tx_tambored_items',
-                    ], 'sorting') as $publication) {
-                        $link = (string)$publication['link'];
-                        $host = parse_url($link, PHP_URL_HOST);
-                        if (parse_url($link, PHP_URL_SCHEME) !== 'https' || !in_array($host, ['www.gob.pe', 'sigrid.cenepred.gob.pe'], true)) {
-                            continue;
+                    $blockHeader = trim(strip_tags((string)$block['header']));
+                    $blockBody = trim(strip_tags((string)$block['bodytext']));
+                    $bodyIndex .= ' ' . $blockHeader . ' ' . $blockBody;
+
+                    if ($block['CType'] === 'cauce_editorial_band') {
+                        if ($blockHeader !== '' && $blockBody !== '' && mb_strlen($blockBody) >= 40) {
+                            $related[] = [
+                                'id' => 'section-' . $block['uid'],
+                                'title' => $blockHeader,
+                                'portal' => self::PORTAL_LABELS[$portal] ?? ucfirst($portal),
+                                'category' => 'Sección',
+                                'text' => self::cleanExcerpt($blockBody, 180),
+                                'keywords' => trim((string)$page['title'] . ' ' . strip_tags((string)($block['tx_tambored_kicker'] ?? ''))),
+                                'url' => $url . '#c' . $block['uid'],
+                            ];
                         }
-                        $related[] = [
-                            'id' => 'publication-' . $publication['uid'],
-                            'title' => $publication['title'],
-                            'portal' => 'Ambiente',
-                            'category' => 'Publicación',
-                            'text' => self::cleanExcerpt(strip_tags((string)$publication['body']), 180),
-                            'url' => $link,
-                        ];
+                        foreach ($this->catalog->liveRecords('tx_tamboredsitepackage_item', [
+                            'parent_uid' => (int)$block['uid'], 'parent_table' => 'tt_content', 'parent_field' => 'tx_tambored_items',
+                        ], 'sorting') as $item) {
+                            $itemTitle = trim(strip_tags((string)$item['title']));
+                            $itemBody = trim(strip_tags((string)$item['body']));
+                            $bodyIndex .= ' ' . $itemTitle . ' ' . $itemBody;
+                            $link = (string)$item['link'];
+                            $host = parse_url($link, PHP_URL_HOST);
+                            if ($portal === 'ambiente' && $uid === 14 && parse_url($link, PHP_URL_SCHEME) === 'https' && in_array($host, ['www.gob.pe', 'sigrid.cenepred.gob.pe'], true)) {
+                                $related[] = [
+                                    'id' => 'publication-' . $item['uid'],
+                                    'title' => $itemTitle,
+                                    'portal' => 'Ambiente',
+                                    'category' => 'Publicación',
+                                    'text' => self::cleanExcerpt($itemBody, 180),
+                                    'url' => $link,
+                                ];
+                            } elseif ($itemTitle !== '' && $itemBody !== '' && mb_strlen($itemBody) >= 30) {
+                                $related[] = [
+                                    'id' => 'item-' . $item['uid'],
+                                    'title' => $itemTitle,
+                                    'portal' => self::PORTAL_LABELS[$portal] ?? ucfirst($portal),
+                                    'category' => 'Sección',
+                                    'text' => self::cleanExcerpt($itemBody, 180),
+                                    'keywords' => trim((string)$page['title'] . ' ' . $blockHeader),
+                                    'url' => $url . '#c' . $block['uid'],
+                                ];
+                            }
+                        }
                     }
                 }
                 array_push($resources, ...$related);

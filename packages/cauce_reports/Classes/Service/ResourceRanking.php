@@ -6,7 +6,7 @@ namespace Cauce\Reports\Service;
 
 final class ResourceRanking
 {
-    private const GEO_TERMS = ['puerto', 'maldonado', 'madre', 'dios', 'tambopata', 'peru', 'region', 'provincia', 'ciudad'];
+    private const GEO_TERMS = ['cauce', 'puerto', 'maldonado', 'madre', 'dios', 'tambopata', 'peru', 'region', 'provincia', 'ciudad'];
     private const COMMON_TERMS = [
         'que', 'con', 'del', 'las', 'los', 'por', 'para', 'como', 'una', 'hay', 'donde',
         'cual', 'cuales', 'quisiera', 'puedo', 'tengo', 'gustaria', 'quiero', 'primera', 'vez',
