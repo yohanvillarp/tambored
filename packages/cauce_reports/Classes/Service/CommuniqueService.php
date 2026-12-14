@@ -20,6 +20,7 @@ final class CommuniqueService
         private readonly ConnectionPool $connectionPool,
         private readonly RecordWriter $writer,
         private readonly OperationService $operations,
+        private readonly PublicCaseLinks $links,
     ) {}
 
     /**
@@ -86,13 +87,13 @@ final class CommuniqueService
     }
 
     /**
-     * @return list<array{publicCode: string, title: string, summary: string, body: string, reportStatus: string, updatedAt: string}>
+     * @return list<array<string, mixed>>
      */
-    public function publicRecords(?string $publicCode = null, ?int $limit = null): array
+    public function publicRecords(?string $publicCode = null, ?int $limit = null, ?int $uid = null): array
     {
         $query = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
         $query
-            ->select('c.title', 'c.body', 'c.tstamp', 'r.public_code', 'r.provenance')
+            ->select('c.uid', 'c.title', 'c.body', 'c.tstamp', 'r.public_code', 'r.provenance')
             ->addSelectLiteral('r.uid AS report_uid, r.title AS report_title, r.description AS report_description, r.scope AS report_scope, r.crdate AS report_crdate, r.status AS report_status, cat.identifier AS category_id')
             ->from(self::TABLE, 'c')
             ->join(
@@ -115,15 +116,18 @@ final class CommuniqueService
         if ($publicCode !== null) {
             $query->andWhere($query->expr()->eq('r.public_code', $query->createNamedParameter($publicCode)));
         }
+        if ($uid !== null) {
+            $query->andWhere($query->expr()->eq('c.uid', $query->createNamedParameter($uid, Connection::PARAM_INT)));
+        }
         if ($limit !== null) {
             $query->setMaxResults($limit);
         }
         return $query->executeQuery()->fetchAllAssociative();
     }
 
-    public function published(?string $publicCode = null): array
+    public function published(?string $publicCode = null, ?int $uid = null): array
     {
-        $rows = $this->publicRecords($publicCode, $publicCode === null ? 20 : 1);
+        $rows = $this->publicRecords($publicCode, $publicCode === null ? 20 : 1, $uid);
 
         if ($rows === []) {
             return [];
@@ -152,7 +156,9 @@ final class CommuniqueService
             );
 
             $items[] = [
+                'uid' => (int)$row['uid'],
                 'publicCode' => $publicCode,
+                'caseUrl' => $this->links->caseUrl($publicCode),
                 'title' => (string)$row['title'],
                 'summary' => $summary,
                 'body' => $body,
@@ -177,7 +183,7 @@ final class CommuniqueService
     }
 
     /** @param list<int> $reportUids @return array<int, list<array{fromStatus:string,toStatus:string,note:string,createdAt:string}>> */
-    private function publicHistoryByReport(array $reportUids): array
+    public function publicHistoryByReport(array $reportUids): array
     {
         $qb = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_status_event');
         $rows = $qb->select('report', 'from_status', 'to_status', 'actor', 'note', 'crdate')
@@ -200,7 +206,7 @@ final class CommuniqueService
     }
 
     /** @param list<int> $reportUids @return array<int, list<array{department:string,summary:string,status:string,createdAt:string}>> */
-    private function interventionsByReport(array $reportUids): array
+    public function interventionsByReport(array $reportUids): array
     {
         $qb = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_intervention');
         $rows = $qb->select('i.report', 'i.summary', 'i.status', 'i.crdate')

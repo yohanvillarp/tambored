@@ -51,6 +51,7 @@
         <div class="map-split">
             <div id="cauce-public-map" class="cauce-map cauce-map--tall" role="region" aria-label="Mapa público de reportes en Puerto Maldonado y Madre de Dios"></div>
             <div id="public-report-list-wrap" tabindex="-1">
+              <div data-public-case-browse>
                 <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;">
                     <h3 style="margin:0;font-family:var(--font-display);font-size:22px;font-weight:500;">Listado de casos</h3>
                     <span class="mono" style="font-size:13px;color:var(--ink-muted);"><span data-public-count>0</span> visibles</span>
@@ -58,6 +59,14 @@
                 <div class="report-feed" data-public-report-list aria-live="polite">
                     <p style="color:var(--ink-muted);font-size:14px;">Cargando reportes públicos…</p>
                 </div>
+              </div>
+              <article class="public-case" data-public-case-detail aria-labelledby="public-case-title" hidden>
+                  <button class="ed-text-link public-case__back" type="button" data-public-case-back>Volver al listado de casos</button>
+                  <header data-public-case-summary></header>
+                  <div class="public-case__position" data-public-case-position aria-live="polite"></div>
+                  <div data-public-case-status role="status"></div>
+                  <div data-public-case-relations></div>
+              </article>
             </div>
         </div>
     </div>

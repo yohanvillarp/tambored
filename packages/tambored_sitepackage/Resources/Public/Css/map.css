@@ -118,3 +118,107 @@
   background: var(--laterite);
   color: #ffffff;
 }
+
+/* La ficha comparte la columna del listado y se lee debajo del mapa en pantallas estrechas. */
+.public-case {
+  border-top: 1px solid var(--rule-strong);
+  padding-block: 0.65rem 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.public-case[hidden],
+[data-public-case-browse][hidden],
+.filter-strip[hidden] {
+  display: none;
+}
+
+.public-case__back {
+  margin-bottom: 1.25rem;
+  min-height: 44px;
+}
+
+.public-case h3 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+  line-height: 1.15;
+}
+
+.public-case :focus-visible {
+  outline: 2px solid var(--portal-accent);
+  outline-offset: 3px;
+}
+
+.public-case p,
+.public-case figure {
+  margin: 0;
+}
+
+.public-case__code,
+.public-case__meta,
+.public-case__provenance,
+.public-case__position,
+.public-case time {
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+}
+
+.public-case .public-case__code {
+  margin-bottom: 0.45rem;
+}
+
+.public-case .public-case__summary,
+.public-case__position:not(:empty) {
+  margin-top: 0.75rem;
+}
+
+.public-case__group {
+  margin-top: 1.15rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+}
+
+.public-case__group h4 {
+  margin: 0 0 0.65rem;
+  font-size: 1rem;
+}
+
+.public-case__timeline,
+.public-case__communiques {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.public-case__timeline time,
+.public-case__communiques time,
+.public-case__intervention time {
+  display: block;
+}
+
+.public-case__intervention {
+  margin-bottom: 0.75rem;
+}
+
+.public-case__intervention span {
+  margin-inline-start: 0.5rem;
+}
+
+.public-case__evidence {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.65rem;
+}
+
+.public-case__evidence img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--surface);
+}
+
+.public-case__evidence figcaption {
+  font-size: 0.8125rem;
+  color: var(--ink-secondary);
+}

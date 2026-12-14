@@ -80,11 +80,22 @@ final class ReportApiMiddleware implements MiddlewareInterface
             if ($routed !== null) {
                 return $routed;
             }
-            if ($request->getMethod() === 'GET' && preg_match('#^/cauce/api/communiques/([A-Za-z0-9-]{1,32})$#D', $path, $match) === 1) {
-                $communique = $this->communiques->published($match[1])[0] ?? null;
+            if ($request->getMethod() === 'GET' && preg_match('#^/cauce/api/communiques/([A-Za-z0-9-]{1,32})(?:/([1-9][0-9]{0,9}))?$#D', $path, $match) === 1) {
+                $communique = $this->communiques->published($match[1], isset($match[2]) ? (int)$match[2] : null)[0] ?? null;
                 return $communique === null
                     ? new JsonResponse(['error' => 'not_found'], 404)
                     : new JsonResponse(['communique' => $communique]);
+            }
+            if ($request->getMethod() === 'GET' && preg_match('#^/cauce/api/reports/([A-Za-z0-9-]{1,32})/consultation$#D', $path, $match) === 1) {
+                $headers = ['Cache-Control' => 'private, no-store'];
+                try {
+                    return new JsonResponse($this->workflow->publicMapDetail($match[1]), 200, $headers);
+                } catch (WorkflowException $exception) {
+                    if ($exception->getMessage() !== 'unknown_report') {
+                        throw $exception;
+                    }
+                    return new JsonResponse(['error' => 'unknown_report'], 404, $headers);
+                }
             }
             if ($request->getMethod() === 'GET' && preg_match('#^/cauce/api/reports/([A-Za-z0-9-]+)$#', $path, $match) === 1) {
                 return new JsonResponse($this->workflow->publicDetail($match[1]));

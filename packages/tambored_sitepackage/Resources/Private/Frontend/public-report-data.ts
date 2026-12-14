@@ -11,3 +11,16 @@ export const CATEGORY_LABELS: Record<string, string> = {
 };
 
 export const publicReportSnapshot: { reports: any[] } = { reports: [] };
+
+export interface PublicReport {
+  publicCode: string;
+  title: string;
+  description: string;
+  scope: string;
+  status: string;
+  category: string;
+  latitude: number;
+  longitude: number;
+  simulated: boolean;
+  evidence: Array<{ role: string; url: string }>;
+}

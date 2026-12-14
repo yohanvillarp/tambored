@@ -1,5 +1,6 @@
 import { loadLeaflet } from './leaflet';
-import { CATEGORY_LABELS, PUERTO_MALDONADO, publicReportSnapshot } from './public-report-data';
+import { createPublicCaseDetail } from './public-case-detail';
+import { CATEGORY_LABELS, PUERTO_MALDONADO, publicReportSnapshot, type PublicReport } from './public-report-data';
 
 const STATUS_COLORS: Record<string, string> = {
   published: '#0f3d4c',
@@ -27,6 +28,7 @@ export async function initPublicMapSection(): Promise<void> {
   const filterReset = section.querySelector<HTMLButtonElement>('[data-filter-reset]');
   const initialScope = section.getAttribute('data-initial-scope') || 'all';
   if (!listEl) return;
+  const detail = createPublicCaseDetail(section);
 
   const openReportTracking = (code: string) => {
     const tracker = document.querySelector<HTMLElement>('[data-cauce-tracker]');
@@ -43,21 +45,31 @@ export async function initPublicMapSection(): Promise<void> {
   let publicMap: any = null;
   let markersLayer: any = null;
 
-  if (document.getElementById('cauce-public-map') && await loadLeaflet()) {
-    publicMap = window.L.map('cauce-public-map', { scrollWheelZoom: false }).setView(
-      [PUERTO_MALDONADO.lat, PUERTO_MALDONADO.lng],
-      13
-    );
-    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-    }).addTo(publicMap);
-    markersLayer = window.L.layerGroup().addTo(publicMap);
-  }
-
-  let allReports: any[] = [];
+  let allReports: PublicReport[] = [];
   let selectedCode = '';
-  const markersByCode = new Map<string, any>();
+  const markersByCode = new Map<string, { marker: any; report: PublicReport }>();
+
+  const centerSelected = () => {
+    const entry = markersByCode.get(selectedCode);
+    if (entry && publicMap) {
+      publicMap.setView([entry.report.latitude, entry.report.longitude], 16);
+      entry.marker.openPopup();
+    }
+  };
+  const updatePosition = () => {
+    const entry = markersByCode.get(selectedCode);
+    if (entry && detail && publicMap) {
+      detail.updatePosition(publicMap.getBounds().contains(entry.marker.getLatLng()), centerSelected);
+    }
+  };
+
+  const navigateTo = (code = '') => {
+    const url = new URL(location.href);
+    url.searchParams.delete('caso');
+    url.hash = code ? `incidencia-${code}` : 'mapa-publico';
+    history.pushState(null, '', url);
+    openLinkedReport();
+  };
 
   const render = () => {
     const scopeVal = filterScope?.value || 'all';
@@ -76,6 +88,7 @@ export async function initPublicMapSection(): Promise<void> {
     }
 
     const filtered = allReports.filter((r) => {
+      if (detail && selectedCode) return r.publicCode.toUpperCase() === selectedCode;
       if (scopeVal !== 'all' && r.scope !== scopeVal) return false;
       if (catVal !== 'all' && r.category !== catVal) return false;
       if (statusVal !== 'all' && r.status !== statusVal) return false;
@@ -110,7 +123,7 @@ export async function initPublicMapSection(): Promise<void> {
     filtered.forEach((report) => {
       const card = document.createElement('article');
       card.className = 'report-entry';
-      card.id = `incidencia-${report.publicCode}`;
+      if (!detail) card.id = `incidencia-${report.publicCode}`;
       card.tabIndex = -1;
 
       const top = document.createElement('div');
@@ -155,7 +168,7 @@ export async function initPublicMapSection(): Promise<void> {
       card.appendChild(meta);
 
       const beforeEv = Array.isArray(report.evidence)
-        ? report.evidence.find((ev: any) => ev.role === 'before' && ev.url)
+        ? report.evidence.find((ev) => ev.role === 'before' && ev.url)
         : null;
       if (beforeEv) {
         const thumb = document.createElement('img');
@@ -186,12 +199,12 @@ export async function initPublicMapSection(): Promise<void> {
         const pTrack = document.createElement('button');
         pTrack.type = 'button';
         pTrack.className = 'cauce-map-popup__btn';
-        pTrack.textContent = 'Ver seguimiento completo →';
-        pTrack.addEventListener('click', () => openReportTracking(String(report.publicCode || '')));
+        pTrack.textContent = detail ? 'Ver incidencia' : 'Ver seguimiento completo →';
+        pTrack.addEventListener('click', () => detail ? navigateTo(report.publicCode) : openReportTracking(report.publicCode));
 
         popupEl.appendChild(pCode);
         popupEl.appendChild(pMeta);
-        if (!report.simulated) popupEl.appendChild(pTrack);
+        if (detail ? selectedCode !== report.publicCode.toUpperCase() : !report.simulated) popupEl.appendChild(pTrack);
         markerRef.bindPopup(popupEl);
         markerRef.addTo(markersLayer);
         if (report.publicCode) markersByCode.set(String(report.publicCode).toUpperCase(), { marker: markerRef, report });
@@ -200,7 +213,7 @@ export async function initPublicMapSection(): Promise<void> {
       const actions = document.createElement('div');
       actions.className = 'report-entry__actions';
 
-      if (publicMap && markerRef) {
+      if (!detail && publicMap && markerRef) {
         const btnLocate = document.createElement('button');
         btnLocate.type = 'button';
         btnLocate.className = 'report-entry__action';
@@ -215,9 +228,10 @@ export async function initPublicMapSection(): Promise<void> {
       const btnTrack = document.createElement('button');
       btnTrack.type = 'button';
       btnTrack.className = 'report-entry__action report-entry__action--primary';
-      btnTrack.textContent = 'Ver seguimiento';
-      btnTrack.addEventListener('click', () => openReportTracking(String(report.publicCode || '')));
-      if (!report.simulated) actions.appendChild(btnTrack);
+      btnTrack.textContent = detail ? 'Ver incidencia' : 'Ver seguimiento';
+      btnTrack.dataset.publicCaseOpen = report.publicCode;
+      btnTrack.addEventListener('click', () => detail ? navigateTo(report.publicCode) : openReportTracking(report.publicCode));
+      if (detail || !report.simulated) actions.appendChild(btnTrack);
 
       card.appendChild(actions);
       listEl.appendChild(card);
@@ -243,7 +257,31 @@ export async function initPublicMapSection(): Promise<void> {
   const openLinkedReport = () => {
     const hashCode = /^#incidencia-([a-z0-9-]{1,32})$/i.exec(location.hash)?.[1];
     const legacyCode = new URLSearchParams(window.location.search).get('caso');
+    const previous = selectedCode;
     selectedCode = (hashCode ?? legacyCode ?? '').trim().toUpperCase();
+    if (detail) {
+      const report = allReports.find((entry) => entry.publicCode.toUpperCase() === selectedCode);
+      if (report) {
+        render();
+        detail.open(report);
+        centerSelected();
+        updatePosition();
+      } else {
+        detail.close();
+        render();
+        if (selectedCode) {
+          const notice = document.createElement('p');
+          notice.setAttribute('role', 'status');
+          notice.textContent = 'La incidencia enlazada no está disponible.';
+          listEl.prepend(notice);
+        } else if (previous) {
+          const trigger = Array.from(listEl.querySelectorAll<HTMLButtonElement>('[data-public-case-open]'))
+            .find((button) => button.dataset.publicCaseOpen?.toUpperCase() === previous);
+          (trigger ?? filterQuery)?.focus();
+        }
+      }
+      return;
+    }
     if (selectedCode && filterQuery) {
       if (filterScope) filterScope.value = initialScope;
       if (filterCategory) filterCategory.value = 'all';
@@ -265,10 +303,43 @@ export async function initPublicMapSection(): Promise<void> {
       card?.scrollIntoView({ block: 'nearest' });
     }
   };
+  detail?.onBack(() => navigateTo());
+  section.querySelector('.map-skip-link')?.addEventListener('click', (event) => {
+    if (detail && selectedCode && allReports.some((entry) => entry.publicCode.toUpperCase() === selectedCode)) {
+      event.preventDefault();
+      detail.focus();
+    }
+  });
   window.addEventListener('hashchange', openLinkedReport);
 
+  const mapNode = section.querySelector('#cauce-public-map');
+  const initializeMap = async () => {
+    if (mapNode && await loadLeaflet()) {
+      publicMap = window.L.map(mapNode, { scrollWheelZoom: false }).setView(
+        [PUERTO_MALDONADO.lat, PUERTO_MALDONADO.lng], 13,
+      );
+      window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19,
+      }).addTo(publicMap);
+      markersLayer = window.L.layerGroup().addTo(publicMap);
+      publicMap.on('moveend', updatePosition);
+      if (allReports.length) render();
+      centerSelected();
+      updatePosition();
+    }
+  };
+  if (detail) {
+    void initializeMap();
+  } else {
+    await initializeMap();
+  }
+
   fetch('/cauce/api/reports/public', { headers: { Accept: 'application/json' } })
-    .then((r) => (r.ok ? r.json() : { reports: [] }))
+    .then((r) => {
+      if (!r.ok) throw new Error('public-reports-unavailable');
+      return r.json();
+    })
     .then((data) => {
       allReports = Array.isArray(data.reports) ? data.reports : [];
       publicReportSnapshot.reports = allReports;
