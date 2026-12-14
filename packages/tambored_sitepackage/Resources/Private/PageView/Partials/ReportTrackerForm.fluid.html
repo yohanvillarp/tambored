@@ -1,5 +1,5 @@
 <form class="cauce-tracker__form" role="search" data-tracker-form>
-    <label class="sr-only" for="cauce-tracker-code-{trackerId}"><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:tracker.inputLabel" /></label>
+    <label class="{f:if(condition: visibleLabel, else: 'sr-only')}" for="cauce-tracker-code-{trackerId}"><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:tracker.inputLabel" /></label>
     <input
         id="cauce-tracker-code-{trackerId}"
         type="search"

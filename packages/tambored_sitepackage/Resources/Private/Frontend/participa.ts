@@ -161,7 +161,45 @@ function initPrivateReceipt(): HTMLInputElement | null {
   return input;
 }
 
+function initTrackingModes(): void {
+  const section = document.querySelector<HTMLElement>('[data-tracking-modes]');
+  const selector = section?.querySelector<HTMLFieldSetElement>('[data-tracking-selector]');
+  const receipt = section?.querySelector<HTMLElement>('#seguimiento-privado');
+  const tracker = section?.querySelector<HTMLElement>('#seguimiento');
+  if (!selector || !receipt || !tracker) return;
+
+  const show = (isPublic: boolean) => {
+    receipt.hidden = isPublic;
+    tracker.hidden = !isPublic;
+    const radio = selector.querySelector<HTMLInputElement>(`[value="${isPublic ? 'public' : 'private'}"]`);
+    if (radio) radio.checked = true;
+  };
+  const followAnchor = () => {
+    if (location.hash === '#seguimiento-privado' || location.hash === '#seguimiento') {
+      const isPublic = location.hash === '#seguimiento';
+      const target = isPublic ? tracker : receipt;
+      const needsReveal = target.hidden;
+      show(isPublic);
+      if (needsReveal) target.scrollIntoView();
+    }
+  };
+  selector.addEventListener('change', (event) => {
+    if (!(event.target instanceof HTMLInputElement)) return;
+    const isPublic = event.target.value === 'public';
+    show(isPublic);
+    if (location.hash === '#seguimiento' || location.hash === '#seguimiento-privado') {
+      history.replaceState(null, '', isPublic ? '#seguimiento' : '#seguimiento-privado');
+    }
+  });
+  window.addEventListener('hashchange', followAnchor);
+  window.addEventListener('cauce:track-code', () => show(true), { capture: true });
+  show(Boolean(new URLSearchParams(location.search).get('codigo')));
+  followAnchor();
+  selector.hidden = false;
+}
+
 export function initReportStudio(): void {
+  initTrackingModes();
   const receiptInput = initPrivateReceipt();
   const studio = document.querySelector<HTMLElement>('[data-cauce-report-studio]');
   if (!studio) return;

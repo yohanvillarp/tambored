@@ -1,6 +1,17 @@
-<section id="consulta-reporte" class="section-band section-band--compact-top" aria-labelledby="cauce-consulta-title">
+<section id="consulta-reporte" class="section-band section-band--compact-top" aria-labelledby="cauce-consulta-title" data-tracking-modes>
     <div class="wrap">
         <h2 id="cauce-consulta-title">Consulta y seguimiento de reportes</h2>
+        <fieldset class="cauce-consulta__selector" hidden data-tracking-selector>
+            <legend class="sr-only">Modalidad de consulta</legend>
+            <label>
+                <input type="radio" name="tracking-mode" value="private" aria-controls="seguimiento-privado" checked />
+                Mi reporte
+            </label>
+            <label>
+                <input type="radio" name="tracking-mode" value="public" aria-controls="seguimiento" />
+                Un caso público
+            </label>
+        </fieldset>
         <div id="seguimiento-privado" class="cauce-consulta__mode" aria-labelledby="cauce-seguimiento-privado-title">
             <h3 id="cauce-seguimiento-privado-title">Seguimiento con comprobante privado</h3>
             <p>Consulta la recepción y revisión con el comprobante que recibiste al enviar tu reporte. Guárdalo en un lugar privado.</p>
@@ -20,10 +31,10 @@
                 <button type="submit" class="cta cta--solid">Enviar aclaración</button>
             </form>
         </div>
-        <div id="seguimiento" class="cauce-consulta__mode cauce-tracker" data-cauce-tracker aria-labelledby="cauce-consulta-publica-title">
+        <div id="seguimiento" class="cauce-consulta__mode cauce-tracker" data-cauce-tracker aria-labelledby="cauce-consulta-publica-title" hidden>
             <h3 id="cauce-consulta-publica-title">Consulta pública con código CAU</h3>
             <p>Consulta el estado, las intervenciones y las evidencias autorizadas de un caso publicado.</p>
-            <f:render partial="ReportTrackerForm" arguments="{trackerId: 'participa'}" />
+            <f:render partial="ReportTrackerForm" arguments="{trackerId: 'participa', visibleLabel: 1}" />
         </div>
     </div>
 </section>
