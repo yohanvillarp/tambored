@@ -143,6 +143,27 @@
             <trans-unit id="error.communique_too_long" resname="error.communique_too_long">
                 <source>Reduce el cuerpo del comunicado a 12 000 caracteres.</source>
             </trans-unit>
+            <trans-unit id="confirmation.cancel" resname="confirmation.cancel">
+                <source>Cancelar</source>
+            </trans-unit>
+            <trans-unit id="confirmation.close" resname="confirmation.close">
+                <source>Cerrar diálogo</source>
+            </trans-unit>
+            <trans-unit id="confirmation.publish" resname="confirmation.publish">
+                <source>Publicar reporte</source>
+            </trans-unit>
+            <trans-unit id="confirmation.reject" resname="confirmation.reject">
+                <source>Cerrar sin publicar</source>
+            </trans-unit>
+            <trans-unit id="confirmation.withdraw" resname="confirmation.withdraw">
+                <source>Retirar publicación</source>
+            </trans-unit>
+            <trans-unit id="confirmation.publish_communique" resname="confirmation.publish_communique">
+                <source>Publicar comunicado</source>
+            </trans-unit>
+            <trans-unit id="error.withdraw_reason_required" resname="error.withdraw_reason_required">
+                <source>Escribe un motivo interno para retirar la publicación (hasta 2000 caracteres).</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -244,9 +244,10 @@ final class CitizenReportSpace
     private function eventsForReports(array $uids): array
     {
         $qb = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_status_event');
-        $rows = $qb->select('report', 'to_status', 'note', 'crdate')
+        $rows = $qb->select('report', 'to_status', 'actor', 'note', 'citizen_message', 'crdate')
             ->from('tx_caucereports_status_event')
             ->where($qb->expr()->in('report', $qb->createNamedParameter($uids, Connection::PARAM_INT_ARRAY)))
+            ->andWhere($qb->expr()->neq('actor', $qb->createNamedParameter('moderator_edit')))
             ->orderBy('crdate', 'ASC')
             ->addOrderBy('uid', 'ASC')
             ->executeQuery()
@@ -255,7 +256,9 @@ final class CitizenReportSpace
         foreach ($rows as $row) {
             $grouped[(int)$row['report']][] = [
                 'toStatus' => (string)$row['to_status'],
-                'note' => trim((string)$row['note']),
+                'note' => in_array($row['actor'], ['citizen', 'citizen_account', 'editorial'], true)
+                    ? trim((string)$row['note'])
+                    : trim((string)$row['citizen_message']),
                 'createdAt' => (int)$row['crdate'] > 0 ? gmdate(DATE_ATOM, (int)$row['crdate']) : '',
             ];
         }

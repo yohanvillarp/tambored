@@ -45,8 +45,11 @@ final class PublishedResourceSearch
 
     public function search(string $scope, string $query, bool $assisted, int $visitMinutes = 0, bool $landOnly = false, ?string $portalOnly = null): array
     {
+        // The date in an exact public CAU code is not a personal identifier.
+        $isReportCode = preg_match('/^CAU-\d{8}-[A-F0-9]{6}$/iD', $query) === 1;
         if (!in_array($scope, self::SCOPES, true) || !mb_check_encoding($query, 'UTF-8') || mb_strlen($query) > 240
-            || $visitMinutes < 0 || $visitMinutes > 720 || preg_match('/[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b\d{8,}\b/iu', $query)
+            || $visitMinutes < 0 || $visitMinutes > 720
+            || (!$isReportCode && preg_match('/[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b\d{8,}\b/iu', $query))
         ) {
             throw new WorkflowException('invalid_query');
         }
@@ -63,7 +66,7 @@ final class PublishedResourceSearch
         }
         $reason = match (true) {
             $terms === [] => 'empty_query',
-            !$assisted => 'direct_requested',
+            !$assisted || $isReportCode => 'direct_requested',
             self::isPromptInjection($query) => 'unsafe_instructions',
             $easterEgg !== null => 'off_purpose',
             $resources === [] => 'no_candidates',

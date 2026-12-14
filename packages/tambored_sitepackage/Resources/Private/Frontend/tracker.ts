@@ -1,8 +1,10 @@
 import { animateStageSwap } from './motion';
 import { reportStatusView } from './report-status';
+import { reportActorLabel } from './report-actors';
 
 const STATUS_LABELS: Record<string, string> = {
   pending_moderation: 'En revisión',
+  needs_information: 'Requiere información',
   published: 'Publicado',
   in_intervention: 'En intervención',
   resolved: 'Resuelto',
@@ -183,9 +185,9 @@ function renderReportResult(stage: HTMLElement, report: any): void {
       const li = document.createElement('li');
       const fromLbl = STATUS_LABELS[String(ev.from || '')] || String(ev.from || '');
       const toLbl = STATUS_LABELS[String(ev.to || '')] || String(ev.to || '');
-      const actor = ev.actor ? ` · ${String(ev.actor)}` : '';
+      const actor = reportActorLabel(ev.actor);
       const note = ev.note ? ` — ${String(ev.note)}` : '';
-      li.textContent = `${fromLbl ? `${fromLbl} → ` : ''}${toLbl}${actor}${note}`;
+      li.textContent = `${fromLbl ? `${fromLbl} → ` : ''}${toLbl}${actor ? ` · ${actor}` : ''}${note}`;
       ul.appendChild(li);
     });
 

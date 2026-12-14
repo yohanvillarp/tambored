@@ -73,7 +73,7 @@ final class CommuniqueService
     /**
      * @return array{title: string, body: string, status: string, origin: string}
      */
-    public function save(string $publicCode, string $title, string $body, bool $publish): array
+    public function save(string $publicCode, string $title, string $body, bool $publish, ?int $revision = null): array
     {
         $report = $this->requireDraftable($publicCode);
         $title = trim(strip_tags($title));
@@ -88,7 +88,7 @@ final class CommuniqueService
             throw new WorkflowException('communique_too_long');
         }
         $status = $publish ? 'published' : 'draft';
-        $this->store((int)$report['uid'], $title, $body, $status, 'editor', $this->facts($report));
+        $this->store((int)$report['uid'], $title, $body, $status, 'editor', $this->facts($report), $revision);
         return ['title' => $title, 'body' => $body, 'status' => $status, 'origin' => 'editor'];
     }
 
@@ -204,6 +204,7 @@ final class CommuniqueService
             $grouped[(int)$row['report']][] = [
                 'fromStatus' => (string)$row['from_status'],
                 'toStatus' => (string)$row['to_status'],
+                'actor' => (string)$row['actor'],
                 'note' => in_array($row['actor'], ['editorial', 'demo_seed', 'revisor_demo'], true) ? trim((string)$row['note']) : '',
                 'createdAt' => (int)$row['crdate'] > 0 ? gmdate(DATE_ATOM, (int)$row['crdate']) : '',
             ];
@@ -343,7 +344,7 @@ final class CommuniqueService
     /**
      * @param array{publicCode: string, category: string, territory: string, status: string, title: string, interventionSummary: string} $facts
      */
-    private function store(int $reportUid, string $title, string $body, string $status, string $origin, array $facts): void
+    private function store(int $reportUid, string $title, string $body, string $status, string $origin, array $facts, ?int $revision = null): void
     {
         $fields = [
             'title' => $title,
@@ -353,8 +354,14 @@ final class CommuniqueService
             'source_json' => json_encode($facts, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
         ];
         $connection = $this->connectionPool->getConnectionForTable('tx_caucereports_report');
-        $connection->transactional(function () use ($connection, $reportUid, $fields, $origin): void {
-            $connection->fetchOne('SELECT uid FROM tx_caucereports_report WHERE uid = ? FOR UPDATE', [$reportUid]);
+        $connection->transactional(function () use ($connection, $reportUid, $fields, $origin, $revision): void {
+            $reportStatus = $connection->fetchOne('SELECT status FROM tx_caucereports_report WHERE uid = ? AND deleted = 0 FOR UPDATE', [$reportUid]);
+            if (!in_array($reportStatus, [ReportStatus::INTERVENTION, ReportStatus::RESOLVED], true)) {
+                throw new WorkflowException('invalid_transition');
+            }
+            if ($revision !== null && $revision !== ReportWorkflow::moderationRevision($connection, $reportUid)) {
+                throw new WorkflowException('stale_report');
+            }
             $existing = $this->communiqueForReport($reportUid);
             if ($existing === null) {
                 $this->writer->insert([

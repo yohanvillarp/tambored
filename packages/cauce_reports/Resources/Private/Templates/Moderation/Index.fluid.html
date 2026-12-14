@@ -4,6 +4,19 @@
     <h1>Moderación de reportes</h1>
     <f:if condition="{detail}">
         <f:then>
+            <dialog id="cauce-action-dialog" class="p-0 border rounded bg-body text-body" aria-labelledby="cauce-action-title" aria-describedby="cauce-action-description">
+                <div class="card-header d-flex align-items-center justify-content-between gap-3">
+                    <h3 id="cauce-action-title" class="h5 mb-0"></h3>
+                    <button type="button" class="btn-close" data-cancel aria-label="{confirmationClose}"></button>
+                </div>
+                <div class="card-body">
+                    <p id="cauce-action-description"></p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-default" data-cancel autofocus>{confirmationCancel}</button>
+                        <button type="button" class="btn btn-primary" data-accept></button>
+                    </div>
+                </div>
+            </dialog>
             <a class="btn btn-default mb-3" href="{listUrl}">Volver al listado</a>
             <h2>{detail.title}</h2>
             <p><strong>{detail.publicCode}</strong> · <span class="badge badge-info">{detail.statusLabel}</span> · {detail.provenanceLabel}</p>
@@ -38,6 +51,7 @@
 <f:section name="FormFields">
     <input type="hidden" name="formToken" value="{formToken}" />
     <input type="hidden" name="publicCode" value="{detail.publicCode}" />
+    <input type="hidden" name="revision" value="{detail.revision}" />
 </f:section>
 
 <f:section name="Queue">
@@ -111,18 +125,35 @@
             </p>
             <f:if condition="{detail.location}">
                 <figure>
-                    <svg viewBox="0 0 240 120" width="240" height="120" role="img" aria-label="Posición aproximada en la cuadrícula regional" class="border rounded">
-                        <path d="M60 0v120 M120 0v120 M180 0v120 M0 30h240 M0 60h240 M0 90h240" fill="none" stroke="currentColor" opacity=".2" />
-                        <text x="8" y="16" fill="currentColor" font-size="11">N ↑</text>
-                        <circle cx="{detail.location.x}" cy="{detail.location.y}" r="7" fill="currentColor" />
+                    <svg viewBox="0 0 560 280" width="560" height="280" role="img" aria-labelledby="moderation-map-title moderation-map-description" class="img-fluid border rounded">
+                        <title id="moderation-map-title">Ubicación de la incidencia</title>
+                        <desc id="moderation-map-description">El marcador central indica el punto registrado. Las vías se dibujan en gris y los ríos, en azul.</desc>
+                        <rect width="560" height="280" fill="#edf1e8" />
+                        <path d="{detail.location.streets}" fill="none" stroke="#a7ada4" stroke-width="1" />
+                        <path d="{detail.location.rivers}" fill="none" stroke="#4084a4" stroke-width="3" />
+                        <path d="{detail.location.roads}" fill="none" stroke="#596658" stroke-width="2.5" />
+                        <f:for each="{detail.location.places}" as="place">
+                            <circle cx="{place.x}" cy="{place.y}" r="2.5" fill="#223b36" />
+                            <text x="{place.x}" y="{place.y}" dx="6" dy="-5" fill="#172e29" font-size="12">{place.name}</text>
+                        </f:for>
+                        <circle cx="280" cy="140" r="10" fill="#8a351b" stroke="#fff" stroke-width="3" />
+                        <text x="18" y="27" fill="#172e29" font-size="13">N ↑</text>
+                        <path d="M18 258h73 m-73 -4v8 m73 -8v8" fill="none" stroke="#172e29" stroke-width="2" />
+                        <text x="18" y="249" fill="#172e29" font-size="12">≈ {detail.location.scale}</text>
                     </svg>
-                    <figcaption class="small text-muted">Ubicación aproximada en Madre de Dios · cuadrícula interna</figcaption>
+                    <figcaption class="small mt-2">
+                        Latitud {detail.location.latitude}, longitud {detail.location.longitude}.
+                        <f:if condition="{detail.location.urban}">
+                            <f:then>Vías y ríos de Puerto Maldonado. © <a href="https://www.openstreetmap.org/copyright" rel="noreferrer">Colaboradores de OpenStreetMap</a>.</f:then>
+                            <f:else>Ríos principales de Madre de Dios. Datos de <a href="https://www.naturalearthdata.com/about/terms-of-use/" rel="noreferrer">Natural Earth</a>.</f:else>
+                        </f:if>
+                    </figcaption>
                 </figure>
             </f:if>
             <f:if condition="{detail.editable}">
                 <details>
                     <summary>Corregir información del reporte</summary>
-                    <form method="post" action="{postAction}" class="mt-3">
+                    <form method="post" action="{postAction}" data-moderation-form class="mt-3">
                         <f:render section="FormFields" arguments="{_all}" />
                         <input type="hidden" name="editVersion" value="{detail.editVersion}" />
                         <label class="form-label" for="report-title">Título</label>
@@ -161,7 +192,7 @@
                                 <f:if condition="{photo.publicly_visible}"><f:then>Autorizada para publicación</f:then><f:else>Interna</f:else></f:if>
                             </figcaption>
                             <f:if condition="{detail.editable}">
-                                <form method="post" action="{postAction}">
+                                <form method="post" action="{postAction}" data-moderation-form>
                                     <f:render section="FormFields" arguments="{_all}" />
                                     <input type="hidden" name="evidenceUid" value="{photo.uid}" />
                                     <f:if condition="{photo.publicly_visible}">
@@ -176,7 +207,7 @@
                 <f:if condition="{detail.editable}">
                     <details>
                         <summary>Añadir evidencia</summary>
-                        <form method="post" action="{postAction}" enctype="multipart/form-data" class="mt-3">
+                        <form method="post" action="{postAction}" data-moderation-form enctype="multipart/form-data" class="mt-3">
                             <f:render section="FormFields" arguments="{_all}" />
                             <label class="form-label" for="photo-role">Momento</label>
                             <select id="photo-role" name="role" class="form-select mb-2"><option value="before">Antes</option><option value="after">Después</option></select>
@@ -200,14 +231,19 @@
                     <li class="list-group-item">
                         <f:if condition="{event.actor} == 'moderator_edit'">
                             <f:then><strong>Corrección editorial</strong></f:then>
-                            <f:else><strong>{event.fromLabel} → {event.toLabel}</strong></f:else>
+                            <f:else>
+                                <f:if condition="{event.withdrawal}">
+                                    <f:then><strong>Retiro de publicación · {event.toLabel}</strong></f:then>
+                                    <f:else><strong>{event.fromLabel} → {event.toLabel}</strong></f:else>
+                                </f:if>
+                            </f:else>
                         </f:if>
                         · {event.actorLabel}
                         <f:if condition="{event.createdAt}"> · <f:format.date format="d/m/Y H:i">{event.createdAt}</f:format.date></f:if>
                         <f:if condition="{event.citizenMessage}"><p class="mb-1"><strong>Mensaje al ciudadano</strong><br />{event.citizenMessage -> f:format.nl2br()}</p></f:if>
                         <f:if condition="{event.note}">
                             <p class="mb-0">
-                                <strong><f:if condition="{event.actor} == 'citizen'"><f:then>Respuesta del ciudadano</f:then><f:else>Registro interno</f:else></f:if></strong><br />
+                                <strong>{event.noteLabel}</strong><br />
                                 {event.note -> f:format.nl2br()}
                             </p>
                         </f:if>
@@ -217,29 +253,45 @@
             <f:if condition="{detail.actions.request_information}">
                 <details class="mb-3">
                     <summary>Solicitar información</summary>
-                    <form method="post" action="{postAction}" class="mt-3">
+                    <form method="post" action="{postAction}" data-moderation-form class="mt-3">
                         <f:render section="FormFields" arguments="{_all}" />
                         <label class="form-label" for="citizen-message">Mensaje para el ciudadano</label>
                         <textarea id="citizen-message" class="form-control mb-2" name="citizenMessage" rows="3" maxlength="800" required="required" aria-describedby="citizen-message-help"></textarea>
                         <p id="citizen-message-help" class="text-muted">Indica qué dato debe aclarar. El mensaje se muestra en el seguimiento privado del reporte.</p>
-                        <label class="form-label" for="clarification-note">Observación interna</label>
-                        <textarea id="clarification-note" class="form-control mb-3" name="note" rows="2" maxlength="2000"></textarea>
+                        <details class="mb-2">
+                            <summary>Añadir contexto interno a la solicitud</summary>
+                            <label class="form-label mt-2" for="clarification-note">Contexto interno opcional</label>
+                            <textarea id="clarification-note" class="form-control" name="note" rows="2" maxlength="2000"></textarea>
+                        </details>
                         <button type="submit" class="btn btn-default" name="action" value="request_information">Solicitar información</button>
                     </form>
                 </details>
             </f:if>
             <f:if condition="{detail.actions.publish} || {detail.actions.reject} || {detail.actions.return_review}">
-                <form method="post" action="{postAction}">
+                <form method="post" action="{postAction}" data-moderation-form>
                     <f:render section="FormFields" arguments="{_all}" />
-                    <input type="hidden" name="confirmedAction" value="" />
-                    <label class="form-label" for="moderation-note">Observación interna</label>
-                    <textarea id="moderation-note" class="form-control mb-3" name="note" rows="2" maxlength="2000"></textarea>
+                    <details class="mb-2">
+                        <summary>Añadir observación interna</summary>
+                        <label class="form-label mt-2" for="moderation-note">Observación interna opcional</label>
+                        <textarea id="moderation-note" class="form-control" name="note" rows="2" maxlength="2000"></textarea>
+                    </details>
                     <div class="d-flex flex-wrap gap-2">
-                        <f:if condition="{detail.actions.publish}"><button type="submit" class="btn btn-primary" name="action" value="publish" data-confirm="La incidencia será visible en la consulta pública. Revisa el resumen y las evidencias autorizadas antes de continuar.">Publicar reporte</button></f:if>
+                        <f:if condition="{detail.actions.publish}"><button type="button" class="btn btn-primary" disabled="disabled" data-confirm-action="publish" data-confirm-message="La incidencia será visible en la consulta pública. Revisa el resumen y las evidencias autorizadas.">{confirmationPublish}</button></f:if>
                         <f:if condition="{detail.actions.return_review}"><button type="submit" class="btn btn-default" name="action" value="return_review">Volver a revisión</button></f:if>
-                        <f:if condition="{detail.actions.reject}"><button type="submit" class="btn btn-danger" name="action" value="reject" data-confirm="El caso se cerrará sin publicación y ya no admitirá nuevas transiciones.">Cerrar sin publicar</button></f:if>
+                        <f:if condition="{detail.actions.reject}"><button type="button" class="btn btn-danger" disabled="disabled" data-confirm-action="reject" data-confirm-message="El caso se cerrará sin publicación y dejará de admitir transiciones.">{confirmationReject}</button></f:if>
                     </div>
                 </form>
+            </f:if>
+            <f:if condition="{detail.actions.withdraw}">
+                <details class="mt-3">
+                    <summary>{confirmationWithdraw}</summary>
+                    <form method="post" action="{postAction}" data-moderation-form class="mt-2">
+                        <f:render section="FormFields" arguments="{_all}" />
+                        <label class="form-label" for="withdrawal-reason">Motivo interno del retiro</label>
+                        <textarea id="withdrawal-reason" class="form-control mb-2" name="note" rows="3" maxlength="2000" required="required"></textarea>
+                        <button type="button" class="btn btn-danger" disabled="disabled" data-confirm-action="withdraw" data-confirm-message="El reporte volverá a revisión. Sus fotografías quedarán internas y los comunicados publicados volverán a borrador.">{confirmationWithdraw}</button>
+                    </form>
+                </details>
             </f:if>
         </div>
     </section>
@@ -254,15 +306,20 @@
                 <p>{detail.intervention.summary -> f:format.nl2br()}</p>
             </f:if>
             <f:if condition="{detail.actions.intervene} || {detail.actions.resolve}">
-                <form method="post" action="{postAction}">
+                <form method="post" action="{postAction}" data-moderation-form>
                     <f:render section="FormFields" arguments="{_all}" />
-                    <f:if condition="{detail.actions.intervene}">
+                    <f:if condition="{detail.actions.intervene} && {detail.intervention.status} != 'active'">
                         <label class="form-label" for="intervention-summary">Resumen público de la intervención</label>
                         <textarea id="intervention-summary" class="form-control mb-3" name="publicSummary" rows="3" maxlength="1000"></textarea>
                     </f:if>
-                    <label class="form-label" for="intervention-note">Observación interna</label>
-                    <textarea id="intervention-note" class="form-control mb-3" name="note" rows="2" maxlength="2000"></textarea>
-                    <f:if condition="{detail.actions.intervene}"><button type="submit" class="btn btn-primary" name="action" value="intervene">Iniciar intervención</button></f:if>
+                    <details class="mb-2">
+                        <summary>Añadir nota interna de intervención</summary>
+                        <label class="form-label mt-2" for="intervention-note">Nota interna opcional</label>
+                        <textarea id="intervention-note" class="form-control" name="note" rows="2" maxlength="2000"></textarea>
+                    </details>
+                    <f:if condition="{detail.actions.intervene}">
+                        <button type="submit" class="btn btn-primary" name="action" value="intervene"><f:if condition="{detail.intervention.status} == 'active'"><f:then>Reanudar intervención</f:then><f:else>Iniciar intervención</f:else></f:if></button>
+                    </f:if>
                     <f:if condition="{detail.actions.resolve}"><button type="submit" class="btn btn-primary" name="action" value="resolve">Cerrar intervención</button></f:if>
                 </form>
             </f:if>
@@ -282,20 +339,19 @@
                 </f:then>
                 <f:else>
                     <f:if condition="{detail.communiqueStatus} == 'draft'"><p class="badge badge-info">Borrador</p></f:if>
-                    <form method="post" action="{postAction}">
+                    <form method="post" action="{postAction}" data-moderation-form>
                         <f:render section="FormFields" arguments="{_all}" />
-                        <input type="hidden" name="confirmedAction" value="" />
                         <label class="form-label" for="communique-title">Título del comunicado</label>
                         <input id="communique-title" class="form-control mb-3" name="communiqueTitle" value="{detail.communiqueTitle}" maxlength="255" required="required" />
                         <label class="form-label" for="communique-body">Cuerpo del comunicado</label>
                         <textarea id="communique-body" class="form-control mb-3" name="communiqueBody" rows="6" maxlength="12000" required="required">{detail.communiqueBody}</textarea>
                         <div class="d-flex flex-wrap gap-2">
                             <button type="submit" class="btn btn-default" name="action" value="save_communique">Guardar borrador</button>
-                            <button type="submit" class="btn btn-primary" name="action" value="publish_communique" data-confirm="El título y el cuerpo revisados quedarán visibles en Tambopata.">Publicar comunicado</button>
+                            <button type="button" class="btn btn-primary" disabled="disabled" data-confirm-action="publish_communique" data-confirm-message="El título y el cuerpo revisados quedarán visibles en Tambopata.">{confirmationCommunique}</button>
                         </div>
                     </form>
                     <f:if condition="!{detail.communiqueStatus}">
-                        <form method="post" action="{postAction}" class="mt-3">
+                        <form method="post" action="{postAction}" data-moderation-form class="mt-3">
                             <f:render section="FormFields" arguments="{_all}" />
                             <button type="submit" class="btn btn-default" name="action" value="draft">Proponer borrador con IA</button>
                             <p class="text-muted mt-2 mb-0">La propuesta se guarda como borrador para revisión.</p>

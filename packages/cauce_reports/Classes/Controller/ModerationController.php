@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Cauce\Reports\Controller;
 
-use Cauce\Reports\Domain\Geo;
+use Cauce\Reports\Backend\ModerationMap;
 use Cauce\Reports\Domain\ReportStatus;
 use Cauce\Reports\Image\ImageRejected;
 use Cauce\Reports\Service\CommuniqueService;
@@ -32,9 +32,9 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 final class ModerationController
 {
     private const ROUTE = 'web_cauce_reports';
-    private const REPORT_ACTIONS = ['publish', 'reject', 'intervene', 'resolve', 'request_information', 'return_review', 'upload', 'share_evidence', 'hide_evidence', 'edit'];
+    private const REPORT_ACTIONS = ['publish', 'reject', 'intervene', 'resolve', 'request_information', 'return_review', 'withdraw', 'upload', 'share_evidence', 'hide_evidence', 'edit'];
     private const COMMUNIQUE_ACTIONS = ['draft', 'save_communique', 'publish_communique'];
-    private const CONFIRM_ACTIONS = ['publish', 'reject', 'publish_communique'];
+    private const CONFIRM_ACTIONS = ['publish', 'reject', 'withdraw', 'publish_communique'];
     private const SCOPES = ['participacion', 'ambiente'];
     private const STATUSES = [ReportStatus::PENDING, ReportStatus::NEEDS_INFORMATION, ...ReportStatus::PUBLIC_STATUSES, ReportStatus::REJECTED];
     private const PROVENANCES = ['operational', 'synthetic', 'historical', 'reference', 'unverified'];
@@ -101,10 +101,18 @@ final class ModerationController
             }
             $severity = ContextualFeedbackSeverity::OK;
             try {
-                if (in_array($action, self::CONFIRM_ACTIONS, true) && $this->value($body, 'confirmedAction') !== $action) {
-                    throw new WorkflowException('confirmation_required');
+                $revision = null;
+                if (in_array($action, self::CONFIRM_ACTIONS, true)) {
+                    if ($this->value($body, 'confirmedAction') !== $action) {
+                        throw new WorkflowException('confirmation_required');
+                    }
+                    $rawRevision = $this->value($body, 'revision');
+                    if (!ctype_digit($rawRevision)) {
+                        throw new WorkflowException('stale_report');
+                    }
+                    $revision = (int)$rawRevision;
                 }
-                $message = $this->executeAction($request, $body, $caseCode, $action, (int)$user->user['uid']);
+                $message = $this->executeAction($request, $body, $caseCode, $action, (int)$user->user['uid'], $revision);
             } catch (WorkflowException | ImageRejected $exception) {
                 $severity = ContextualFeedbackSeverity::ERROR;
                 $message = $this->label('error.' . $exception->getMessage(), 'No se pudo aplicar el cambio. Revisa los datos y el estado del caso.');
@@ -144,13 +152,21 @@ final class ModerationController
                     'label' => $this->label('category.' . $category['identifier'], $category['title']),
                     'selected' => $category['identifier'] === $detail['category'],
                 ], $detail['categoryOptions']);
-                $detail['location'] = $this->location($detail['latitude'], $detail['longitude']);
+                $detail['location'] = ModerationMap::forLocation($detail['latitude'], $detail['longitude']);
                 foreach ($detail['evidence'] as &$image) {
                     $image['url'] = $this->url(['detail' => $caseCode, 'evidence' => (int)$image['uid']]);
                     $image['roleLabel'] = $this->label('evidence.' . $image['role'], 'Fotografía');
                 }
                 unset($image);
                 foreach ($detail['history'] as &$event) {
+                    $event['receipt'] = $event['from'] === '' && $event['actor'] === 'citizen';
+                    $event['withdrawal'] = $event['actor'] === 'moderator_withdraw';
+                    $event['noteLabel'] = match (true) {
+                        $event['receipt'] => 'Recepción inicial',
+                        $event['withdrawal'] => 'Motivo interno del retiro',
+                        ($event['from'] === ReportStatus::NEEDS_INFORMATION && $event['actor'] === 'citizen') || $event['actor'] === 'citizen_account' => 'Respuesta del ciudadano',
+                        default => 'Registro interno',
+                    };
                     $event['fromLabel'] = $this->label('status.' . $event['from'], 'Recepción');
                     $event['toLabel'] = $this->label('status.' . $event['to'], 'Estado registrado');
                     $event['actorLabel'] = $event['username'] ?: ($event['backendActor'] > 0
@@ -175,6 +191,12 @@ final class ModerationController
             'editScopeOptions' => $this->options('scope', self::SCOPES, $detail['scope'] ?? ''),
             'caseFilter' => $filters['case'] ?? '',
             'canModerate' => $moderate,
+            'confirmationCancel' => $this->label('confirmation.cancel', 'Cancelar'),
+            'confirmationClose' => $this->label('confirmation.close', 'Cerrar diálogo'),
+            'confirmationPublish' => $this->label('confirmation.publish', 'Publicar reporte'),
+            'confirmationReject' => $this->label('confirmation.reject', 'Cerrar sin publicar'),
+            'confirmationWithdraw' => $this->label('confirmation.withdraw', 'Retirar publicación'),
+            'confirmationCommunique' => $this->label('confirmation.publish_communique', 'Publicar comunicado'),
             'postAction' => $this->url($filters + ['detail' => $caseCode]),
             'formToken' => $caseCode !== '' ? $protection->generateToken('cauceReports', 'transition', $caseCode) : '',
             'pagination' => $pagination,
@@ -184,7 +206,7 @@ final class ModerationController
         return $view->renderResponse('Moderation/Index');
     }
 
-    private function executeAction(ServerRequestInterface $request, array $body, string $code, string $action, int $actor): string
+    private function executeAction(ServerRequestInterface $request, array $body, string $code, string $action, int $actor, ?int $revision): string
     {
         switch ($action) {
             case 'draft':
@@ -195,7 +217,7 @@ final class ModerationController
             case 'save_communique':
             case 'publish_communique':
                 $saved = $this->communiques->save(
-                    $code, $this->value($body, 'communiqueTitle'), $this->value($body, 'communiqueBody'), $action === 'publish_communique',
+                    $code, $this->value($body, 'communiqueTitle'), $this->value($body, 'communiqueBody'), $action === 'publish_communique', $revision,
                 );
                 return $saved['status'] === 'published' ? 'Comunicado publicado.' : 'Borrador guardado.';
             case 'upload':
@@ -219,9 +241,11 @@ final class ModerationController
             default:
                 $status = $this->workflow->transition(
                     $code, $action, $this->value($body, 'note'), $this->value($body, 'publicSummary'),
-                    $this->value($body, 'citizenMessage'), $actor,
+                    $this->value($body, 'citizenMessage'), $actor, $revision,
                 );
-                return 'Estado actualizado. ' . $this->label('status.' . $status, 'Consulta el historial.');
+                return $action === 'withdraw'
+                    ? 'Publicación retirada. El reporte volvió a revisión.'
+                    : 'Estado actualizado. ' . $this->label('status.' . $status, 'Consulta el historial.');
         }
     }
 
@@ -266,17 +290,5 @@ final class ModerationController
     private function url(array $arguments): string
     {
         return (string)$this->uriBuilder->buildUriFromRoute(self::ROUTE, $arguments);
-    }
-
-    private function location(mixed $latitude, mixed $longitude): ?array
-    {
-        if (!is_numeric($latitude) || !is_numeric($longitude) || !Geo::insideMadreDeDios((float)$latitude, (float)$longitude)) {
-            return null;
-        }
-        // Approximate regional position. Never send the original coordinate pair or request map tiles.
-        return [
-            'x' => 12 + 12 * (int)round(18 * ((float)$longitude - Geo::LONGITUDE_MIN) / (Geo::LONGITUDE_MAX - Geo::LONGITUDE_MIN)),
-            'y' => 12 + 12 * (int)round(8 * (Geo::LATITUDE_MAX - (float)$latitude) / (Geo::LATITUDE_MAX - Geo::LATITUDE_MIN)),
-        ];
     }
 }

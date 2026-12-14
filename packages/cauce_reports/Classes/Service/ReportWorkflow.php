@@ -310,11 +310,8 @@ final class ReportWorkflow
             $this->withdrawRelatedPublication($reportUid);
         }
         $latest = $action === 'intervene' ? $this->latestIntervention($reportUid) : null;
-        if ($action === 'intervene' && $latest !== null && $latest['status'] === 'active') {
-            if ($publicSummary !== '') {
-                $this->writer->update(['tx_caucereports_intervention' => [$latest['uid'] => ['summary' => $publicSummary]]]);
-            }
-        } elseif ($action === 'intervene' && ($publicCode !== DocumentaryCleanup::CODE || $latest === null)) {
+        if ($action === 'intervene' && ($latest === null
+            || ($latest['status'] !== 'active' && $publicCode !== DocumentaryCleanup::CODE))) {
             $this->writer->insert([
                 'tx_caucereports_intervention' => [
                     'NEWINTERVENTION' => [
@@ -576,7 +573,7 @@ final class ReportWorkflow
         $intervention = in_array($report['status'], [ReportStatus::INTERVENTION, ReportStatus::RESOLVED], true)
             ? $this->latestIntervention((int)$report['uid'])
             : null;
-        $card['intervention'] = $intervention === null ? null : array_intersect_key($intervention, ['summary' => true, 'status' => true]);
+        $card['intervention'] = $intervention;
         return $card;
     }
 
@@ -1094,13 +1091,13 @@ final class ReportWorkflow
     }
 
     /**
-     * @return array{uid: int, summary: string, status: string}|null
+     * @return array{summary: string, status: string}|null
      */
     private function latestIntervention(int $reportUid): ?array
     {
         $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_intervention');
         $row = $query
-            ->select('uid', 'summary', 'status')
+            ->select('summary', 'status')
             ->from('tx_caucereports_intervention')
             ->where($query->expr()->eq('report', $query->createNamedParameter($reportUid, Connection::PARAM_INT)))
             ->orderBy('uid', 'DESC')
@@ -1110,7 +1107,7 @@ final class ReportWorkflow
         if ($row === false) {
             return null;
         }
-        return ['uid' => (int)$row['uid'], 'summary' => (string)$row['summary'], 'status' => (string)$row['status']];
+        return ['summary' => (string)$row['summary'], 'status' => (string)$row['status']];
     }
 
     /**

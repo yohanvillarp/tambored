@@ -1,4 +1,5 @@
 import { animateFeedbackReveal } from './motion';
+import { reportActorLabel } from './report-actors';
 
 const STATUS_LABELS: Record<string, string> = {
   published: 'Publicado',
@@ -34,7 +35,7 @@ interface PublishedCommunique {
     scope: string;
     createdAt: string;
   };
-  history?: Array<{ fromStatus: string; toStatus: string; note: string; createdAt: string }>;
+  history?: Array<{ fromStatus: string; toStatus: string; actor?: string; note: string; createdAt: string }>;
   interventions?: Array<{ department: string; summary: string; status: string; createdAt: string }>;
   evidence?: Array<{ role: string; url: string }>;
 }
@@ -347,7 +348,7 @@ function initPublishedCommuniques(): void {
         const row = document.createElement('li');
         const sm = document.createElement('span');
         sm.className = 'tambo-communique-timeline__meta';
-        sm.textContent = [ALL_STATUS_LABELS[ev.toStatus] || ev.toStatus, formatDateEs(ev.createdAt)].filter(Boolean).join(' · ');
+        sm.textContent = [ALL_STATUS_LABELS[ev.toStatus] || ev.toStatus, reportActorLabel(ev.actor), formatDateEs(ev.createdAt)].filter(Boolean).join(' · ');
         row.appendChild(sm);
         if (ev.note) {
           const sp = document.createElement('p');

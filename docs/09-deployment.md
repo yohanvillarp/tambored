@@ -39,7 +39,7 @@ Desde [TYPO3 en DDEV](https://cauce.ddev.site/typo3/) con un perfil editorial, a
 
 ## Actualización del módulo Reportes Cauce
 
-Después del respaldo y una vez actualizada la imagen web, incorpora las columnas aditivas `citizen_message` y `backend_actor` y el índice del historial antes de utilizar Moderación. El proceso conserva los casos y las notas anteriores. Las solicitudes anteriores a este cambio conservan la orientación genérica en el seguimiento privado.
+Después del respaldo y una vez actualizada la imagen web, incorpora las columnas aditivas `citizen_message` y `backend_actor` y el índice del historial antes de utilizar Moderación. El proceso conserva los casos y las notas anteriores. Las solicitudes anteriores a este cambio conservan la orientación genérica en el seguimiento privado. El retiro editorial reutiliza ese esquema. Si la actualización también incorpora «Mis reportes» (commit `28d51e1`), el mismo comando crea la relación `fe_user` y su índice.
 
 Desde `/opt/cauce/deploy` en la VM:
 
