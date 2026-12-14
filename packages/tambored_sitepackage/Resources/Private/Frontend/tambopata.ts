@@ -61,6 +61,33 @@ function participaPortalBase(): string {
   return `${protocol}//participa.${root}${suffix}`;
 }
 
+function categoryEditorialArt(category: string): string {
+  const grid = '<defs><pattern id="tg" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.8" fill="#121C17" fill-opacity="0.12"/></pattern></defs><rect width="320" height="168" fill="#F2EFE8"/><rect width="320" height="168" fill="url(#tg)"/>';
+  const scenes: Record<string, string> = {
+    // Infraestructura vial: sección longitudinal y curvas de nivel
+    bache: `${grid}<path d="M0 118 Q85 96 165 112 T320 98 L320 168 L0 168 Z" fill="#E6E1D5"/><path d="M0 118 Q85 96 165 112 T320 98" stroke="#154734" stroke-width="2" fill="none"/><path d="M40 132 L280 132" stroke="#0C1210" stroke-width="1.2" stroke-dasharray="10 7" opacity="0.45"/><path d="M126 108 C142 122 178 122 194 109" stroke="#C89B54" stroke-width="2.5" fill="none"/><circle cx="160" cy="116" r="4" fill="#C89B54"/><path d="M160 54 V104" stroke="#154734" stroke-width="1.2" stroke-dasharray="3 3"/><rect x="140" y="34" width="40" height="20" rx="2" fill="#154734"/><path d="M148 44 H172" stroke="#FAF9F6" stroke-width="1.6"/>`,
+
+    // Residuos sólidos: retícula catastral y circuito de recolección
+    residuos: `${grid}<rect x="34" y="34" width="76" height="44" rx="2" fill="#E8E3D8" stroke="#154734" stroke-width="1.2"/><rect x="124" y="34" width="84" height="44" rx="2" fill="#E8E3D8" stroke="#154734" stroke-width="1.2"/><rect x="222" y="34" width="64" height="44" rx="2" fill="#E8E3D8" stroke="#154734" stroke-width="1.2"/><rect x="34" y="96" width="112" height="42" rx="2" fill="#E8E3D8" stroke="#154734" stroke-width="1.2"/><rect x="160" y="96" width="126" height="42" rx="2" fill="#E8E3D8" stroke="#154734" stroke-width="1.2"/><path d="M22 87 H298 M117 24 V148" stroke="#1B5E42" stroke-width="2.2" stroke-linecap="round"/><circle cx="117" cy="87" r="6" fill="#C89B54"/><circle cx="215" cy="87" r="4.5" fill="#154734"/>`,
+
+    // Drenaje e inundaciones: curvas hidrográficas y canal fluvial
+    inundacion: `${grid}<path d="M0 78 C64 56 128 102 192 80 C248 60 288 86 320 74" stroke="#1B5E42" stroke-width="2.2" fill="none"/><path d="M0 100 C64 78 128 124 192 102 C248 82 288 108 320 96" stroke="#1B5E42" stroke-width="1.6" opacity="0.65" fill="none"/><path d="M0 122 C64 100 128 146 192 124 C248 104 288 130 320 118" stroke="#C89B54" stroke-width="1.8" fill="none"/><path d="M0 144 C64 126 128 162 192 144 C248 128 288 148 320 140" stroke="#0C1210" stroke-width="1" opacity="0.28" fill="none"/><circle cx="192" cy="102" r="5" fill="#C89B54"/>`,
+
+    // Alumbrado público: conos de luz arquitectónicos sobre eje nocturno
+    alumbrado: '<rect width="320" height="168" fill="#131F1B"/><path d="M0 132 H320" stroke="#E3BC84" stroke-opacity="0.32" stroke-width="1.5"/><path d="M90 132 V52 H112" stroke="#FAF9F6" stroke-width="2" fill="none"/><path d="M210 132 V52 H232" stroke="#FAF9F6" stroke-width="2" fill="none"/><polygon points="112,56 76,132 148,132" fill="#E3BC84" fill-opacity="0.18"/><polygon points="232,56 196,132 268,132" fill="#E3BC84" fill-opacity="0.28"/><circle cx="112" cy="54" r="3.5" fill="#E3BC84"/><circle cx="232" cy="54" r="4" fill="#FAF9F6"/>',
+
+    // Señalización vial: geometría de cruce peatonal y orientación
+    senalizacion: `${grid}<rect x="28" y="110" width="264" height="32" fill="#154734" fill-opacity="0.12"/><path d="M44 126 H76 M94 126 H126 M144 126 H176 M194 126 H226 M244 126 H276" stroke="#154734" stroke-width="4"/><path d="M160 110 V42" stroke="#0C1210" stroke-width="2"/><polygon points="160,26 196,46 160,66 124,46" fill="#C89B54" stroke="#0C1210" stroke-width="1.5"/><path d="M150 46 H170 M164 40 L170 46 L164 52" stroke="#0C1210" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+
+    // Espacios públicos: plano de parque, senderos y copa arbórea
+    espacio_publico: `${grid}<path d="M20 148 Q160 92 300 148" stroke="#C89B54" stroke-width="2.2" fill="none"/><path d="M160 22 V148" stroke="#154734" stroke-width="1.4" stroke-dasharray="4 4"/><circle cx="96" cy="72" r="26" fill="#1B5E42" fill-opacity="0.18" stroke="#1B5E42" stroke-width="1.5"/><circle cx="222" cy="78" r="32" fill="#154734" fill-opacity="0.14" stroke="#154734" stroke-width="1.5"/><circle cx="160" cy="96" r="14" fill="#FAF9F6" stroke="#C89B54" stroke-width="2"/>`,
+
+    // Territorial general: confluencia fluvial de Tambopata
+    otro: `${grid}<path d="M0 54 C90 54 124 94 176 94 C228 94 260 64 320 64" stroke="#154734" stroke-width="2.4" fill="none"/><path d="M0 124 C90 124 124 94 176 94" stroke="#1B5E42" stroke-width="1.8" opacity="0.7" fill="none"/><circle cx="176" cy="94" r="5.5" fill="#C89B54"/>`,
+  };
+  return `<svg viewBox="0 0 320 168" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${scenes[category] ?? scenes.otro}</svg>`;
+}
+
 function renderStateBox(
   container: HTMLElement,
   tone: 'loading' | 'empty' | 'error',
@@ -185,6 +212,177 @@ function initPublishedCommuniques(): void {
   let activeStatus = 'all';
   let activeCategory = 'all';
 
+  // Ensure single shared editorial reading drawer in document
+  let backdrop = document.querySelector<HTMLElement>('[data-tambo-drawer-backdrop]');
+  if (!backdrop) {
+    backdrop = document.createElement('div');
+    backdrop.className = 'tambo-drawer-backdrop';
+    backdrop.setAttribute('data-tambo-drawer-backdrop', '');
+    backdrop.hidden = true;
+    backdrop.innerHTML = '<div class="tambo-drawer" role="dialog" aria-modal="true" aria-labelledby="tambo-drawer-title" data-tambo-drawer></div>';
+    document.body.appendChild(backdrop);
+  }
+  const drawer = backdrop.querySelector<HTMLElement>('[data-tambo-drawer]')!;
+  let lastTrigger: HTMLElement | null = null;
+
+  const closeDrawer = () => {
+    if (!backdrop || backdrop.hidden) return;
+    backdrop.hidden = true;
+    document.body.classList.remove('is-drawer-open');
+    if (location.hash.startsWith('#comunicado-')) {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+    if (lastTrigger) {
+      lastTrigger.focus();
+      lastTrigger = null;
+    }
+  };
+
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) closeDrawer();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && backdrop && !backdrop.hidden) closeDrawer();
+  });
+
+  const openDrawer = (item: PublishedCommunique, trigger?: HTMLElement | null) => {
+    if (trigger) lastTrigger = trigger;
+    const dateText = formatDateEs(item.updatedAt);
+    const catLabel = CATEGORY_LABELS[item.category] || item.category;
+    const statusLabel = STATUS_LABELS[item.reportStatus] || item.reportStatus;
+    const leadPhoto = item.evidence?.[0];
+
+    drawer.innerHTML = '';
+
+    const topBar = document.createElement('div');
+    topBar.className = 'tambo-drawer__bar';
+    const topMeta = document.createElement('span');
+    topMeta.className = 'tambo-drawer__eyebrow';
+    topMeta.textContent = [catLabel, dateText, statusLabel].filter(Boolean).join(' · ');
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'search-sheet__close';
+    closeBtn.setAttribute('aria-label', 'Cerrar lectura del comunicado');
+    closeBtn.innerHTML = '<span aria-hidden="true">×</span>';
+    closeBtn.addEventListener('click', closeDrawer);
+    topBar.append(topMeta, closeBtn);
+    drawer.appendChild(topBar);
+
+    const scrollArea = document.createElement('div');
+    scrollArea.className = 'tambo-drawer__scroll';
+
+    // Visual header: authorized photo if available, otherwise category architectural SVG
+    const media = document.createElement('figure');
+    media.className = 'tambo-drawer__visual';
+    if (leadPhoto?.url) {
+      const img = document.createElement('img');
+      img.src = leadPhoto.url;
+      img.alt = `Evidencia autorizada del caso ${item.publicCode}`;
+      const cap = document.createElement('figcaption');
+      cap.textContent = 'Evidencia fotográfica autorizada';
+      media.append(img, cap);
+    } else {
+      media.innerHTML = categoryEditorialArt(item.category);
+      const cap = document.createElement('figcaption');
+      cap.textContent = 'Ilustración editorial referencial';
+      media.appendChild(cap);
+    }
+    scrollArea.appendChild(media);
+
+    // Header: provenance pill + Title
+    const header = document.createElement('header');
+    header.className = 'tambo-drawer__header';
+    const provPill = document.createElement('span');
+    provPill.className = item.simulated ? 'srv-badge srv-badge--area' : 'srv-badge srv-badge--cauce';
+    provPill.textContent = item.simulated ? `Registro simulado · ${item.publicCode}` : `Caso verificado · ${item.publicCode}`;
+    const h2 = document.createElement('h2');
+    h2.id = 'tambo-drawer-title';
+    h2.textContent = item.title;
+    header.append(provPill, h2);
+    scrollArea.appendChild(header);
+
+    // Full communique body
+    const bodyP = document.createElement('p');
+    bodyP.className = 'tambo-communique-detail__body';
+    bodyP.textContent = item.body;
+    scrollArea.appendChild(bodyP);
+
+    // Associated incident (only non-redundant details)
+    if (item.report?.description && item.report.description !== item.body) {
+      const sec = document.createElement('section');
+      sec.className = 'tambo-communique-detail__section';
+      const sh = document.createElement('h4');
+      sh.textContent = 'Incidencia relacionada';
+      const rd = document.createElement('p');
+      rd.textContent = item.report.description;
+      sec.append(sh, rd);
+      scrollArea.appendChild(sec);
+    }
+
+    // Interventions
+    if (item.interventions && item.interventions.length > 0) {
+      const sec = document.createElement('section');
+      sec.className = 'tambo-communique-detail__section';
+      const sh = document.createElement('h4');
+      sh.textContent = 'Intervenciones registradas';
+      const ul = document.createElement('ul');
+      ul.className = 'tambo-communique-timeline';
+      item.interventions.forEach((iv) => {
+        const row = document.createElement('li');
+        const sm = document.createElement('span');
+        sm.className = 'tambo-communique-timeline__meta';
+        sm.textContent = [iv.department, ALL_STATUS_LABELS[iv.status] || iv.status, formatDateEs(iv.createdAt)].filter(Boolean).join(' · ');
+        const sp = document.createElement('p');
+        sp.textContent = iv.summary;
+        row.append(sm, sp);
+        ul.appendChild(row);
+      });
+      sec.append(sh, ul);
+      scrollArea.appendChild(sec);
+    }
+
+    // Public tracking history
+    if (item.history && item.history.length > 0) {
+      const sec = document.createElement('section');
+      sec.className = 'tambo-communique-detail__section';
+      const sh = document.createElement('h4');
+      sh.textContent = 'Seguimiento público';
+      const ol = document.createElement('ol');
+      ol.className = 'tambo-communique-timeline';
+      item.history.forEach((ev) => {
+        const row = document.createElement('li');
+        const sm = document.createElement('span');
+        sm.className = 'tambo-communique-timeline__meta';
+        sm.textContent = [ALL_STATUS_LABELS[ev.toStatus] || ev.toStatus, formatDateEs(ev.createdAt)].filter(Boolean).join(' · ');
+        row.appendChild(sm);
+        if (ev.note) {
+          const sp = document.createElement('p');
+          sp.textContent = ev.note;
+          row.appendChild(sp);
+        }
+        ol.appendChild(row);
+      });
+      sec.append(sh, ol);
+      scrollArea.appendChild(sec);
+    }
+
+    // Direct exact-case link to Participación map
+    const foot = document.createElement('footer');
+    foot.className = 'tambo-communique-detail__foot';
+    const caseLink = document.createElement('a');
+    caseLink.className = 'cta cta--solid';
+    caseLink.href = `${participaPortalBase()}/?caso=${encodeURIComponent(item.publicCode)}#mapa-publico`;
+    caseLink.textContent = `Localizar ${item.publicCode} en Participación ↗`;
+    foot.appendChild(caseLink);
+    scrollArea.appendChild(foot);
+
+    drawer.appendChild(scrollArea);
+    backdrop!.hidden = false;
+    document.body.classList.add('is-drawer-open');
+    history.replaceState(null, '', `#comunicado-${encodeURIComponent(item.publicCode)}`);
+    requestAnimationFrame(() => closeBtn.focus());
+  };
+
   const render = () => {
     const filtered = allItems.filter((item) => {
       if (activeStatus !== 'all' && item.reportStatus !== activeStatus) return false;
@@ -205,48 +403,44 @@ function initPublishedCommuniques(): void {
       return;
     }
 
-    const list = document.createElement('ul');
-    list.className = 'tambo-communique-list';
-    const targetHash = location.hash.startsWith('#comunicado-') ? location.hash.slice(1) : '';
+    const grid = document.createElement('div');
+    grid.className = 'tambo-dispatch-grid';
+    const targetCode = location.hash.startsWith('#comunicado-') ? decodeURIComponent(location.hash.slice('#comunicado-'.length)) : '';
+    let autoOpenItem: PublishedCommunique | null = null;
 
     filtered.forEach((item) => {
-      const li = document.createElement('li');
-      li.className = 'tambo-communique-row';
-      li.id = `comunicado-${item.publicCode}`;
+      const card = document.createElement('article');
+      card.className = 'tambo-dispatch-card';
+      card.id = `comunicado-${item.publicCode}`;
 
-      const details = document.createElement('details');
-      details.className = 'tambo-communique-disclosure';
-      if (targetHash === li.id) {
-        details.open = true;
+      const artWrap = document.createElement('div');
+      artWrap.className = 'tambo-dispatch-art';
+      const leadPhoto = item.evidence?.[0];
+      if (leadPhoto?.url) {
+        const img = document.createElement('img');
+        img.src = leadPhoto.url;
+        img.alt = `Evidencia de ${item.publicCode}`;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        artWrap.appendChild(img);
+      } else {
+        artWrap.innerHTML = categoryEditorialArt(item.category);
       }
 
-      const summaryEl = document.createElement('summary');
-      summaryEl.className = 'tambo-communique-summary';
+      const body = document.createElement('div');
+      body.className = 'tambo-dispatch-card__body';
 
       const meta = document.createElement('div');
       meta.className = 'tambo-communique-row__meta';
-
-      const code = document.createElement('span');
-      code.className = 'mono';
-      code.textContent = item.publicCode;
+      const cat = document.createElement('span');
+      cat.className = 'tambo-communique-row__cat';
+      cat.textContent = CATEGORY_LABELS[item.category] || item.category;
 
       const st = document.createElement('span');
       st.className = `status-tag status-tag--${item.reportStatus}`;
       st.textContent = STATUS_LABELS[item.reportStatus] || item.reportStatus;
 
-      const cat = document.createElement('span');
-      cat.className = 'tambo-communique-row__cat';
-      cat.textContent = CATEGORY_LABELS[item.category] || item.category;
-
-      meta.append(code, st, cat);
-
-      const dateText = formatDateEs(item.updatedAt);
-      if (dateText) {
-        const t = document.createElement('time');
-        t.textContent = dateText;
-        meta.appendChild(t);
-      }
-
+      meta.append(cat, st);
       if (item.simulated) {
         const sim = document.createElement('span');
         sim.className = 'srv-badge srv-badge--area';
@@ -254,173 +448,39 @@ function initPublishedCommuniques(): void {
         meta.appendChild(sim);
       }
 
-      const titleRow = document.createElement('div');
-      titleRow.className = 'tambo-communique-row__head';
       const h3 = document.createElement('h3');
-      h3.className = 'tambo-communique-row__title';
+      h3.className = 'tambo-dispatch-card__title';
       h3.textContent = item.title;
 
-      const toggleLabel = document.createElement('span');
-      toggleLabel.className = 'tambo-communique-toggle';
-      toggleLabel.textContent = details.open ? 'Ocultar detalle' : 'Ver detalle';
-      titleRow.append(h3, toggleLabel);
+      const excerpt = document.createElement('p');
+      excerpt.className = 'tambo-dispatch-card__excerpt';
+      excerpt.textContent = item.summary || item.body;
 
-      summaryEl.append(meta, titleRow);
-      if (item.summary) {
-        const teaser = document.createElement('p');
-        teaser.className = 'tambo-communique-row__teaser';
-        teaser.textContent = item.summary;
-        summaryEl.appendChild(teaser);
-      }
-
-      details.addEventListener('toggle', () => {
-        toggleLabel.textContent = details.open ? 'Ocultar detalle' : 'Ver detalle';
-        if (details.open) {
-          history.replaceState(null, '', `#${li.id}`);
-        }
-      });
-
-      const panel = document.createElement('div');
-      panel.className = 'tambo-communique-detail';
-
-      const bodyP = document.createElement('p');
-      bodyP.className = 'tambo-communique-detail__body';
-      bodyP.textContent = item.body;
-      panel.appendChild(bodyP);
-
-      // Metadata strip
-      const dl = document.createElement('dl');
-      dl.className = 'tambo-communique-detail__meta';
-      const addMeta = (k: string, v: string) => {
-        if (!v) return;
-        const wrap = document.createElement('div');
-        const dt = document.createElement('dt');
-        dt.textContent = k;
-        const dd = document.createElement('dd');
-        dd.textContent = v;
-        wrap.append(dt, dd);
-        dl.appendChild(wrap);
-      };
-      addMeta('Categoría', CATEGORY_LABELS[item.category] || item.category);
-      addMeta('Estado', STATUS_LABELS[item.reportStatus] || item.reportStatus);
-      addMeta('Fecha', dateText);
-      addMeta('Procedencia', item.simulated ? 'Registro simulado de demostración' : 'Operativo verificado');
-      panel.appendChild(dl);
-
-      // Associated incident (only when title/description exists)
-      if (item.report && (item.report.title || item.report.description)) {
-        const sec = document.createElement('div');
-        sec.className = 'tambo-communique-detail__section';
-        const sh = document.createElement('h4');
-        sh.textContent = `Incidencia asociada (${item.report.code})`;
-        sec.appendChild(sh);
-        if (item.report.title && item.report.title !== item.title) {
-          const rt = document.createElement('strong');
-          rt.textContent = item.report.title;
-          sec.appendChild(rt);
-        }
-        if (item.report.description && item.report.description !== item.body) {
-          const rd = document.createElement('p');
-          rd.textContent = item.report.description;
-          sec.appendChild(rd);
-        }
-        panel.appendChild(sec);
-      }
-
-      // Interventions
-      if (item.interventions && item.interventions.length > 0) {
-        const sec = document.createElement('div');
-        sec.className = 'tambo-communique-detail__section';
-        const sh = document.createElement('h4');
-        sh.textContent = 'Intervenciones registradas';
-        const ul = document.createElement('ul');
-        ul.className = 'tambo-communique-timeline';
-        item.interventions.forEach((iv) => {
-          const row = document.createElement('li');
-          const label = [iv.department, ALL_STATUS_LABELS[iv.status] || iv.status, formatDateEs(iv.createdAt)].filter(Boolean).join(' · ');
-          row.innerHTML = '';
-          const sm = document.createElement('span');
-          sm.className = 'tambo-communique-timeline__meta';
-          sm.textContent = label;
-          const sp = document.createElement('p');
-          sp.textContent = iv.summary;
-          row.append(sm, sp);
-          ul.appendChild(row);
-        });
-        sec.append(sh, ul);
-        panel.appendChild(sec);
-      }
-
-      // Public tracking history
-      if (item.history && item.history.length > 0) {
-        const sec = document.createElement('div');
-        sec.className = 'tambo-communique-detail__section';
-        const sh = document.createElement('h4');
-        sh.textContent = 'Historial público de seguimiento';
-        const ol = document.createElement('ol');
-        ol.className = 'tambo-communique-timeline';
-        item.history.forEach((ev) => {
-          const row = document.createElement('li');
-          const stLabel = ALL_STATUS_LABELS[ev.toStatus] || ev.toStatus;
-          const sm = document.createElement('span');
-          sm.className = 'tambo-communique-timeline__meta';
-          sm.textContent = [stLabel, formatDateEs(ev.createdAt)].filter(Boolean).join(' · ');
-          row.appendChild(sm);
-          if (ev.note) {
-            const sp = document.createElement('p');
-            sp.textContent = ev.note;
-            row.appendChild(sp);
-          }
-          ol.appendChild(row);
-        });
-        sec.append(sh, ol);
-        panel.appendChild(sec);
-      }
-
-      // Authorized evidence photos
-      if (item.evidence && item.evidence.length > 0) {
-        const sec = document.createElement('div');
-        sec.className = 'tambo-communique-detail__section';
-        const sh = document.createElement('h4');
-        sh.textContent = 'Evidencias autorizadas';
-        const gallery = document.createElement('div');
-        gallery.className = 'tambo-communique-evidence';
-        item.evidence.forEach((ev) => {
-          const fig = document.createElement('figure');
-          const img = document.createElement('img');
-          img.src = ev.url;
-          img.alt = `Evidencia ${ev.role} del caso ${item.publicCode}`;
-          img.loading = 'lazy';
-          img.decoding = 'async';
-          const cap = document.createElement('figcaption');
-          cap.textContent = ev.role === 'before' ? 'Antes' : ev.role === 'after' ? 'Después' : 'Registro inicial';
-          fig.append(img, cap);
-          gallery.appendChild(fig);
-        });
-        sec.append(sh, gallery);
-        panel.appendChild(sec);
-      }
-
-      // Footer actions: link to public case in Participación
       const foot = document.createElement('div');
-      foot.className = 'tambo-communique-detail__foot';
-      const caseLink = document.createElement('a');
-      caseLink.className = 'cta cta--outline';
-      caseLink.href = `${participaPortalBase()}/#mapa-publico`;
-      caseLink.textContent = `Ver caso ${item.publicCode} en Participación ↗`;
-      foot.appendChild(caseLink);
-      panel.appendChild(foot);
+      foot.className = 'tambo-dispatch-card__foot';
+      const dateEl = document.createElement('time');
+      dateEl.textContent = formatDateEs(item.updatedAt);
+      const readBtn = document.createElement('button');
+      readBtn.type = 'button';
+      readBtn.className = 'ed-text-link tambo-dispatch-card__btn';
+      readBtn.textContent = 'Leer comunicado →';
+      readBtn.addEventListener('click', () => openDrawer(item, readBtn));
+      foot.append(dateEl, readBtn);
 
-      details.append(summaryEl, panel);
-      li.appendChild(details);
-      list.appendChild(li);
+      body.append(meta, h3, excerpt, foot);
+      card.append(artWrap, body);
+      grid.appendChild(card);
+
+      if (targetCode && item.publicCode === targetCode) {
+        autoOpenItem = item;
+      }
     });
 
-    container.appendChild(list);
-    if (targetHash) {
-      document.getElementById(targetHash)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    container.appendChild(grid);
+    animateFeedbackReveal(grid);
+    if (autoOpenItem) {
+      openDrawer(autoOpenItem, null);
     }
-    animateFeedbackReveal(list);
   };
 
   const load = () => {

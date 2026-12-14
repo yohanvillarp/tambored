@@ -56,6 +56,7 @@ export async function initPublicMapSection(): Promise<void> {
   }
 
   let allReports: any[] = [];
+  const markersByCode = new Map<string, any>();
 
   const render = () => {
     const scopeVal = filterScope?.value || 'all';
@@ -180,6 +181,7 @@ export async function initPublicMapSection(): Promise<void> {
         popupEl.appendChild(pTrack);
         markerRef.bindPopup(popupEl);
         markerRef.addTo(markersLayer);
+        if (report.publicCode) markersByCode.set(String(report.publicCode).toUpperCase(), { marker: markerRef, report });
       }
 
       const actions = document.createElement('div');
@@ -230,7 +232,24 @@ export async function initPublicMapSection(): Promise<void> {
     .then((data) => {
       allReports = Array.isArray(data.reports) ? data.reports : [];
       publicReportSnapshot.reports = allReports;
+      const requestedCase = new URLSearchParams(window.location.search).get('caso')?.trim().toUpperCase() || '';
+      if (requestedCase && filterQuery) {
+        if (filterScope) filterScope.value = 'all';
+        if (filterCategory) filterCategory.value = 'all';
+        if (filterStatus) filterStatus.value = 'all';
+        filterQuery.value = requestedCase;
+      }
       render();
+      if (requestedCase) {
+        const entry = markersByCode.get(requestedCase);
+        if (entry && publicMap && entry.report.latitude && entry.report.longitude) {
+          publicMap.setView([entry.report.latitude, entry.report.longitude], 16, { animate: true });
+          entry.marker.openPopup();
+        }
+        if (allReports.some((r: any) => String(r.publicCode || '').toUpperCase() === requestedCase)) {
+          openReportTracking(requestedCase);
+        }
+      }
     })
     .catch(() => {
       listEl.textContent = 'No se pudo cargar el listado de reportes públicos.';

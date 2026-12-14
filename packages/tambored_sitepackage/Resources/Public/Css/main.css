@@ -5979,3 +5979,193 @@ main input[type="radio"] {
     animation: none;
   }
 }
+
+/* ── Tambopata Modular Editorial Dispatches & Reading Drawer ── */
+.tambo-dispatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 1.4rem;
+  align-items: stretch;
+}
+
+.tambo-dispatch-card {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid rgba(18, 28, 23, 0.12);
+  border-radius: 6px;
+  overflow: hidden;
+  transition: border-color 160ms ease, transform 180ms ease;
+}
+
+.tambo-dispatch-card:hover {
+  border-color: rgba(27, 94, 66, 0.35);
+}
+
+.tambo-dispatch-art {
+  width: 100%;
+  aspect-ratio: 16 / 8.4;
+  overflow: hidden;
+  background: #f2efe8;
+  border-bottom: 1px solid rgba(18, 28, 23, 0.08);
+}
+
+.tambo-dispatch-art svg,
+.tambo-dispatch-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tambo-dispatch-card__body {
+  flex: 1 1 auto;
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tambo-dispatch-card__title {
+  margin: 0;
+  font-size: 1.06rem;
+  line-height: 1.28;
+  color: #121c17;
+}
+
+.tambo-dispatch-card__excerpt {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #4a5851;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tambo-dispatch-card__foot {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: #52615a;
+}
+
+.tambo-dispatch-card__btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+body.is-drawer-open {
+  overflow: hidden;
+}
+
+.tambo-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  background: rgba(11, 18, 15, 0.62);
+  backdrop-filter: blur(3px);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.tambo-drawer-backdrop[hidden] {
+  display: none;
+}
+
+.tambo-drawer {
+  width: min(640px, 94vw);
+  height: 100dvh;
+  background: #faf9f6;
+  color: #121c17;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -20px 0 60px rgba(6, 12, 9, 0.34);
+  animation: tamboDrawerIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes tamboDrawerIn {
+  from { transform: translateX(28px); opacity: 0.85; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.tambo-drawer__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid rgba(18, 28, 23, 0.1);
+  background: #ffffff;
+}
+
+.tambo-drawer__eyebrow {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #4a5851;
+}
+
+.tambo-drawer__scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 1.5rem clamp(1.25rem, 3.5vw, 2.25rem) 2.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+.tambo-drawer__visual {
+  margin: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(18, 28, 23, 0.1);
+  background: #f2efe8;
+}
+
+.tambo-drawer__visual svg,
+.tambo-drawer__visual img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 8.4;
+  object-fit: cover;
+}
+
+.tambo-drawer__visual figcaption {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.74rem;
+  color: #52615a;
+  background: #f3f1eb;
+}
+
+.tambo-drawer__header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.tambo-drawer__header h2 {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 680px) {
+  .tambo-drawer {
+    width: 100vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tambo-drawer {
+    animation: none;
+  }
+}
