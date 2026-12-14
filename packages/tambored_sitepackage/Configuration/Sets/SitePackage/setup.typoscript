@@ -33,6 +33,11 @@ page {
                 portalKey.value = {$cauce.portalKey}
                 ogImgAlt = TEXT
                 ogImgAlt.value = Cauce — {$cauce.portalHeadline}
+
+                editorialOgImage = TEXT
+                editorialOgImage.data = page:og_image
+                editorialTwitterImage = TEXT
+                editorialTwitterImage.data = page:twitter_image
             }
         }
 
