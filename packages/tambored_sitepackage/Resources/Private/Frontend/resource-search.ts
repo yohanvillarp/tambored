@@ -225,6 +225,14 @@ export function initResourceSearch(): void {
     if (!results || !status || !button) return;
 
     button.disabled = false;
+    form.querySelectorAll<HTMLButtonElement>('[data-resource-example]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const inputEl = form.querySelector<HTMLInputElement>('input[name="query"]');
+        if (!inputEl) return;
+        inputEl.value = chip.dataset.resourceExample || chip.textContent || '';
+        inputEl.focus();
+      });
+    });
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (button.disabled) return;

@@ -1,13 +1,31 @@
 <section class="section" aria-labelledby="resource-search-{instance}">
     <div class="wrap resource-search">
-        <h2 id="resource-search-{instance}">{heading}</h2>
+        <div class="search-sheet__title-wrap" style="margin-bottom:0.65rem;">
+            <h2 id="resource-search-{instance}" style="margin:0;">{heading}</h2>
+            <span class="cauce-ai-badge" title="Prioriza búsqueda directa; usa orientación inteligente solo ante consultas ambiguas">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5l1.6 4.4L14 7.5l-4.4 1.6L8 13.5l-1.6-4.4L2 7.5l4.4-1.6L8 1.5Z" fill="currentColor"/></svg>
+                <span>Orientación disponible</span>
+            </span>
+        </div>
         <form data-resource-search="{scope}" method="post" action="/cauce/api/assist">
             <label for="resource-search-query-{instance}">{label}</label>
             <div class="resource-search__row">
                 <input id="resource-search-query-{instance}" name="query" type="search" maxlength="240" required autocomplete="off" placeholder="Escribe qué buscas sin datos personales">
                 <button class="btn-solid" type="submit">Buscar</button>
             </div>
+            <f:if condition="{scope} == 'transparencia'">
+                <div class="srv-presets" aria-label="Ejemplos de consulta documental">
+                    <button type="button" class="srv-preset-chip" data-resource-example="Ejecución presupuestal en Tambopata">Ejecución presupuestal</button>
+                    <button type="button" class="srv-preset-chip" data-resource-example="Plan vial y mantenimiento de vías">Plan vial y vías</button>
+                    <button type="button" class="srv-preset-chip" data-resource-example="Residuos sólidos y drenajes">Residuos y drenajes</button>
+                </div>
+            </f:if>
             <f:if condition="{scope} == 'turismo'">
+                <div class="srv-presets" aria-label="Ejemplos de preferencias turísticas">
+                    <button type="button" class="srv-preset-chip" data-resource-example="Observación de aves en la mañana">Observación de aves</button>
+                    <button type="button" class="srv-preset-chip" data-resource-example="Paseo tranquilo cerca de la ciudad">Paseo cerca de la ciudad</button>
+                    <button type="button" class="srv-preset-chip" data-resource-example="Visita de naturaleza con acceso terrestre">Naturaleza por tierra</button>
+                </div>
                 <div class="resource-search__filters">
                     <label>
                         Tiempo disponible
@@ -19,6 +37,13 @@
                         </select>
                     </label>
                     <label class="resource-search__assist"><input name="landOnly" type="checkbox" /> Solo accesos terrestres documentados</label>
+                </div>
+            </f:if>
+            <f:if condition="{scope} == 'ambiente'">
+                <div class="srv-presets" aria-label="Ejemplos de consulta ambiental">
+                    <button type="button" class="srv-preset-chip" data-resource-example="Reportar acumulación de residuos">Acumulación de residuos</button>
+                    <button type="button" class="srv-preset-chip" data-resource-example="Alertas por lluvias e inundaciones">Lluvias e inundaciones</button>
+                    <button type="button" class="srv-preset-chip" data-resource-example="Programas de conservación en Tambopata">Conservación en Tambopata</button>
                 </div>
             </f:if>
             <div class="resource-search__meta">
