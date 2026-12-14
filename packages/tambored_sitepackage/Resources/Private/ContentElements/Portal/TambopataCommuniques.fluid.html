@@ -1,14 +1,27 @@
-<section class="section-band">
+<section class="section-band section-band--compact">
     <div class="wrap">
         <div class="tambo-section-bar">
             <div>
                 <h2>Comunicados publicados</h2>
             </div>
-            <div class="ecosystem-filters" role="tablist" aria-label="Filtrar comunicados por estado del caso" data-tambo-bulletin-filters style="margin-bottom:0;">
-                <button type="button" class="eco-tab" role="tab" aria-selected="true" data-tambo-filter="all">Todos</button>
-                <button type="button" class="eco-tab" role="tab" aria-selected="false" data-tambo-filter="published">Publicados</button>
-                <button type="button" class="eco-tab" role="tab" aria-selected="false" data-tambo-filter="in_intervention">En intervención</button>
-                <button type="button" class="eco-tab" role="tab" aria-selected="false" data-tambo-filter="resolved">Resueltos</button>
+            <div class="tambo-bulletin-controls">
+                <div class="srv-filters" role="tablist" aria-label="Filtrar comunicados por estado del caso" data-tambo-bulletin-filters>
+                    <button type="button" class="srv-filter-btn is-active" role="tab" aria-selected="true" data-tambo-filter="all">Todos</button>
+                    <button type="button" class="srv-filter-btn" role="tab" aria-selected="false" data-tambo-filter="published">Publicados</button>
+                    <button type="button" class="srv-filter-btn" role="tab" aria-selected="false" data-tambo-filter="in_intervention">En intervención</button>
+                    <button type="button" class="srv-filter-btn" role="tab" aria-selected="false" data-tambo-filter="resolved">Resueltos</button>
+                </div>
+                <label class="sr-only" for="tambo-communique-cat">Filtrar comunicados por categoría</label>
+                <select id="tambo-communique-cat" class="tambo-cat-select" data-tambo-bulletin-category>
+                    <option value="all">Todas las categorías</option>
+                    <option value="bache">Bache en vía</option>
+                    <option value="residuos">Residuos sólidos</option>
+                    <option value="inundacion">Inundación o aniego</option>
+                    <option value="alumbrado">Alumbrado público</option>
+                    <option value="senalizacion">Señalización vial</option>
+                    <option value="espacio_publico">Espacio público</option>
+                    <option value="otro">Otro</option>
+                </select>
             </div>
         </div>
 

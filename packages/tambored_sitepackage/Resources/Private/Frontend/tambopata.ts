@@ -21,6 +21,8 @@ interface PublishedCommunique {
   title: string;
   body: string;
   reportStatus: string;
+  category: string;
+  simulated?: boolean;
 }
 
 function renderStateBox(
@@ -142,102 +144,81 @@ function initPublishedCommuniques(): void {
   if (!container) return;
 
   const tablist = document.querySelector('[data-tambo-bulletin-filters]');
+  const catSelect = document.querySelector<HTMLSelectElement>('[data-tambo-bulletin-category]');
   let allItems: PublishedCommunique[] = [];
-  let activeFilter = 'all';
+  let activeStatus = 'all';
+  let activeCategory = 'all';
 
   const render = () => {
-    const filtered = allItems.filter((item) => activeFilter === 'all' || item.reportStatus === activeFilter);
+    const filtered = allItems.filter((item) => {
+      if (activeStatus !== 'all' && item.reportStatus !== activeStatus) return false;
+      if (activeCategory !== 'all' && item.category !== activeCategory) return false;
+      return true;
+    });
     container.innerHTML = '';
 
     if (filtered.length === 0) {
       renderStateBox(
         container,
         'empty',
-        allItems.length === 0 ? 'Aún no hay comunicados publicados' : 'Sin comunicados en este estado',
+        allItems.length === 0 ? 'Aún no hay comunicados publicados' : 'Sin comunicados para estos filtros',
         allItems.length === 0
           ? 'Cuando el equipo editorial publique comunicados vinculados a reportes verificados, aparecerán automáticamente aquí.'
-          : 'Selecciona «Todos» o cambia el filtro para ver otros comunicados publicados.'
+          : 'Cambia el estado o la categoría seleccionada para ver otros comunicados publicados.'
       );
       return;
     }
 
-    const [lead, ...rest] = filtered;
-    const grid = document.createElement('div');
-    grid.className = rest.length > 0 ? 'tambo-bulletin-grid' : '';
+    const list = document.createElement('ul');
+    list.className = 'tambo-communique-list';
 
-    // Comunicado principal destacado
-    const leadArticle = document.createElement('article');
-    leadArticle.className = 'tambo-lead-story';
+    filtered.forEach((item) => {
+      const li = document.createElement('li');
+      li.className = 'tambo-communique-row';
+      li.id = `comunicado-${item.publicCode}`;
 
-    const leadMeta = document.createElement('div');
-    leadMeta.className = 'tambo-lead-story__meta';
-    const leadCode = document.createElement('span');
-    leadCode.className = 'mono';
-    leadCode.textContent = `Comunicado · ${lead.publicCode}`;
-    const leadTag = document.createElement('span');
-    leadTag.className = `status-tag status-tag--${lead.reportStatus}`;
-    leadTag.textContent = STATUS_LABELS[lead.reportStatus] || lead.reportStatus;
-    leadMeta.appendChild(leadCode);
-    leadMeta.appendChild(leadTag);
+      const meta = document.createElement('div');
+      meta.className = 'tambo-communique-row__meta';
 
-    leadArticle.id = `comunicado-${lead.publicCode}`;
-    const leadLink = document.createElement('a');
-    leadLink.href = `#${leadArticle.id}`;
-    leadLink.textContent = 'Enlace al comunicado';
-    const leadTitle = document.createElement('h3');
-    leadTitle.textContent = lead.title;
+      const code = document.createElement('span');
+      code.className = 'mono';
+      code.textContent = item.publicCode;
 
-    const leadBody = document.createElement('p');
-    leadBody.textContent = lead.body;
+      const st = document.createElement('span');
+      st.className = `status-tag status-tag--${item.reportStatus}`;
+      st.textContent = STATUS_LABELS[item.reportStatus] || item.reportStatus;
 
-    leadArticle.appendChild(leadMeta);
-    leadArticle.appendChild(leadTitle);
-    leadArticle.appendChild(leadBody);
-    leadArticle.appendChild(leadLink);
-    grid.appendChild(leadArticle);
+      const cat = document.createElement('span');
+      cat.className = 'tambo-communique-row__cat';
+      cat.textContent = CATEGORY_LABELS[item.category] || item.category;
 
-    if (rest.length > 0) {
-      const list = document.createElement('ul');
-      list.className = 'tambo-dispatch-list';
+      meta.append(code, st, cat);
 
-      rest.forEach((item) => {
-        const li = document.createElement('li');
-        li.className = 'tambo-dispatch';
-        li.id = `comunicado-${item.publicCode}`;
-        const link = document.createElement('a');
-        link.href = `#${li.id}`;
-        link.textContent = 'Enlace al comunicado';
+      if (item.simulated) {
+        const sim = document.createElement('span');
+        sim.className = 'srv-badge srv-badge--area';
+        sim.textContent = 'Simulado';
+        meta.appendChild(sim);
+      }
 
-        const meta = document.createElement('div');
-        meta.className = 'tambo-dispatch__meta';
-        const code = document.createElement('span');
-        code.className = 'mono';
-        code.textContent = item.publicCode;
-        const st = document.createElement('span');
-        st.className = `status-tag status-tag--${item.reportStatus}`;
-        st.textContent = STATUS_LABELS[item.reportStatus] || item.reportStatus;
-        meta.appendChild(code);
-        meta.appendChild(st);
+      const h3 = document.createElement('h3');
+      h3.className = 'tambo-communique-row__title';
+      const anchor = document.createElement('a');
+      anchor.href = `#${li.id}`;
+      anchor.textContent = item.title;
+      h3.appendChild(anchor);
 
-        const h4 = document.createElement('h4');
-        h4.textContent = item.title;
+      const p = document.createElement('p');
+      p.className = 'tambo-communique-row__body';
+      p.textContent = item.body;
 
-        const p = document.createElement('p');
-        p.textContent = item.body;
+      li.append(meta, h3, p);
+      list.appendChild(li);
+    });
 
-        li.appendChild(meta);
-        li.appendChild(h4);
-        li.appendChild(p);
-        li.appendChild(link);
-        list.appendChild(li);
-      });
-
-      grid.appendChild(list);
-    }
-
-    container.appendChild(grid);
+    container.appendChild(list);
     if (location.hash.startsWith('#comunicado-')) document.getElementById(location.hash.slice(1))?.scrollIntoView();
-    animateFeedbackReveal(grid);
+    animateFeedbackReveal(list);
   };
 
   const load = () => {
@@ -255,6 +236,8 @@ function initPublishedCommuniques(): void {
           title: String(i.title || ''),
           body: String(i.body || ''),
           reportStatus: String(i.reportStatus || 'published'),
+          category: String(i.category || 'otro'),
+          simulated: Boolean(i.simulated),
         }));
         render();
       })
@@ -274,24 +257,75 @@ function initPublishedCommuniques(): void {
     const tabs = tablist.querySelectorAll<HTMLButtonElement>('[data-tambo-filter]');
     tabs.forEach((tab) => {
       tab.addEventListener('click', () => {
-        activeFilter = tab.getAttribute('data-tambo-filter') || 'all';
-        tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+        activeStatus = tab.getAttribute('data-tambo-filter') || 'all';
+        tabs.forEach((t) => {
+          const on = t === tab;
+          t.classList.toggle('is-active', on);
+          t.setAttribute('aria-selected', String(on));
+        });
         render();
       });
     });
   }
 
+  catSelect?.addEventListener('change', () => {
+    activeCategory = catSelect.value || 'all';
+    render();
+  });
+
   load();
+}
+
+function isExternalReference(card: HTMLElement): boolean {
+  const author = (card.getAttribute('data-pub-author') || '').toLowerCase();
+  const cat = (card.getAttribute('data-pub-category') || '').toLowerCase();
+  return author.includes('referencia oficial')
+    || author.includes('mininter')
+    || author.includes('oefa')
+    || author.includes('indeci')
+    || author.includes('minam')
+    || author.includes('mincetur')
+    || cat === 'referencia territorial';
 }
 
 function initPublicationCategoryFilters(): void {
   const section = document.querySelector<HTMLElement>('[data-tambo-pub-section]');
   if (!section) return;
 
+  const sourceGrid = section.querySelector<HTMLElement>('[data-tambo-pub-grid]');
+  const editorialGrid = section.querySelector<HTMLElement>('[data-tambo-pub-editorial]');
+  const externalGrid = section.querySelector<HTMLElement>('[data-tambo-pub-external]');
+  const editorialGroup = section.querySelector<HTMLElement>('[data-tambo-pub-group="editorial"]');
+  const externalGroup = section.querySelector<HTMLElement>('[data-tambo-pub-group="external"]');
   const filterBar = section.querySelector<HTMLElement>('[data-tambo-pub-filters]');
   const cards = Array.from(section.querySelectorAll<HTMLElement>('[data-pub-category]'));
-  if (!filterBar || cards.length === 0) return;
+  if (cards.length === 0) return;
 
+  // Dynamically distribute TYPO3 records into Editorial vs Official External References
+  if (editorialGrid && externalGrid && sourceGrid) {
+    cards.forEach((card) => {
+      if (isExternalReference(card)) {
+        externalGrid.appendChild(card);
+      } else {
+        editorialGrid.appendChild(card);
+      }
+    });
+    sourceGrid.remove();
+  }
+
+  const syncGroupVisibility = () => {
+    if (editorialGroup && editorialGrid) {
+      const visibleCount = Array.from(editorialGrid.children).filter((el) => !(el as HTMLElement).hidden).length;
+      editorialGroup.hidden = visibleCount === 0;
+    }
+    if (externalGroup && externalGrid) {
+      const visibleCount = Array.from(externalGrid.children).filter((el) => !(el as HTMLElement).hidden).length;
+      externalGroup.hidden = visibleCount === 0;
+    }
+  };
+  syncGroupVisibility();
+
+  if (!filterBar) return;
   const categories = Array.from(
     new Set(
       cards
@@ -310,17 +344,22 @@ function initPublicationCategoryFilters(): void {
   options.forEach((opt, idx) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'eco-tab';
+    btn.className = idx === 0 ? 'srv-filter-btn is-active' : 'srv-filter-btn';
     btn.setAttribute('role', 'tab');
     btn.setAttribute('aria-selected', String(idx === 0));
     btn.textContent = opt.label;
     btn.addEventListener('click', () => {
-      buttons.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+      buttons.forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
       cards.forEach((card) => {
         const match = opt.value === 'all' || (card.getAttribute('data-pub-category') || '').trim() === opt.value;
         card.hidden = !match;
         if (match) animateFeedbackReveal(card);
       });
+      syncGroupVisibility();
     });
     buttons.push(btn);
     filterBar.appendChild(btn);

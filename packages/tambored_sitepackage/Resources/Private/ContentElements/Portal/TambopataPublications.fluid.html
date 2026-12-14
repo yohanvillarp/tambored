@@ -1,28 +1,41 @@
-<section id="publicaciones-tambopata" class="section-band section-band--compact-top" data-motion-reveal data-tambo-pub-section>
+<section id="publicaciones-tambopata" class="section-band section-band--compact" data-motion-reveal data-tambo-pub-section>
     <div class="wrap">
         <div class="tambo-section-bar">
             <div>
                 <h2>Publicaciones y referencias territoriales de Tambopata.</h2>
             </div>
-            <div class="ecosystem-filters" role="tablist" aria-label="Filtrar publicaciones por categoría" data-tambo-pub-filters style="margin-bottom:0;" hidden></div>
+            <div class="srv-filters" role="tablist" aria-label="Filtrar publicaciones por categoría" data-tambo-pub-filters hidden></div>
         </div>
 
         <f:if condition="{tambopataPublications}">
             <f:then>
-                <div class="tambo-editorial-feature" data-tambo-pub-grid>
-                    <f:for each="{tambopataPublications}" as="pub" iteration="pubIter">
+                <div class="tambo-pub-groups" data-tambo-pub-groups>
+                    <div class="tambo-pub-group" data-tambo-pub-group="editorial">
+                        <h3 class="tambo-pub-group__heading">Publicaciones editoriales de Cauce</h3>
+                        <div class="tambo-pub-grid" data-tambo-pub-editorial></div>
+                    </div>
+
+                    <div class="tambo-pub-group" data-tambo-pub-group="external" hidden>
+                        <h3 class="tambo-pub-group__heading">Referencias documentales y estadísticas oficiales</h3>
+                        <div class="tambo-pub-grid tambo-pub-grid--compact" data-tambo-pub-external></div>
+                    </div>
+                </div>
+
+                <!-- Fuente única renderizada desde TYPO3 (reorganizada dinámicamente por procedencia en tambopata.ts) -->
+                <div class="tambo-pub-grid" data-tambo-pub-grid>
+                    <f:for each="{tambopataPublications}" as="pub">
                         <article
                             id="publicacion-{pub.data.uid}"
-                            class="tambo-story {f:if(condition: pubIter.isFirst, then: 'tambo-story--lead', else: 'tambo-story--brief')} {f:if(condition: pub.images.0, then: 'tambo-story--has-media', else: 'tambo-story--no-media')}"
-                            data-motion-item
-                            data-pub-category="{f:if(condition: pub.categories.0.data.title, then: pub.categories.0.data.title, else: 'Referencia')}"
+                            class="tambo-pub-card {f:if(condition: pub.images.0, then: 'tambo-pub-card--media', else: 'tambo-pub-card--text')}"
+                            data-pub-category="{f:if(condition: pub.categories.0.data.title, then: pub.categories.0.data.title, else: 'Referencia territorial')}"
+                            data-pub-author="{pub.data.author}"
                         >
                             <f:if condition="{pub.images.0}">
-                                <figure class="tambo-story__media"{f:if(condition: pubIter.isFirst, then: ' data-scroll-clip')}>
-                                    <f:render partial="ResponsivePhoto" arguments="{image: pub.images.0, alt: pub.images.0.alternative, widths: '320w, 640w, 960w', sizes: '(max-width: 720px) 92vw, 380px', fallbackWidth: 640}" />
+                                <figure class="tambo-pub-card__media">
+                                    <f:render partial="ResponsivePhoto" arguments="{image: pub.images.0, alt: pub.images.0.alternative, widths: '320w, 640w, 960w', sizes: '(max-width: 720px) 92vw, 420px', fallbackWidth: 640}" />
                                 </figure>
                             </f:if>
-                            <div class="tambo-story__body">
+                            <div class="tambo-pub-card__body">
                                 <div class="tambo-story__meta">
                                     <span class="tambo-story__cat">
                                         <f:if condition="{pub.categories.0.data.title}">
@@ -36,7 +49,9 @@
                                         </time>
                                     </f:if>
                                 </div>
-                                <h3>{pub.data.title}</h3>
+                                <h4 class="tambo-pub-card__title">
+                                    <a href="#publicacion-{pub.data.uid}">{pub.data.title}</a>
+                                </h4>
                                 <f:if condition="{pub.data.summary}">
                                     <p class="tambo-story__summary">{pub.data.summary}</p>
                                 </f:if>

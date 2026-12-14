@@ -93,13 +93,19 @@ final class CommuniqueService
         $query = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
         $rows = $query
             ->select('c.title', 'c.body', 'c.tstamp', 'r.public_code', 'r.provenance')
-            ->addSelectLiteral('r.status AS report_status')
+            ->addSelectLiteral('r.status AS report_status, cat.identifier AS category_id')
             ->from(self::TABLE, 'c')
             ->join(
                 'c',
                 'tx_caucereports_report',
                 'r',
                 $query->expr()->eq('r.uid', $query->quoteIdentifier('c.report')),
+            )
+            ->leftJoin(
+                'r',
+                'tx_caucereports_category',
+                'cat',
+                $query->expr()->eq('cat.uid', $query->quoteIdentifier('r.category')),
             )
             ->where($query->expr()->eq('c.status', $query->createNamedParameter('published')))
             ->andWhere($query->expr()->in('r.provenance', $query->createNamedParameter(['operational', 'synthetic'], Connection::PARAM_STR_ARRAY)))
@@ -120,6 +126,7 @@ final class CommuniqueService
                 'summary' => mb_strimwidth(preg_replace('/\s+/u', ' ', $paragraph) ?? $paragraph, 0, 240, '…'),
                 'body' => $body,
                 'reportStatus' => (string)$row['report_status'],
+                'category' => (string)($row['category_id'] ?? 'otro'),
                 'provenance' => $prov,
                 'simulated' => $prov === 'synthetic',
                 'updatedAt' => gmdate(DATE_ATOM, (int)$row['tstamp']),
