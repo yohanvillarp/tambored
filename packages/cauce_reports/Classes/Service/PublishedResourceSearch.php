@@ -57,7 +57,7 @@ final class PublishedResourceSearch
         $terms = ResourceRanking::terms($query);
         $resources = $terms === [] ? [] : $this->candidates($scope, $query, $visitMinutes, $landOnly, $portalOnly);
         $global = $scope === 'cauce' && $portalOnly === null;
-        $ranking = ResourceRanking::rank($query, $resources);
+        $ranking = ResourceRanking::rank($query, $resources, $scope === 'turismo' ? 12 : 5);
         $selection = $ranking['manual'];
         $pool = [];
         $source = 'direct';
@@ -145,7 +145,10 @@ final class PublishedResourceSearch
                         $resource['text'] = self::cleanExcerpt($fragment, 180);
                     }
                 }
-                unset($resource['keywords'], $resource['index'], $resource['accessType'], $resource['headings'], $resource['group'], $resource['actions'], $resource['capability'], $resource['aliases'], $resource['related']);
+                if (($resource['category'] ?? '') !== 'Atractivo') {
+                    unset($resource['accessType']);
+                }
+                unset($resource['keywords'], $resource['index'], $resource['headings'], $resource['group'], $resource['actions'], $resource['capability'], $resource['aliases'], $resource['related']);
                 return $resource;
             }, $selection),
         ];
@@ -507,21 +510,79 @@ final class PublishedResourceSearch
             $photoUrl = is_array($row['photos'] ?? null) && isset($row['photos'][0]['url'])
                 ? (string)$row['photos'][0]['url']
                 : '';
+            $isMincetur = str_starts_with((string)$row['id'], 'mincetur-');
+            $summarySource = $isMincetur
+                ? trim(implode(' · ', array_filter([$row['activities'], $row['slot'], $row['accessDetails']])))
+                : trim(implode(' ', array_filter([$row['note'], $row['activities'], $row['accessDetails']])));
+            if ($summarySource === '') {
+                $summarySource = (string)$row['note'];
+            }
+            $keywords = self::attractionKeywords($row);
             $items[] = [
                 'id' => 'attraction-' . $row['id'],
+                'attractionId' => $row['id'],
                 'title' => $row['name'],
                 'portal' => self::portalLabel($portal),
                 'category' => 'Atractivo',
-                'text' => self::cleanExcerpt(trim(implode(' ', array_filter([$row['activities'], $row['visitDetails'], $row['accessDetails'], $row['restrictions']]))), 180),
-                'keywords' => $row['tag'],
-                'index' => self::cleanExcerpt($row['activities'] . ' ' . $row['visitDetails'] . ' ' . $row['accessDetails'] . ' ' . $row['restrictions'], 1500),
+                'tag' => $row['tag'],
+                'slot' => $row['slot'],
+                'origin' => $isMincetur ? 'mincetur' : 'curated',
+                'text' => self::cleanExcerpt($summarySource, 180),
+                'keywords' => $keywords,
+                'index' => self::cleanExcerpt(implode(' ', array_filter([
+                    $row['name'],
+                    $row['note'],
+                    $row['slot'],
+                    $row['activities'],
+                    $row['visitDetails'],
+                    $row['accessDetails'],
+                    $row['restrictions'],
+                ])), 1800),
                 'accessType' => $row['accessType'],
+                'documentedDuration' => $row['documentedDuration'] ?: null,
                 'durationMinutes' => $minutes ?: null,
+                'coords' => $row['coords'],
                 'image' => $photoUrl !== '' ? $photoUrl : null,
-                'url' => $url . '#atractivo-' . rawurlencode($row['id']),
+                'url' => $url . '?atractivo=' . rawurlencode($row['id']),
             ];
         }
         return $items;
+    }
+
+    private static function attractionKeywords(array $row): string
+    {
+        $source = ResourceRanking::terms(implode(' ', array_filter([
+            (string)($row['name'] ?? ''),
+            (string)($row['tag'] ?? ''),
+            (string)($row['slot'] ?? ''),
+            (string)($row['activities'] ?? ''),
+            (string)($row['note'] ?? ''),
+            (string)($row['accessDetails'] ?? ''),
+        ])));
+        $bag = array_fill_keys($source, true);
+        $synonyms = [(string)($row['tag'] ?? '')];
+        $groups = [
+            [['agua', 'lago', 'lagos', 'cocha', 'cochas', 'rio', 'rios', 'catarata', 'cataratas', 'caida', 'caidas', 'cascada', 'cascadas', 'aguajal', 'aguajales', 'quebrada', 'quebradas', 'humedal', 'playa', 'fluvial', 'navegacion', 'bote'], 'agua lago cocha rio catarata cascada aguajal quebrada fluvial'],
+            [['ave', 'aves', 'guacamayo', 'guacamayos', 'collpa', 'collpas', 'fauna', 'avistamiento', 'observacion', 'loro', 'loros', 'caiman', 'caimanes', 'lobo', 'nutria'], 'aves fauna guacamayos collpa avistamiento'],
+            [['bosque', 'selva', 'reserva', 'parque', 'sendero', 'trocha', 'caminata', 'arbol', 'castana', 'naturaleza', 'mirador'], 'bosque selva caminata sendero naturaleza'],
+            [['ciudad', 'urbano', 'puerto', 'maldonado', 'plaza', 'malecon', 'obelisco', 'museo', 'iglesia', 'cultura', 'historia'], 'ciudad urbano paseo puerto maldonado cultura'],
+            [['mercado', 'gastronomia', 'alimentos', 'comida', 'juane', 'pescado', 'cacao', 'frutas', 'culinaria'], 'gastronomia comida mercado alimentos local'],
+            [['comunidad', 'nativa', 'indigena', 'ese', 'eja', 'artesania', 'patrimonio', 'festividad'], 'comunidad nativa cultura artesania'],
+        ];
+        foreach ($groups as [$triggers, $expansion]) {
+            foreach ($triggers as $trigger) {
+                if (isset($bag[$trigger])) {
+                    $synonyms[] = $expansion;
+                    break;
+                }
+            }
+        }
+        if (($row['accessType'] ?? '') === 'land') {
+            $synonyms[] = 'terrestre tierra sin navegacion';
+        } elseif (($row['accessType'] ?? '') === 'boat') {
+            $synonyms[] = 'fluvial bote rio navegacion';
+        }
+        return implode(' ', $synonyms);
     }
 
     private function documents(string $portal): array

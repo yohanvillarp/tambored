@@ -1,12 +1,14 @@
 <f:asset.css identifier="cauce-tourism" href="EXT:tambored_sitepackage/Resources/Public/Dist/tourism.css" />
-<section class="section-band section-band--compact" data-motion-reveal>
+<section class="section-band section-band--compact" id="catalogo-turismo" data-motion-reveal>
     <div class="wrap" data-cauce-turismo>
         <div class="tur-bar">
             <div class="tur-bar__head">
-                <h2>Lugares para descubrir con respeto al territorio.</h2>
-                <div class="tur-bar__search">
-                    <label for="tur-quick-filter" class="sr-only">Filtrar atractivos por nombre o actividad</label>
-                    <input id="tur-quick-filter" type="search" autocomplete="off" placeholder="Filtrar por lugar o actividad…" data-tur-search />
+                <div>
+                    <h2>Catálogo territorial de atractivos</h2>
+                    <p class="tur-bar__summary" data-tur-catalog-summary aria-live="polite">Cargando fichas verificadas y referencias oficiales de Madre de Dios…</p>
+                </div>
+                <div class="tur-bar__tools">
+                    <button type="button" class="tur-reset-btn" data-tur-reset-all hidden>Limpiar filtros</button>
                 </div>
             </div>
             <div class="srv-filters" role="tablist" aria-label="Filtrar atractivos por experiencia" data-tur-filters>
@@ -17,11 +19,33 @@
             </div>
         </div>
 
-        <ol class="tur-editorial-list" data-tur-list aria-live="polite">
+        <div class="tur-showcase" data-tur-showcase hidden></div>
+
+        <div class="tur-directory-head" data-tur-directory-head hidden>
+            <h3 data-tur-directory-title>Referencias del inventario regional</h3>
+            <span class="tur-directory-head__count" data-tur-directory-count></span>
+        </div>
+
+        <ol class="tur-compact-grid" data-tur-list aria-live="polite">
             <li class="cauce-state-box cauce-state-box--loading" role="status">
                 <strong>Cargando atractivos…</strong>
-                <p>Consultando el catálogo turístico de Tambopata.</p>
+                <p>Consultando el catálogo turístico de Madre de Dios.</p>
             </li>
         </ol>
+
+        <section class="tur-unconfirmed" data-tur-unconfirmed hidden aria-labelledby="tur-unconfirmed-title">
+            <div class="tur-unconfirmed__head">
+                <div>
+                    <h3 id="tur-unconfirmed-title" data-tur-unconfirmed-title>Duración por confirmar</h3>
+                    <p data-tur-unconfirmed-note>Estos atractivos coinciden con tu interés, pero su ficha todavía no registra una duración de visita verificada.</p>
+                </div>
+                <button type="button" class="srv-filter-btn" data-tur-drop-duration>Ver sin límite de duración</button>
+            </div>
+            <ol class="tur-compact-grid tur-compact-grid--muted" data-tur-unconfirmed-list></ol>
+        </section>
+
+        <dialog class="tur-detail-dialog" data-tur-detail-dialog aria-labelledby="tur-detail-title">
+            <div class="tur-detail-sheet" data-tur-detail-body></div>
+        </dialog>
     </div>
 </section>

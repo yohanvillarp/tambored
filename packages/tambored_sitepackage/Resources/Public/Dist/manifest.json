@@ -11,8 +11,8 @@
     "file": "chunks/report-actors-DcJr_Qk9.js",
     "name": "report-actors"
   },
-  "_report-status-D2tgO8RR.js": {
-    "file": "chunks/report-status-D2tgO8RR.js",
+  "_report-status-DYSzwM6o.js": {
+    "file": "chunks/report-status-DYSzwM6o.js",
     "name": "report-status",
     "imports": [
       "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts"
@@ -27,7 +27,7 @@
     "src": "packages/tambored_sitepackage/Resources/Private/Fonts/jetbrains-mono-latin-v24.woff2"
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts": {
-    "file": "chunks/cauce-BiDtddWH.js",
+    "file": "chunks/cauce-KFQDjw0U.js",
     "name": "cauce",
     "src": "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts",
     "isEntry": true,
@@ -52,7 +52,7 @@
     ]
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/participa.ts": {
-    "file": "chunks/participa-DwSgIARb.js",
+    "file": "chunks/participa-BOuE20k8.js",
     "name": "participa",
     "src": "packages/tambored_sitepackage/Resources/Private/Frontend/participa.ts",
     "isDynamicEntry": true,
@@ -60,7 +60,7 @@
       "_leaflet-DDgPs2ML.js",
       "_public-report-data-D048t_76.js",
       "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts",
-      "_report-status-D2tgO8RR.js"
+      "_report-status-DYSzwM6o.js"
     ]
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/public-map.ts": {
@@ -80,7 +80,7 @@
     "isDynamicEntry": true
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/scroll-motion.ts": {
-    "file": "chunks/scroll-motion-DSazL9Lb.js",
+    "file": "chunks/scroll-motion-v3ejG9ho.js",
     "name": "scroll-motion",
     "src": "packages/tambored_sitepackage/Resources/Private/Frontend/scroll-motion.ts",
     "isDynamicEntry": true,
@@ -89,7 +89,7 @@
     ]
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/servicios.ts": {
-    "file": "chunks/servicios-qMpykGoH.js",
+    "file": "chunks/servicios-D7tJ0BSc.js",
     "name": "servicios",
     "src": "packages/tambored_sitepackage/Resources/Private/Frontend/servicios.ts",
     "isDynamicEntry": true,
@@ -98,7 +98,7 @@
     ]
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/tambopata.ts": {
-    "file": "chunks/tambopata-hJlNWNb5.js",
+    "file": "chunks/tambopata-CqSWsvpL.js",
     "name": "tambopata",
     "src": "packages/tambored_sitepackage/Resources/Private/Frontend/tambopata.ts",
     "isDynamicEntry": true,
@@ -117,18 +117,18 @@
     ]
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/tracker.ts": {
-    "file": "chunks/tracker-Cj2sfVwC.js",
+    "file": "chunks/tracker-BMVMczE3.js",
     "name": "tracker",
     "src": "packages/tambored_sitepackage/Resources/Private/Frontend/tracker.ts",
     "isDynamicEntry": true,
     "imports": [
       "packages/tambored_sitepackage/Resources/Private/Frontend/main.ts",
-      "_report-status-D2tgO8RR.js",
+      "_report-status-DYSzwM6o.js",
       "_report-actors-DcJr_Qk9.js"
     ]
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/transparencia.ts": {
-    "file": "chunks/transparencia-DGq2jhNh.js",
+    "file": "chunks/transparencia-DBjKiVX-.js",
     "name": "transparencia",
     "src": "packages/tambored_sitepackage/Resources/Private/Frontend/transparencia.ts",
     "isDynamicEntry": true,
@@ -139,7 +139,7 @@
     ]
   },
   "packages/tambored_sitepackage/Resources/Private/Frontend/turismo.ts": {
-    "file": "chunks/turismo-BOzGstG7.js",
+    "file": "chunks/turismo-Szv2ARNy.js",
     "name": "turismo",
     "src": "packages/tambored_sitepackage/Resources/Private/Frontend/turismo.ts",
     "isDynamicEntry": true,

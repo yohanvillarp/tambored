@@ -46,7 +46,7 @@ final class ResourceRanking
      * @param list<array<string, mixed>> $resources
      * @return array{ranked: array, scores: array, coverage: array, manual: array, direct: bool, directAction: bool}
      */
-    public static function rank(string $query, array $resources): array
+    public static function rank(string $query, array $resources, int $limit = 5): array
     {
         $queryTerms = self::terms($query);
         $queryVocabulary = array_fill_keys($queryTerms, true);
@@ -187,7 +187,7 @@ final class ResourceRanking
                 && $matched[$id] >= min(2, count($queryTerms)))
                 || ($distinctive[$id] && $coverage[$id] >= self::MIN_DISTINCTIVE_COVERAGE);
         }));
-        return ['ranked' => $ranked, 'scores' => $scores, 'coverage' => $coverage, 'manual' => array_slice($manual, 0, 5), 'direct' => $direct, 'directAction' => $directAction];
+        return ['ranked' => $ranked, 'scores' => $scores, 'coverage' => $coverage, 'manual' => array_slice($manual, 0, max(1, $limit)), 'direct' => $direct, 'directAction' => $directAction];
     }
 
     /** @param list<array<string, mixed>> $ranked @return list<array<string, mixed>> */

@@ -1,7 +1,8 @@
 <f:if condition="{scope} == 'transparencia'"><f:asset.css identifier="cauce-transparency" href="EXT:tambored_sitepackage/Resources/Public/Css/transparency.css" /></f:if>
-<f:variable name="searchTheme"><f:if condition="{scope} == 'transparencia'">trans-assistance</f:if></f:variable>
-<f:variable name="queryPlaceholder"><f:if condition="{scope} == 'transparencia'"><f:then>Tema, dato o pregunta</f:then><f:else>Escribe qué buscas sin datos personales</f:else></f:if></f:variable>
-<section class="section {searchTheme}" aria-labelledby="resource-search-{instance}">
+<f:if condition="{scope} == 'turismo'"><f:asset.css identifier="cauce-tourism" href="EXT:tambored_sitepackage/Resources/Public/Dist/tourism.css" /></f:if>
+<f:variable name="searchTheme"><f:if condition="{scope} == 'transparencia'"><f:then>trans-assistance</f:then><f:else><f:if condition="{scope} == 'turismo'">tur-search-hero</f:if></f:else></f:if></f:variable>
+<f:variable name="queryPlaceholder"><f:if condition="{scope} == 'transparencia'"><f:then>Tema, dato o pregunta</f:then><f:else><f:if condition="{scope} == 'turismo'"><f:then>Busca lagos, cataratas, aves, paseos por la ciudad o un nombre…</f:then><f:else>Escribe qué buscas sin datos personales</f:else></f:if></f:else></f:if></f:variable>
+<section class="section {searchTheme}" aria-labelledby="resource-search-{instance}" {f:if(condition: "{scope} == 'turismo'", then: 'data-tur-search-hero')}>
     <div class="wrap resource-search">
         <div class="search-sheet__title-wrap" style="margin-bottom:0.65rem;">
             <h2 id="resource-search-{instance}" style="margin:0;">{heading}</h2>
@@ -11,31 +12,55 @@
             </span></f:if>
         </div>
         <form data-resource-search="{scope}" method="post" action="/cauce/api/assist">
-            <label for="resource-search-query-{instance}">{label}</label>
-            <div class="resource-search__row">
-                <input id="resource-search-query-{instance}" name="query" type="search" maxlength="240" required autocomplete="off" placeholder="{queryPlaceholder}">
+            <label for="resource-search-query-{instance}" class="{f:if(condition: "{scope} == 'turismo'", then: 'sr-only')}">{label}</label>
+            <div class="resource-search__row {f:if(condition: "{scope} == 'turismo'", then: 'tur-search-box')}">
+                <f:if condition="{scope} == 'turismo'">
+                    <span class="tur-search-box__icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    </span>
+                </f:if>
+                <input id="resource-search-query-{instance}" name="query" type="search" maxlength="240" required autocomplete="off" placeholder="{queryPlaceholder}" {f:if(condition: "{scope} == 'turismo'", then: 'data-tur-search-input')}>
+                <f:if condition="{scope} == 'turismo'">
+                    <button type="button" class="tur-search-box__clear" data-tur-search-clear hidden aria-label="Limpiar búsqueda">&times;</button>
+                </f:if>
                 <button class="btn-solid" type="submit">Buscar</button>
             </div>
             <f:if condition="{scope} == 'transparencia'">
                 <div class="trans-presets" data-trans-query-examples aria-label="Temas del catálogo"></div>
             </f:if>
             <f:if condition="{scope} == 'turismo'">
-                <div class="srv-presets" aria-label="Ejemplos de preferencias turísticas">
-                    <button type="button" class="srv-preset-chip" data-resource-example="Observación de aves en la mañana">Observación de aves</button>
-                    <button type="button" class="srv-preset-chip" data-resource-example="Paseo tranquilo cerca de la ciudad">Paseo cerca de la ciudad</button>
-                    <button type="button" class="srv-preset-chip" data-resource-example="Visita de naturaleza con acceso terrestre">Naturaleza por tierra</button>
+                <div class="tur-search-suggestions" aria-label="Sugerencias basadas en el catálogo">
+                    <span class="tur-search-suggestions__label">Explora por tema:</span>
+                    <button type="button" class="srv-preset-chip" data-resource-example="agua">Agua, lagos y cataratas</button>
+                    <button type="button" class="srv-preset-chip" data-resource-example="observación de aves">Observación de aves</button>
+                    <button type="button" class="srv-preset-chip" data-resource-example="paseo por Puerto Maldonado">Paseo en la ciudad</button>
+                    <button type="button" class="srv-preset-chip" data-resource-example="cataratas">Cataratas</button>
+                    <button type="button" class="srv-preset-chip" data-resource-example="collpa">Collpas</button>
                 </div>
-                <div class="resource-search__filters">
-                    <label>
-                        Tiempo disponible
-                        <select name="visitMinutes">
+                <div class="resource-search__filters tur-search-filters">
+                    <div class="field">
+                        <label for="tur-search-duration">Tiempo disponible</label>
+                        <select id="tur-search-duration" name="visitMinutes" data-tur-sync="duration">
                             <option value="0">Cualquier duración</option>
-                            <option value="180">Hasta 3 horas</option>
-                            <option value="360">Hasta 6 horas</option>
-                            <option value="720">Jornada completa</option>
+                            <option value="120">Hasta 2 horas</option>
+                            <option value="240">Medio día (hasta 4 h)</option>
+                            <option value="480">Jornada completa (hasta 8 h)</option>
                         </select>
+                    </div>
+                    <div class="field">
+                        <label for="tur-search-category">Experiencia</label>
+                        <select id="tur-search-category" name="category" data-tur-sync="category">
+                            <option value="all">Todas las experiencias</option>
+                            <option value="naturaleza">Naturaleza y agua</option>
+                            <option value="cultura">Cultura y ciudad</option>
+                            <option value="gastronomia">Gastronomía y rutas</option>
+                        </select>
+                    </div>
+                    <label class="resource-search__assist tur-search-filters__check">
+                        <input name="landOnly" type="checkbox" data-tur-sync="landOnly" />
+                        <span>Solo accesos terrestres documentados</span>
                     </label>
-                    <label class="resource-search__assist"><input name="landOnly" type="checkbox" /> Solo accesos terrestres documentados</label>
+                    <button type="button" class="tur-reset-btn" data-tur-reset-all hidden>Limpiar filtros</button>
                 </div>
             </f:if>
             <f:if condition="{scope} == 'ambiente'">
@@ -46,7 +71,7 @@
                 </div>
             </f:if>
             <div class="resource-search__meta">
-                <span class="resource-search__hint"><f:if condition="{scope} == 'transparencia'"><f:then>Busca fragmentos publicados sin incluir datos personales.</f:then><f:else>Búsqueda directa en contenidos publicados; asistencia inteligente solo ante consultas ambiguas.</f:else></f:if></span>
+                <span class="resource-search__hint"><f:if condition="{scope} == 'transparencia'"><f:then>Busca fragmentos publicados sin incluir datos personales.</f:then><f:else>Búsqueda directa en los 79 atractivos publicados; orientación inteligente solo ante consultas abiertas o ambiguas.</f:else></f:if></span>
                 <label class="resource-search__assist">
                     <f:if condition="{scope} == 'transparencia'">
                         <f:then><input type="checkbox" name="allowAssistance" /> Permitir orientación si la búsqueda es ambigua</f:then>
@@ -56,6 +81,6 @@
             </div>
         </form>
         <p class="resource-search__status" data-resource-status aria-live="polite"></p>
-        <ol class="resource-search__results" data-resource-results></ol>
+        <ol class="resource-search__results {f:if(condition: "{scope} == 'turismo'", then: 'tur-search-results')}" data-resource-results></ol>
     </div>
 </section>

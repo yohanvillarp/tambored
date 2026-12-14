@@ -241,6 +241,7 @@ export function initResourceSearch(): void {
   initSearchOverlay();
 
   document.querySelectorAll<HTMLFormElement>('[data-resource-search]').forEach((form) => {
+    if (form.dataset.resourceSearch === 'turismo' && document.querySelector('[data-cauce-turismo]')) return;
     const region = form.closest('.resource-search, [data-cauce-search-overlay]');
     const results = region?.querySelector<HTMLOListElement>('[data-resource-results]');
     const status = region?.querySelector<HTMLElement>('[data-resource-status]');

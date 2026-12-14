@@ -5,47 +5,71 @@
         <div class="tur-planner-head">
             <div>
                 <h2>Itinerario y mapa territorial</h2>
-                <p>Añade lugares desde el catálogo o filtra por tiempo disponible e interés. Confirma siempre horarios y traslados con un operador autorizado.</p>
+                <p>Sincronizado con tu búsqueda y filtros. Arma tu lista de lugares para organizar la visita y confirma siempre horarios, accesos y traslados con un operador autorizado.</p>
             </div>
             <a href="#tur-route-summary" class="skip-map-link">Saltar mapa interactivo</a>
         </div>
 
         <div class="tur-planner" data-tur-planner>
-            <div class="tur-planner__panel" id="tur-route-summary">
+            <div class="tur-planner__panel" id="tur-route-summary" tabindex="-1">
                 <div class="tur-planner__controls">
                     <div class="field">
                         <label for="tur-duration">Tiempo disponible</label>
-                        <select id="tur-duration" data-tur-duration>
+                        <select id="tur-duration" data-tur-duration data-tur-sync="duration">
                             <option value="0" selected>Sin filtro de duración</option>
                             <option value="120">Hasta 2 horas</option>
-                            <option value="240">Hasta 4 horas</option>
-                            <option value="480">Hasta 8 horas</option>
+                            <option value="240">Medio día (hasta 4 h)</option>
+                            <option value="480">Jornada completa (hasta 8 h)</option>
                         </select>
                     </div>
                     <div class="field">
-                        <label for="tur-interest">Interés de la visita</label>
-                        <select id="tur-interest" data-tur-interest>
-                            <option value="mixto" selected>Equilibrado (naturaleza y ciudad)</option>
+                        <label for="tur-interest">Experiencia</label>
+                        <select id="tur-interest" data-tur-interest data-tur-sync="category">
+                            <option value="all" selected>Todas las experiencias</option>
                             <option value="naturaleza">Naturaleza y agua</option>
-                            <option value="cultura">Cultura y gastronomía</option>
+                            <option value="cultura">Cultura y ciudad</option>
+                            <option value="gastronomia">Gastronomía y rutas</option>
                         </select>
                     </div>
                 </div>
 
-                <label class="srv-direct-toggle"><input type="checkbox" data-tur-land-only /> <span>Solo accesos terrestres documentados</span></label>
+                <div class="tur-planner__flags">
+                    <label class="srv-direct-toggle"><input type="checkbox" data-tur-land-only data-tur-sync="landOnly" /> <span>Solo accesos terrestres documentados</span></label>
+                    <button type="button" class="tur-reset-btn" data-tur-reset-all hidden>Limpiar filtros</button>
+                </div>
 
                 <div class="tur-route-head">
                     <div class="tur-route-head__title">
                         <f:render partial="Icon" arguments="{name: 'route', size: 20, class: 'tambo-accent-icon'}" />
-                        <strong data-tur-route-title>Lugares sugeridos</strong>
+                        <strong data-tur-route-title>Lugares en el mapa</strong>
                     </div>
-                    <button type="button" class="srv-link-copy" data-tur-clear hidden>Limpiar selección</button>
+                    <button type="button" class="srv-link-copy" data-tur-clear hidden>Vaciar itinerario</button>
                 </div>
 
+                <p class="tur-route-disclaimer" data-tur-route-disclaimer hidden>Lista armada por ti para organizar tu visita; no constituye una ruta de transporte ni garantiza tiempos de traslado.</p>
+
                 <ol class="tur-route-list" data-tur-route-list aria-live="polite"></ol>
+
+                <div class="tur-route-unconfirmed" data-tur-planner-unconfirmed hidden></div>
             </div>
 
-            <div id="cauce-turismo-map" class="cauce-map cauce-map--tall" role="region" aria-label="Mapa turístico de atractivos publicados en Tambopata"></div>
+            <div class="tur-map-column">
+                <div class="tur-map-toolbar" role="group" aria-label="Controles del mapa turístico">
+                    <p class="tur-map-status" data-tur-map-status role="status" aria-live="polite">Cargando ubicaciones…</p>
+                    <div class="tur-map-toolbar__btns">
+                        <button type="button" class="tur-map-btn" data-tur-map-zoom-in aria-label="Acercar mapa">+</button>
+                        <button type="button" class="tur-map-btn" data-tur-map-zoom-out aria-label="Alejar mapa">&minus;</button>
+                        <button type="button" class="tur-map-btn" data-tur-map-reset>Centrar vista</button>
+                    </div>
+                </div>
+                <div id="cauce-turismo-map" class="cauce-map cauce-map--tall" role="region" aria-label="Mapa turístico de atractivos publicados en Madre de Dios"></div>
+                <ul class="tur-map-legend" aria-label="Leyenda del mapa">
+                    <li><span class="tur-legend-dot tur-legend-dot--pinned" aria-hidden="true"></span> En tu itinerario</li>
+                    <li><span class="tur-legend-dot tur-legend-dot--matched" aria-hidden="true"></span> Coincidencia verificada</li>
+                    <li><span class="tur-legend-dot tur-legend-dot--unconfirmed" aria-hidden="true"></span> Duración por confirmar</li>
+                    <li><span class="tur-legend-dot tur-legend-dot--cluster" aria-hidden="true"></span> Grupo cercano (acerca al pulsar)</li>
+                </ul>
+            </div>
         </div>
     </div>
 </section>
