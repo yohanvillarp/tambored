@@ -34,6 +34,40 @@ final class PortalComponents
         'cauce_environment_map' => ['Mapa e indicadores ambientales', 'actions-map', 'Reportes públicos del ámbito ambiental, indicadores y accesos a las páginas del portal.', ['ambiente'], '', 'tx_caucereports_report'],
     ];
 
+    // Capacidades que el índice puede descubrir a partir de un elemento publicado.
+    public const SEARCH = [
+        'cauce_report_form' => [
+            'capability' => 'report.create',
+            'actions' => 'reportar registrar comunicar enviar avisar',
+            'topics' => 'Incidencias urbanas y ambientales, basura y residuos, calles, veredas, baches, drenajes, inundaciones, alumbrado, fotos y ubicación.',
+            'description' => 'Registra una incidencia con su ubicación, una descripción y fotografías si las tienes.',
+        ],
+        'cauce_private_tracking' => [
+            'actions' => 'seguir rastrear consultar verificar',
+            'topics' => 'Estado de un reporte, seguimiento de incidencias, comprobante privado y código CAU.',
+        ],
+        'cauce_public_map' => [
+            'actions' => 'ver consultar explorar ubicar',
+            'topics' => 'Mapa de incidencias urbanas, reportes ciudadanos, localización e intervenciones.',
+        ],
+        'cauce_environment_map' => [
+            'actions' => 'ver consultar explorar ubicar',
+            'topics' => 'Mapa ambiental, residuos, inundaciones, espacios públicos y reportes georreferenciados.',
+        ],
+        'cauce_tourism_planner' => [
+            'actions' => 'planear planificar organizar armar preparar',
+            'topics' => 'Plan de visita, itinerario, recorrido turístico, atractivos, preferencias, duración y acceso.',
+        ],
+        'cauce_document_room' => [
+            'actions' => 'buscar leer comparar descargar',
+            'topics' => 'Documentos, publicaciones en PDF, citas, páginas, fuentes y comparación documental.',
+        ],
+        'cauce_evidence_comparison' => [
+            'actions' => 'comparar ver',
+            'topics' => 'Fotografías antes y después, evidencias e intervenciones.',
+        ],
+    ];
+
     public static function forPortal(string $portal): array
     {
         return array_keys(array_filter(self::TYPES, static fn (array $type): bool => in_array($portal, $type[3], true)));

@@ -69,6 +69,37 @@ final class ResourceRankingTest extends TestCase
         self::assertStringContainsString('evaluación de drenajes identifica tres puntos críticos', $passage);
     }
 
+    public function testPublishedToolSatisfiesAnActionWithoutDiscardingRelevantGuidance(): void
+    {
+        $tool = [
+            'id' => 'tool-a', 'group' => 'request-form', 'title' => 'Formulario de solicitudes',
+            'text' => 'Presentación de solicitudes de poda y mantenimiento en parques.',
+            'actions' => 'solicitar pedir', 'category' => 'Herramienta',
+        ];
+        $guide = [
+            'id' => 'guide', 'title' => 'Requisitos para solicitar poda en parques',
+            'text' => 'Canales oficiales para solicitar poda en parques.', 'category' => 'Trámite',
+        ];
+        $resources = [$guide, $tool, array_replace($tool, ['id' => 'tool-b'])];
+
+        $action = ResourceRanking::rank('¿Dónde puedo solicitar poda en mi parque?', $resources);
+        self::assertTrue($action['directAction']);
+        self::assertSame(['tool-a', 'guide'], array_column($action['manual'], 'id'));
+
+        $information = ResourceRanking::rank('¿Qué requisitos hay para solicitar poda en parques?', $resources);
+        self::assertFalse($information['directAction']);
+        self::assertSame('guide', $information['manual'][0]['id']);
+
+        $unsupported = ResourceRanking::rank('¿Dónde puedo solicitar un pasaporte diplomático?', $resources);
+        self::assertFalse($unsupported['directAction']);
+        self::assertSame([], $unsupported['manual']);
+    }
+
+    public function testCommonSingularAndPluralFormsShareSearchTerms(): void
+    {
+        self::assertSame(ResourceRanking::terms('detalle de hospitales'), ResourceRanking::terms('detalles de hospital'));
+    }
+
     public function testShortlistReservesPlacesForEachCatalogWithoutDuplicates(): void
     {
         $rows = [

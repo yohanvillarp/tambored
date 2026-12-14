@@ -14,7 +14,7 @@ final class ResourceRanking
         'sus', 'te', 'tu', 'un', 'una', 'unas', 'unos', 'y', 'yo',
     ];
 
-    private const FIELD_WEIGHTS = ['title' => 3.0, 'headings' => 2.0, 'keywords' => 1.5, 'body' => 1.0];
+    private const FIELD_WEIGHTS = ['title' => 3.0, 'headings' => 2.0, 'keywords' => 1.5, 'body' => 1.0, 'actions' => 1.5];
     private const TERM_SATURATION = 1.2;
     private const MAX_PASSAGE_CANDIDATES = 24;
     private const LENGTH_NORMALIZATION = 0.75;
@@ -24,6 +24,8 @@ final class ResourceRanking
     private const MIN_DISTINCTIVE_COVERAGE = 0.25;
     private const DIRECT_COVERAGE = 0.80;
     private const DIRECT_MARGIN = 0.25;
+    private const ACTION_COVERAGE = 0.50;
+    private const ACTION_QUERY_FILLERS = ['hay', 'puedo', 'puede', 'podria', 'quiero', 'quisiera', 'necesito', 'gustaria'];
 
     /** @return list<string> */
     public static function terms(string $text): array
@@ -42,13 +44,14 @@ final class ResourceRanking
      * destination share a document for IDF and compete for one result.
      *
      * @param list<array<string, mixed>> $resources
-     * @return array{ranked: array, scores: array, coverage: array, manual: array, direct: bool}
+     * @return array{ranked: array, scores: array, coverage: array, manual: array, direct: bool, directAction: bool}
      */
     public static function rank(string $query, array $resources): array
     {
         $queryTerms = self::terms($query);
         $queryVocabulary = array_fill_keys($queryTerms, true);
         $normalized = self::normalize($query);
+        $informational = preg_match('/\b(que es|que significa|como funciona|requisitos?|costos?|tasas?|plazos?|normativa|horarios?|documentacion)\b/', $normalized) === 1;
         $indexed = [];
         $documents = [];
         $totalLengths = array_fill_keys(array_keys(self::FIELD_WEIGHTS), 0);
@@ -59,6 +62,7 @@ final class ResourceRanking
                 'headings' => $resource['headings'] ?? '',
                 'keywords' => $resource['keywords'] ?? '',
                 'body' => $resource['index'] ?? $resource['text'],
+                'actions' => $informational ? '' : ($resource['actions'] ?? ''),
             ];
             $tokens = array_map(self::tokens(...), $fields);
             $counts = array_map(array_count_values(...), $tokens);
@@ -74,6 +78,8 @@ final class ResourceRanking
         $frequencies = self::documentFrequencies($queryTerms, $documents);
         $weights = self::inverseFrequencies($frequencies, count($documents));
         $totalWeight = array_sum($weights);
+        $actionWeights = array_diff_key($weights, array_flip(self::ACTION_QUERY_FILLERS));
+        $actionWeight = array_sum($actionWeights);
         $knownTerms = array_values(array_filter($queryTerms, static fn (string $term): bool => $frequencies[$term] > 0));
         $pairs = [];
         for ($i = 1; $i < count($knownTerms); $i++) {
@@ -90,6 +96,8 @@ final class ResourceRanking
         $exact = [];
         $matched = [];
         $distinctive = [];
+        $actionTopics = [];
+        $actionMatches = [];
 
         foreach ($indexed as [$resource, $counts, $lengths, $tokens]) {
             $id = $resource['id'];
@@ -98,6 +106,9 @@ final class ResourceRanking
             $coveredWeight = 0.0;
             $matched[$id] = 0;
             $distinctive[$id] = false;
+            $actionTopics[$id] = 0;
+            $actionCoveredWeight = 0.0;
+            $toolActions = array_intersect_key($counts['actions'], $queryVocabulary);
             foreach ($weights as $term => $weight) {
                 $frequency = 0.0;
                 foreach (self::FIELD_WEIGHTS as $field => $fieldWeight) {
@@ -108,6 +119,12 @@ final class ResourceRanking
                 }
                 if ($frequency > 0) {
                     $matched[$id]++;
+                    if ($toolActions !== [] && isset($actionWeights[$term])) {
+                        $actionCoveredWeight += $weight;
+                        if (!isset($counts['actions'][$term])) {
+                            $actionTopics[$id]++;
+                        }
+                    }
                     $distinctive[$id] = $distinctive[$id] || ($frequencies[$term] === 1
                         && (isset($counts['title'][$term]) || isset($counts['headings'][$term]) || isset($counts['keywords'][$term])));
                     $coveredWeight += $weight;
@@ -118,9 +135,11 @@ final class ResourceRanking
             $distinctive[$id] = $distinctive[$id] || $proximity > 0;
             $coverage[$id] = $totalWeight > 0 ? $coveredWeight / $totalWeight : 0.0;
             $scores[$id] = ($score + $proximity) * $coverage[$id];
+            $actionMatches[$id] = $actionTopics[$id] > 0 && $actionCoveredWeight >= self::ACTION_COVERAGE * $actionWeight;
         }
 
         usort($resources, static fn (array $a, array $b): int => ($exact[$b['id']] <=> $exact[$a['id']])
+            ?: ($actionMatches[$b['id']] <=> $actionMatches[$a['id']])
             ?: ($scores[$b['id']] <=> $scores[$a['id']]));
         $groups = [];
         foreach ($resources as $resource) {
@@ -131,20 +150,32 @@ final class ResourceRanking
         $second = $ranked[1]['id'] ?? '';
         $exactDestination = ($exact[$first] ?? false) && !($exact[$second] ?? false);
         $margin = ($scores[$first] ?? 0) > 0 ? 1 - ($scores[$second] ?? 0) / $scores[$first] : 0;
-        $direct = $exactDestination || (!($exact[$first] ?? false)
+        $directAction = !$exactDestination && ($actionMatches[$first] ?? false) && ($actionTopics[$first] ?? 0) >= 2
+            && (!($actionMatches[$second] ?? false) || $margin >= self::DIRECT_MARGIN);
+        $direct = $exactDestination || $directAction || (!($exact[$first] ?? false)
             && ($matched[$first] ?? 0) >= 2 && $coverage[$first] >= self::DIRECT_COVERAGE
             && $margin >= self::DIRECT_MARGIN);
 
-        $manual = array_values(array_filter($ranked, static function (array $resource) use ($direct, $first, $exact, $coverage, $matched, $queryTerms, $distinctive): bool {
+        $topicWeights = $directAction
+            ? array_diff_key($actionWeights, array_flip(self::terms($ranked[0]['actions'])))
+            : [];
+        $alternativeThreshold = self::ACTION_COVERAGE * array_sum($topicWeights);
+        $manual = array_values(array_filter($ranked, static function (array $resource) use ($direct, $directAction, $first, $exact, $coverage, $matched, $queryTerms, $distinctive, $topicWeights, $alternativeThreshold): bool {
             $id = $resource['id'];
-            if ($direct) {
+            if ($direct && !$directAction) {
                 return $id === $first;
             }
-            return $exact[$id] || ($coverage[$id] >= self::MIN_RESULT_COVERAGE
+            if ($directAction && in_array($resource['category'], ['Trámite', 'Publicación', 'Documento'], true)) {
+                $description = $resource['title'] . ' ' . ($resource['headings'] ?? '') . ' ' . ($resource['keywords'] ?? '');
+                if (array_sum(array_intersect_key($topicWeights, array_flip(self::terms($description)))) >= $alternativeThreshold) {
+                    return true;
+                }
+            }
+            return ($directAction && $id === $first) || $exact[$id] || ($coverage[$id] >= self::MIN_RESULT_COVERAGE
                 && $matched[$id] >= min(2, count($queryTerms)))
                 || ($distinctive[$id] && $coverage[$id] >= self::MIN_DISTINCTIVE_COVERAGE);
         }));
-        return ['ranked' => $ranked, 'scores' => $scores, 'coverage' => $coverage, 'manual' => array_slice($manual, 0, 5), 'direct' => $direct];
+        return ['ranked' => $ranked, 'scores' => $scores, 'coverage' => $coverage, 'manual' => array_slice($manual, 0, 5), 'direct' => $direct, 'directAction' => $directAction];
     }
 
     /** @param list<array<string, mixed>> $ranked @return list<array<string, mixed>> */
@@ -246,9 +277,9 @@ final class ResourceRanking
             if (mb_strlen($word) < 2 || in_array($word, self::STOP_WORDS, true)) {
                 continue;
             }
-            // Match regular plural forms without collapsing unrelated word families.
+            // Use the same stem for -es plurals of words ending in a consonant or an unstressed e.
             if (mb_strlen($word) >= 4) {
-                $word = preg_replace('/([lnrd])es$/u', '$1', $word) ?? $word;
+                $word = preg_replace('/([lnrd])es?$/u', '$1', $word) ?? $word;
                 $word = preg_replace('/([aeiou])s$/u', '$1', $word) ?? $word;
             }
             $tokens[] = $word;

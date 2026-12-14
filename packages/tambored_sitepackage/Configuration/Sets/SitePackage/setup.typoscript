@@ -182,6 +182,13 @@ page {
     page.meta.robots.replace = 1
 [END]
 
+lib.cauceRecordAnchor = TEXT
+lib.cauceRecordAnchor {
+    field = uid
+    intval = 1
+    wrap = <div id="c|"></div>
+}
+
 lib.cauceContentElement = FLUIDTEMPLATE
 lib.cauceContentElement {
     templateRootPaths {
@@ -218,6 +225,7 @@ tt_content.cauce_ecosystem.templateName = CauceEcosystem
 
 tt_content.cauce_territories < lib.cauceContentElement
 tt_content.cauce_territories.templateName = CauceTerritories
+tt_content.cauce_territories.stdWrap.prepend < lib.cauceRecordAnchor
 
 tt_content.cauce_principles < lib.cauceContentElement
 tt_content.cauce_principles.templateName = CaucePrinciples
@@ -227,6 +235,7 @@ tt_content.cauce_editorial_band.templateName = CauceEditorialBand
 
 lib.caucePortalComponent = FLUIDTEMPLATE
 lib.caucePortalComponent {
+    stdWrap.prepend < lib.cauceRecordAnchor
     templateRootPaths.10 = EXT:tambored_sitepackage/Resources/Private/ContentElements/Portal/
     partialRootPaths.10 = EXT:tambored_sitepackage/Resources/Private/PageView/Partials/
     settings.cauce {

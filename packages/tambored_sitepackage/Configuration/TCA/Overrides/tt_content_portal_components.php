@@ -22,6 +22,11 @@ foreach (PortalComponents::TYPES as $type => [$label, $icon, $description, , $fi
         'bodytext' => ['config' => ['enableRichtext' => false, 'rows' => 4]],
         'image' => ['config' => ['maxitems' => 1]],
     ];
+    $search = PortalComponents::SEARCH[$type] ?? [];
+    if ($search !== []) {
+        $fields = 'header;Título en el buscador,subheader;Términos de búsqueda,bodytext;Descripción en el buscador';
+        $search += ['title' => $label, 'description' => $description];
+    }
     if ($type === 'cauce_resource_search') {
         $overrides['header']['config']['required'] = true;
         $overrides['subheader']['config']['required'] = true;
@@ -34,6 +39,6 @@ foreach (PortalComponents::TYPES as $type => [$label, $icon, $description, , $fi
     ExtensionManagementUtility::addRecordType(
         new SelectItem(type: 'select', label: $label, value: $type, icon: $icon, group: 'cauce', description: $description),
         '--div--;General,--palette--;;general,' . $fields . ',--div--;Visibilidad,--palette--;;hidden,--palette--;;access',
-        ['previewRenderer' => PortalComponentPreview::class, 'columnsOverrides' => $overrides],
+        ['previewRenderer' => PortalComponentPreview::class, 'columnsOverrides' => $overrides, 'cauceSearch' => $search],
     );
 }

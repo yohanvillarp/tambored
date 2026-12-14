@@ -323,3 +323,10 @@ foreach ($cTypes as $cType => $def) {
         'columnsOverrides' => $def['columnsOverrides'],
     ];
 }
+
+$GLOBALS['TCA']['tt_content']['types']['cauce_territories']['cauceSearch'] = [
+    'title' => 'Mapa de territorios',
+    'description' => 'Ubica los territorios y consulta sus portales y recursos.',
+    'actions' => 'ver consultar explorar ubicar',
+    'topics' => 'Mapa territorial, provincias, ubicaciones, portales y cobertura.',
+];

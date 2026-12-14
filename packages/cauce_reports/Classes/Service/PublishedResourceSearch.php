@@ -10,8 +10,10 @@ use Cauce\Reports\Domain\PdfCitations;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException;
+use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
 
 final class PublishedResourceSearch
@@ -49,12 +51,16 @@ final class PublishedResourceSearch
         }
         $terms = ResourceRanking::terms($query);
         $resources = $terms === [] ? [] : match ($scope) {
-            'transparencia' => $this->passages($query),
-            'turismo' => $this->attractions($visitMinutes, $landOnly),
-            'ambiente' => [...$this->environmentCategories(), ...$this->resources($scope), ...$this->passages($query, environmentalOnly: true)],
-            'cauce' => [...$this->resources($scope), ...$this->attractions(0, false), ...$this->documents(), ...$this->environmentCategories()],
+            'transparencia' => [...$this->passages($query), ...$this->resources($scope, toolsOnly: true)],
+            'turismo' => [...$this->attractions($visitMinutes, $landOnly), ...$this->resources($scope, toolsOnly: true)],
+            'ambiente' => [...$this->resources($scope), ...$this->passages($query, environmentalOnly: true)],
+            'cauce' => [...$this->resources($scope), ...$this->attractions(0, false), ...$this->documents()],
             default => $this->resources($scope),
         };
+        if ($terms !== [] && in_array($scope, ['ambiente', 'cauce'], true)) {
+            $publishedTools = $scope === 'cauce' ? $resources : $this->resources('cauce', toolsOnly: true);
+            array_push($resources, ...$this->environmentCategories($publishedTools));
+        }
         $ranking = ResourceRanking::rank($query, $resources);
         $selection = $ranking['manual'];
         $pool = [];
@@ -69,6 +75,7 @@ final class PublishedResourceSearch
             self::isPromptInjection($query) => 'unsafe_instructions',
             $easterEgg !== null => 'off_purpose',
             $resources === [] => 'no_candidates',
+            $ranking['directAction'] => 'published_action_match',
             $ranking['direct'] => 'lexical_confidence',
             default => 'needs_intent',
         };
@@ -142,7 +149,7 @@ final class PublishedResourceSearch
                         $resource['text'] = self::cleanExcerpt($fragment, 180);
                     }
                 }
-                unset($resource['keywords'], $resource['index'], $resource['accessType'], $resource['headings'], $resource['group']);
+                unset($resource['keywords'], $resource['index'], $resource['accessType'], $resource['headings'], $resource['group'], $resource['actions'], $resource['capability']);
                 return $resource;
             }, $selection),
         ];
@@ -158,17 +165,20 @@ final class PublishedResourceSearch
             'text' => self::cleanExcerpt(implode(' ', array_filter([
                 $candidate['text'],
                 $candidate['keywords'] ?? '',
+                $candidate['actions'] ?? '',
                 isset($candidate['index']) ? ResourceRanking::passage($query, $candidate['index']) : null,
             ])), 420),
         ] + array_intersect_key($candidate, array_flip(['durationMinutes', 'accessType', 'page', 'simulated']));
     }
 
-    private function resources(string $scope): array
+    private function resources(string $scope, bool $toolsOnly = false): array
     {
-        $portals = match ($scope) {
-            'tambopata' => ['tambopata', 'ambiente', 'servicios'],
-            'ambiente' => ['ambiente'],
-            default => ['cauce', 'tambopata', 'participa', 'transparencia', 'servicios', 'turismo', 'ambiente'],
+        $sites = $this->sites->getAllSites();
+        $portals = match (true) {
+            $toolsOnly && $scope !== 'cauce' => [$scope],
+            $scope === 'tambopata' => ['tambopata', 'ambiente', 'servicios'],
+            $scope === 'ambiente' => ['ambiente'],
+            default => array_keys($sites),
         };
         $pages = $this->catalog->liveRecords('pages', ['doktype' => 1]);
         $byParent = [];
@@ -183,14 +193,15 @@ final class PublishedResourceSearch
         $roots = array_column($byParent[0] ?? [], null, 'uid');
         $resources = [];
         foreach ($portals as $portal) {
-            $site = $this->sites->getSiteByIdentifier($portal);
-            if (!isset($roots[$site->getRootPageId()])) {
+            $site = $sites[$portal] ?? null;
+            if ($site === null || !isset($roots[$site->getRootPageId()])) {
                 continue;
             }
             $queue = [$roots[$site->getRootPageId()]];
             while ($queue !== []) {
                 $page = array_shift($queue);
                 $uid = (int)$page['uid'];
+                array_push($queue, ...($byParent[$uid] ?? []));
                 $url = (string)$site->getRouter()->generateUri($uid, type: 'url');
                 $summary = trim((string)($page['description'] ?: $page['subtitle'] ?: ''));
                 if ($summary === '' && $uid === $site->getRootPageId()) {
@@ -206,6 +217,13 @@ final class PublishedResourceSearch
                     }
                     $blockHeader = self::editorialText((string)$block['header']);
                     $blockBody = self::editorialText((string)$block['bodytext']);
+                    if (empty($page['no_search']) && ($tool = self::functionalResource($site, $block, $blockHeader, $blockBody)) !== null) {
+                        $resources[] = $tool;
+                        continue;
+                    }
+                    if ($toolsOnly) {
+                        continue;
+                    }
                     $headings[] = $blockHeader;
                     $bodyIndex .= ' ' . $blockBody;
 
@@ -261,6 +279,9 @@ final class PublishedResourceSearch
                         }
                     }
                 }
+                if ($toolsOnly) {
+                    continue;
+                }
                 array_push($resources, ...$related);
                 $resources[] = [
                     'id' => 'page-' . $uid,
@@ -273,10 +294,9 @@ final class PublishedResourceSearch
                     'group' => $group,
                     'url' => $url,
                 ];
-                array_push($queue, ...($byParent[$uid] ?? []));
             }
         }
-        if ($scope !== 'ambiente') {
+        if (!$toolsOnly && $scope !== 'ambiente') {
             $tambopata = $this->sites->getSiteByIdentifier('tambopata');
             $root = $tambopata->getRootPageId();
             if (isset($roots[$root])) {
@@ -318,9 +338,36 @@ final class PublishedResourceSearch
         return $resources;
     }
 
-    private function environmentCategories(): array
+    private static function functionalResource(Site $site, array $block, string $header, string $body): ?array
     {
-        $router = $this->sites->getSiteByIdentifier('participa')->getRouter();
+        $type = $block['CType'];
+        $metadata = $GLOBALS['TCA']['tt_content']['types'][$type]['cauceSearch'] ?? [];
+        if ($metadata === [] || (int)$block['colPos'] !== 0 || !in_array((int)$block['sys_language_uid'], [-1, 0], true)) {
+            return null;
+        }
+        $portal = $site->getIdentifier();
+        return [
+            'id' => 'tool-' . $block['uid'],
+            'title' => $header !== '' ? $header : $metadata['title'],
+            'portal' => self::PORTAL_LABELS[$portal] ?? ucfirst($portal),
+            'category' => 'Herramienta',
+            'text' => self::cleanExcerpt($body !== '' ? $body : $metadata['description'], 180),
+            'keywords' => $metadata['topics'] . ' ' . self::editorialText((string)$block['subheader']),
+            'actions' => $metadata['actions'],
+            'capability' => $metadata['capability'] ?? '',
+            'group' => 'tool-' . $type,
+            'url' => (string)$site->getRouter()->generateUri((int)$block['pid'], fragment: 'c' . $block['uid'], type: 'url'),
+        ];
+    }
+
+    private function environmentCategories(array $resources): array
+    {
+        $form = array_find($resources, static fn (array $resource): bool => ($resource['capability'] ?? '') === 'report.create');
+        if ($form === null) {
+            return [];
+        }
+        $uri = new Uri($form['url']);
+        parse_str($uri->getQuery(), $parameters);
         $records = [];
         foreach ($this->catalog->liveRecords('tx_caucereports_category') as $row) {
             if ($row['scope'] === 'participacion' || !in_array($row['identifier'], ['residuos', 'inundacion', 'espacio_publico'], true)) {
@@ -333,7 +380,11 @@ final class PublishedResourceSearch
                 'portal' => 'Ambiente',
                 'category' => 'Categoría ambiental',
                 'text' => 'Categoría para registrar una incidencia ambiental.',
-                'url' => (string)$router->generateUri(210, ['ambito' => 'ambiente', 'categoria' => $category], 'estudio-reporte', 'url'),
+                'group' => $form['group'],
+                'url' => (string)$uri->withQuery(http_build_query(
+                    ['ambito' => 'ambiente', 'categoria' => $category] + $parameters,
+                    encoding_type: PHP_QUERY_RFC3986,
+                )),
             ];
         }
         return $records;
