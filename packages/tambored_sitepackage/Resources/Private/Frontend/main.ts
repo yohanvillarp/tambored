@@ -13,6 +13,24 @@ import { initPageShare } from './page-share';
 import { initResourceSearch } from './resource-search';
 
 function init(): void {
+  const participation = document.querySelector<HTMLElement>('[data-participation-map][data-participation-guide]');
+  if (participation) {
+    const forwardMovedSection = () => {
+      const hash = location.hash;
+      const page = /^(#mapa-publico$|#incidencia-[a-z0-9-]{1,32}(?:~comunicado-[1-9][0-9]{0,9})?$)/i.test(hash)
+        ? participation.dataset.participationMap
+        : ['#como-funciona', '#antes-y-despues'].includes(hash) ? participation.dataset.participationGuide : undefined;
+      if (page) {
+        const target = new URL(page, location.href);
+        target.hash = hash;
+        location.replace(target.href);
+        return true;
+      }
+      return false;
+    };
+    if (forwardMovedSection()) return;
+    window.addEventListener('hashchange', forwardMovedSection);
+  }
   hydratePortalLinks();
   initAdaptiveHeaderAndPopover();
   initIconMicrointeractions();

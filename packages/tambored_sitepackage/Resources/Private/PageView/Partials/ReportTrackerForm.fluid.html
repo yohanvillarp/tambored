@@ -1,0 +1,18 @@
+<form class="cauce-tracker__form" role="search" data-tracker-form>
+    <label class="sr-only" for="cauce-tracker-code-{trackerId}"><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:tracker.inputLabel" /></label>
+    <input
+        id="cauce-tracker-code-{trackerId}"
+        type="search"
+        class="mono"
+        placeholder="{f:translate(key: 'LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:tracker.placeholder')}"
+        autocomplete="off"
+        spellcheck="false"
+        data-tracker-input
+    />
+    <button type="submit" class="cta cta--solid">
+        <f:render partial="Icon" arguments="{name: 'search', size: 17}" />
+        <span><f:translate key="LLL:EXT:tambored_sitepackage/Resources/Private/Language/locallang.xlf:tracker.submit" /></span>
+    </button>
+</form>
+
+<div class="cauce-tracker__stage" data-tracker-stage aria-live="polite" hidden></div>

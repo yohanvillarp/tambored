@@ -1267,6 +1267,16 @@ body:not([data-portal="cauce"]) .flagship-hero {
   color: var(--ink-on-dark-soft);
 }
 
+.cauce-consulta__mode {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+}
+
+[data-participation-summary] {
+  padding-block: 1.5rem;
+}
+
 /* Banda de pulso en Participación */
 .participa-pulse {
   background: var(--surface-stone);

@@ -188,6 +188,8 @@ Las rutas HTTP de transcripción y orientación devuelven `Cache-Control: privat
 
 `countsByScope.ambiente` coincide con `ambiente.total`. El objeto `ambiente` añade los conteos `published`, `in_intervention`, `resolved` y `byCategory`, con claves del catálogo de categorías (`sin_categoria` si falta la referencia). Cada desglose suma el mismo total de reportes ambientales públicos y se puede contrastar con `GET /cauce/api/reports/public?scope=ambiente`. Ver [indicators.md](indicators.md).
 
+`participationByOrigin` entrega `publicTotal` y `countsByStatus` para cada procedencia de la portada de Participación (`operational` y `synthetic`). El archivo histórico oficial queda fuera de ambas series.
+
 ## Seguimiento interno
 
 Estas operaciones no están en el HTTP público. Las usa el backend y la CLI:

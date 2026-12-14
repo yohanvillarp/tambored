@@ -421,6 +421,18 @@ export async function refreshLiveIndicators(): Promise<void> {
 
     containers.forEach((container) => {
       container.dataset.kpiState = 'ready';
+      if (container.hasAttribute('data-participation-summary')) {
+        container.querySelectorAll<HTMLElement>('[data-kpi][data-kpi-origin]').forEach((node) => {
+          const origin = node.dataset.kpiOrigin;
+          if (origin !== 'operational' && origin !== 'synthetic') return;
+          const summary = data.participationByOrigin?.[origin];
+          const key = node.dataset.kpi ?? '';
+          const count = key === 'publicTotal' ? summary?.publicTotal : summary?.countsByStatus[key];
+          node.textContent = typeof count === 'number' ? String(count) : '—';
+          if (typeof count === 'number') node.removeAttribute('title');
+        });
+        return;
+      }
       Object.entries(values).forEach(([key, value]) => {
         container.querySelectorAll<HTMLElement>(`[data-kpi="${key}"]`).forEach((el) => {
           el.textContent = value === null ? '—' : String(value);

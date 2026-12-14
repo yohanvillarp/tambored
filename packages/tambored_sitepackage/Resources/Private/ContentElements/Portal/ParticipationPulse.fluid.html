@@ -1,20 +1,31 @@
-<section class="participa-pulse" data-cauce-live-indicators aria-label="Resumen de reportes en Tambopata">
+<section class="participa-pulse" data-cauce-live-indicators data-participation-summary aria-labelledby="participation-summary-title">
+    <div class="wrap">
+        <h2 id="participation-summary-title">Indicadores de participación</h2>
+        <p>Datos de los reportes registrados en Cauce para Tambopata. Las cifras operativas y simuladas se presentan por separado del archivo histórico oficial.</p>
+    </div>
     <div class="wrap participa-pulse__grid">
         <div class="participa-pulse__item">
             <span class="participa-pulse__label">Reportes públicos</span>
-            <span class="participa-pulse__value tabular" data-kpi="publicTotal">—</span>
+            <div><span class="participa-pulse__value tabular" data-kpi="publicTotal" data-kpi-origin="operational">—</span> Operativos</div>
+            <div class="field__hint"><span data-kpi="publicTotal" data-kpi-origin="synthetic">—</span> simulados</div>
         </div>
         <div class="participa-pulse__item">
             <span class="participa-pulse__label">En revisión</span>
-            <span class="participa-pulse__value tabular" data-kpi="pending_moderation">—</span>
+            <div><span class="participa-pulse__value tabular" data-kpi="pending_moderation" data-kpi-origin="operational">—</span> Operativos</div>
+            <div class="field__hint"><span data-kpi="pending_moderation" data-kpi-origin="synthetic">—</span> simulados</div>
         </div>
         <div class="participa-pulse__item">
             <span class="participa-pulse__label">En intervención</span>
-            <span class="participa-pulse__value tabular" data-kpi="in_intervention">—</span>
+            <div><span class="participa-pulse__value tabular" data-kpi="in_intervention" data-kpi-origin="operational">—</span> Operativos</div>
+            <div class="field__hint"><span data-kpi="in_intervention" data-kpi-origin="synthetic">—</span> simulados</div>
         </div>
         <div class="participa-pulse__item">
             <span class="participa-pulse__label">Casos resueltos</span>
-            <span class="participa-pulse__value tabular" data-kpi="resolved">—</span>
+            <div><span class="participa-pulse__value tabular" data-kpi="resolved" data-kpi-origin="operational">—</span> Operativos</div>
+            <div class="field__hint"><span data-kpi="resolved" data-kpi-origin="synthetic">—</span> simulados</div>
         </div>
+    </div>
+    <div class="wrap">
+        <f:link.page pageUid="212" section="mapa-publico" class="ed-text-link">Ver mapa público</f:link.page>
     </div>
 </section>

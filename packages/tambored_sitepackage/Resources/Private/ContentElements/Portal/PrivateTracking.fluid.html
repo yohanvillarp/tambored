@@ -1,23 +1,29 @@
-<section id="seguimiento-privado" class="section-band section-band--compact-top">
+<section id="consulta-reporte" class="section-band section-band--compact-top" aria-labelledby="cauce-consulta-title">
     <div class="wrap">
-        <h2>Seguimiento privado</h2>
-        <p>Consulta la recepción y revisión con el comprobante que recibiste al enviar tu reporte. Guárdalo en un lugar privado.</p>
-        <form data-receipt-form method="post" action="/cauce/api/reports/receipt">
-            <label for="cauce-receipt-token">Comprobante privado</label>
-            <div class="field-row">
-                <input id="cauce-receipt-token" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
-                    maxlength="43" pattern="[A-Za-z0-9_-]{43}" required aria-describedby="cauce-receipt-result" />
-                <button type="submit" class="cta cta--solid" disabled="disabled">Consultar</button>
-            </div>
-            <p id="cauce-receipt-result" role="status"></p>
-        </form>
-        <form data-receipt-clarification method="post" action="/cauce/api/reports/receipt/clarify" hidden>
-            <label for="cauce-receipt-note">Aclaración para la revisión</label>
-            <textarea id="cauce-receipt-note" rows="3" maxlength="800" required aria-describedby="cauce-receipt-help"></textarea>
-            <p id="cauce-receipt-help" class="field__hint">Describe la incidencia o aclara su ubicación. Evita incluir datos personales.</p>
-            <button type="submit" class="cta cta--solid">Enviar aclaración</button>
-        </form>
+        <h2 id="cauce-consulta-title">Consulta y seguimiento de reportes</h2>
+        <div id="seguimiento-privado" class="cauce-consulta__mode" aria-labelledby="cauce-seguimiento-privado-title">
+            <h3 id="cauce-seguimiento-privado-title">Seguimiento con comprobante privado</h3>
+            <p>Consulta la recepción y revisión con el comprobante que recibiste al enviar tu reporte. Guárdalo en un lugar privado.</p>
+            <form data-receipt-form method="post" action="/cauce/api/reports/receipt">
+                <label for="cauce-receipt-token">Comprobante privado</label>
+                <div class="field-row">
+                    <input id="cauce-receipt-token" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+                        maxlength="43" pattern="[A-Za-z0-9_-]{43}" required aria-describedby="cauce-receipt-result" />
+                    <button type="submit" class="cta cta--solid" disabled="disabled">Consultar</button>
+                </div>
+                <p id="cauce-receipt-result" role="status"></p>
+            </form>
+            <form data-receipt-clarification method="post" action="/cauce/api/reports/receipt/clarify" hidden>
+                <label for="cauce-receipt-note">Aclaración para la revisión</label>
+                <textarea id="cauce-receipt-note" rows="3" maxlength="800" required aria-describedby="cauce-receipt-help"></textarea>
+                <p id="cauce-receipt-help" class="field__hint">Describe la incidencia o aclara su ubicación. Evita incluir datos personales.</p>
+                <button type="submit" class="cta cta--solid">Enviar aclaración</button>
+            </form>
+        </div>
+        <div id="seguimiento" class="cauce-consulta__mode cauce-tracker" data-cauce-tracker aria-labelledby="cauce-consulta-publica-title">
+            <h3 id="cauce-consulta-publica-title">Consulta pública con código CAU</h3>
+            <p>Consulta el estado, las intervenciones y las evidencias autorizadas de un caso publicado.</p>
+            <f:render partial="ReportTrackerForm" arguments="{trackerId: 'participa'}" />
+        </div>
     </div>
 </section>
-
-<f:render partial="ReportTracker" />

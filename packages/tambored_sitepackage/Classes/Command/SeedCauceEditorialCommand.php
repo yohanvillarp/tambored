@@ -686,52 +686,9 @@ final class SeedCauceEditorialCommand extends Command
                     'secondary_link' => 't3://page?uid=220',
                 ],
             ],
-            // Participación (UID 210) y su guía interior (UID 211)
-            210 => [
-                'participa/home/intro' => [
-                    'CType' => 'cauce_editorial_band',
-                    'surface' => 'stone',
-                    'kicker' => 'Garantías del proceso',
-                    'header' => 'Tu reporte pasa por revisión humana antes de ser público.',
-                    'bodytext' => 'La asistencia con IA propone categoría y redacción para ahorrarte tiempo, pero tú confirmas cada campo y el equipo editorial revisa la evidencia antes de publicarla en el mapa.',
-                    'primary_label' => 'Cómo participar paso a paso',
-                    'primary_link' => 't3://page?uid=211',
-                    'secondary_label' => 'Ver indicadores en Transparencia',
-                    'secondary_link' => 't3://page?uid=220',
-                ],
-            ],
+            // Guía interior de Participación
             211 => [
-                'participa/como-participar/intro' => [
-                    'CType' => 'cauce_editorial_band',
-                    'surface' => 'paper',
-                    'kicker' => 'Guía ciudadana',
-                    'header' => 'Cómo enviar un reporte claro y seguir su atención.',
-                    'bodytext' => 'Sigue cuatro pasos simples para registrar una incidencia en Puerto Maldonado y recibir tu código de seguimiento.',
-                    'primary_label' => 'Abrir formulario de reporte',
-                    'primary_link' => 't3://page?uid=210#estudio-reporte',
-                    'items' => [
-                        [
-                            'title' => '1. Sube una fotografía real',
-                            'body' => 'Procura enfocar el problema urbano o ambiental evitando rostros y placas visibles.',
-                            'icon' => 'portal-participa',
-                        ],
-                        [
-                            'title' => '2. Revisa y corrige la propuesta',
-                            'body' => 'Ajusta la categoría, el título y el resumen con tus propias palabras.',
-                            'icon' => 'ai-sparkle',
-                        ],
-                        [
-                            'title' => '3. Ubica el punto en el mapa',
-                            'body' => 'Confirma la ubicación aproximada en Tambopata y marca tu consentimiento.',
-                            'icon' => 'map-pin',
-                        ],
-                        [
-                            'title' => '4. Guarda tu comprobante privado',
-                            'body' => 'Usa el comprobante para saber si el reporte sigue en revisión o requiere información. El código CAU sirve para consultar el caso cuando se publique.',
-                            'icon' => 'shield-check',
-                        ],
-                    ],
-                ],
+                'participa/como-participar/intro' => require __DIR__ . '/../../Configuration/Seed/ParticipationGuide.php',
             ],
 
             // Transparencia (UID 220), Servicios (UID 230) y Ambiente (UID 13)

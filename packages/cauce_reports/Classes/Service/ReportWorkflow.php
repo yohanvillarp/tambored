@@ -733,6 +733,7 @@ final class ReportWorkflow
             ->where($query->expr()->in('provenance', $query->createNamedParameter(['operational', 'synthetic', 'historical'], Connection::PARAM_STR_ARRAY)))
             ->executeQuery()->fetchAllAssociative();
         $countsByProvenance = ['operational' => 0, 'synthetic' => 0, 'historical' => 0];
+        $participationRows = ['operational' => [], 'synthetic' => []];
         $rows = [];
         foreach ($allRows as $row) {
             $prov = (string)$row['provenance'];
@@ -742,11 +743,16 @@ final class ReportWorkflow
             if ($prov === 'operational' || $prov === 'synthetic') {
                 $row['category'] = $categories[$row['category']] ?? 'sin_categoria';
                 $rows[] = $row;
+                $participationRows[$prov][] = $row;
             }
         }
         $summary = IndicatorSummary::fromRows($rows);
         $summary['countsByProvenance'] = $countsByProvenance;
         $summary['includesSynthetic'] = $countsByProvenance['synthetic'] > 0;
+        $summary['participationByOrigin'] = array_map(static function (array $originRows): array {
+            $indicators = IndicatorSummary::fromRows($originRows);
+            return array_intersect_key($indicators, ['publicTotal' => true, 'countsByStatus' => true]);
+        }, $participationRows);
         return $summary;
     }
 

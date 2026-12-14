@@ -1,4 +1,5 @@
-<section class="portal-masthead portal-masthead--compact portal-masthead--participa">
+<section class="portal-masthead portal-masthead--compact portal-masthead--participa"
+    data-participation-map="{f:uri.page(pageUid: 212)}" data-participation-guide="{f:uri.page(pageUid: 211)}">
     <div class="wrap portal-masthead__grid">
         <div>
             <span class="kicker" data-motion-hero><f:if condition="{data.tx_tambored_kicker}"><f:then>{data.tx_tambored_kicker}</f:then><f:else>{settings.cauce.portalEyebrow}</f:else></f:if></span>
@@ -8,7 +9,8 @@
             <p class="portal-masthead__lead"><f:if condition="{data.bodytext}"><f:then>{data.bodytext}</f:then><f:else>{settings.cauce.portalLead}</f:else></f:if></p>
             <div class="portal-masthead__actions">
                 <a class="cta cta--solid" href="#estudio-reporte">Reportar incidencia</a>
-                <a class="cta cta--outline" href="#mapa-publico">Ver mapa público</a>
+                <a class="cta cta--outline" href="#consulta-reporte">Consultar reporte</a>
+                <f:link.page pageUid="212" section="mapa-publico" class="cta cta--outline">Ver mapa público</f:link.page>
             </div>
         </div>
     </div>

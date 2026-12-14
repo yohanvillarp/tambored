@@ -4,6 +4,10 @@ interface PublicIndicators {
   countsByScope: Record<string, number>;
   includesSynthetic?: boolean;
   countsByProvenance?: Record<string, number>;
+  participationByOrigin?: Record<'operational' | 'synthetic', {
+    publicTotal: number;
+    countsByStatus: Record<string, number>;
+  }>;
   publicByScopeStatus?: Record<string, Record<string, number>>;
   ambiente?: { total: number; published: number; in_intervention: number; resolved: number };
 }

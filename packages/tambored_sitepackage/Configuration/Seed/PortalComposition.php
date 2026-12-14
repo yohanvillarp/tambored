@@ -27,12 +27,13 @@ return [
     ],
     210 => [
         'participa/composition/heading' => $component('cauce_participa_heading'),
-        'participa/composition/pulse' => $component('cauce_participa_pulse'),
         'participa/composition/report-form' => $component('cauce_report_form'),
         'participa/composition/tracking' => $component('cauce_private_tracking'),
-        'participa/composition/map' => $component('cauce_public_map'),
+        'participa/composition/pulse' => $component('cauce_participa_pulse'),
+    ],
+    211 => [
         'participa/composition/story' => $component('cauce_participation_story'),
-        'participa/composition/comparison' => $component('cauce_evidence_comparison'),
+        'participa/composition/comparison' => $component('cauce_evidence_comparison') + ['append' => true],
     ],
     212 => [
         'participa/map/composition/map' => $component('cauce_public_map'),
