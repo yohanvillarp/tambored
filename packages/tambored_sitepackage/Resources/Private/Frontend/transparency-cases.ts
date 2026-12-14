@@ -1,7 +1,7 @@
 import { CATEGORY_LABELS } from './public-report-data';
 import { reportActorLabel } from './report-actors';
 import { animateFeedbackReveal } from './motion';
-import { link, node, setOptions } from './transparency-data';
+import { date, link, node, reveal, setOptions } from './transparency-data';
 
 interface PublicCase {
   publicCode: string;
@@ -11,7 +11,7 @@ interface PublicCase {
   category: string;
   scope: string;
   simulated: boolean;
-  history?: { from: string; to: string; actor: string; note: string }[];
+  history?: { from: string; to: string; actor: string; date: string | null }[];
   intervention?: { summary: string; status: string } | null;
 }
 
@@ -69,7 +69,7 @@ export function initTransparencyCases(root: HTMLElement, states: Record<string, 
     prev.disabled = page === 1;
     next.disabled = page === pages;
     count.textContent = visible.length
-      ? `${visible.length} casos públicos · Página ${page} de ${pages}`
+      ? `${visible.length} ${visible.length === 1 ? 'caso público' : 'casos públicos'} · Página ${page} de ${pages}`
       : 'Sin casos públicos para estos filtros.';
     list.replaceChildren(...visible.slice((page - 1) * size, page * size).map(report => {
       const button = node('button', '', 'trans-record');
@@ -97,8 +97,8 @@ export function initTransparencyCases(root: HTMLElement, states: Record<string, 
     content.replaceChildren(title(report.title), node('p', 'Cargando historial público…'));
     if (userAction || location.hash === '#trazabilidad') {
       const mobile = matchMedia('(max-width: 760px)').matches;
-      if (mobile || userAction) stage.scrollIntoView({ block: 'nearest' });
-      if (userAction) stage.focus({ preventScroll: true });
+      if (mobile) reveal(stage, userAction);
+      else if (userAction) stage.focus({ preventScroll: true });
     }
     try {
       const url = new URL(`/cauce/api/reports/${encodeURIComponent(report.publicCode)}`, location.origin);
@@ -116,19 +116,23 @@ export function initTransparencyCases(root: HTMLElement, states: Record<string, 
         for (const event of events) {
           const item = node('li');
           const label = node('strong', states[event.to] ?? event.to);
-          const from = event.from && event.from !== event.to ? states[event.from] : '';
           const actor = reportActorLabel(event.actor);
+          const eventDate = date(event.date);
+          if (eventDate && event.date) {
+            const time = node('time', eventDate);
+            time.dateTime = event.date;
+            item.append(time);
+          }
           item.append(label);
-          if (from || actor) item.append(node('small', [from ? `Desde ${from.toLowerCase()}` : '', actor].filter(Boolean).join(' · ')));
-          if (event.note) item.append(node('p', event.note));
+          if (actor) item.append(node('small', actor));
           history.append(item);
         }
         content.append(node('h4', 'Eventos registrados'), history);
       } else {
         content.append(node('p', 'Este expediente carece de eventos de historial publicados.', 'trans-note'));
       }
-      if (detail.intervention?.summary) {
-        content.append(node('h4', 'Intervención registrada'), node('p', detail.intervention.summary));
+      if (detail.intervention) {
+        content.append(node('p', 'La intervención registrada se puede consultar en Participación.', 'trans-note'));
       }
       const participation = document.querySelector<HTMLAnchorElement>('a[data-cauce-portal="participa"][href]');
       if (participation) {
@@ -152,8 +156,8 @@ export function initTransparencyCases(root: HTMLElement, states: Record<string, 
 
   root.querySelector('[data-trace-back]')!.addEventListener('click', () => {
     root.dataset.mobileDetail = 'false';
-    (opener ?? query).focus();
-    browser.scrollIntoView({ block: 'nearest' });
+    reveal(browser);
+    (opener?.isConnected ? opener : query).focus({ preventScroll: true });
   });
   for (const field of [query, origin, status, category]) {
     field.addEventListener(field === query ? 'input' : 'change', () => {

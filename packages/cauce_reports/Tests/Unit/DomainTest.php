@@ -12,10 +12,23 @@ use Cauce\Reports\Domain\IndicatorSummary;
 use Cauce\Reports\Domain\PdfCitations;
 use Cauce\Reports\Domain\ReportEvidence;
 use Cauce\Reports\Domain\ReportStatus;
+use Cauce\Reports\Domain\TerritorialDatasets;
 use PHPUnit\Framework\TestCase;
 
 final class DomainTest extends TestCase
 {
+    public function testTerritorialAggregatesRespectCoverageAndUnits(): void
+    {
+        $datasets = array_column(TerritorialDatasets::bySourceUrl(), null, 'publisher');
+        foreach ($datasets as $dataset) {
+            self::assertSame($dataset['total'], array_sum((array)$dataset['byProvince']));
+        }
+        self::assertArrayNotHasKey('Melgar', (array)$datasets['OEFA']['byProvince']);
+        self::assertSame($datasets['INDECI']['total'], array_sum((array)$datasets['INDECI']['byMonth']));
+        self::assertArrayNotHasKey('byMonth', $datasets['MININTER']);
+        self::assertArrayHasKey('Extorsión', (array)$datasets['MININTER']['byCategory']);
+    }
+
     public function testPdfCitationMustMatchItsPhysicalPage(): void
     {
         $citation = ['page' => 2, 'quote' => "Hay 8 tramos\npriorizados"];

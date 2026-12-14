@@ -1,18 +1,19 @@
 <f:if condition="{scope} == 'transparencia'"><f:asset.css identifier="cauce-transparency" href="EXT:tambored_sitepackage/Resources/Public/Css/transparency.css" /></f:if>
 <f:variable name="searchTheme"><f:if condition="{scope} == 'transparencia'">trans-assistance</f:if></f:variable>
+<f:variable name="queryPlaceholder"><f:if condition="{scope} == 'transparencia'"><f:then>Tema, dato o pregunta</f:then><f:else>Escribe qué buscas sin datos personales</f:else></f:if></f:variable>
 <section class="section {searchTheme}" aria-labelledby="resource-search-{instance}">
     <div class="wrap resource-search">
         <div class="search-sheet__title-wrap" style="margin-bottom:0.65rem;">
             <h2 id="resource-search-{instance}" style="margin:0;">{heading}</h2>
-            <span class="cauce-ai-badge" title="Prioriza búsqueda directa; usa orientación inteligente solo ante consultas ambiguas">
+            <f:if condition="{scope} != 'transparencia'"><span class="cauce-ai-badge" title="Prioriza búsqueda directa; usa orientación inteligente solo ante consultas ambiguas">
                 <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5l1.6 4.4L14 7.5l-4.4 1.6L8 13.5l-1.6-4.4L2 7.5l4.4-1.6L8 1.5Z" fill="currentColor"/></svg>
                 <span>Orientación disponible</span>
-            </span>
+            </span></f:if>
         </div>
         <form data-resource-search="{scope}" method="post" action="/cauce/api/assist">
             <label for="resource-search-query-{instance}">{label}</label>
             <div class="resource-search__row">
-                <input id="resource-search-query-{instance}" name="query" type="search" maxlength="240" required autocomplete="off" placeholder="Escribe qué buscas sin datos personales">
+                <input id="resource-search-query-{instance}" name="query" type="search" maxlength="240" required autocomplete="off" placeholder="{queryPlaceholder}">
                 <button class="btn-solid" type="submit">Buscar</button>
             </div>
             <f:if condition="{scope} == 'transparencia'">
@@ -45,13 +46,12 @@
                 </div>
             </f:if>
             <div class="resource-search__meta">
-                <span class="resource-search__hint">Búsqueda directa en contenidos publicados; asistencia inteligente solo ante consultas ambiguas.</span>
+                <span class="resource-search__hint"><f:if condition="{scope} == 'transparencia'"><f:then>Busca fragmentos publicados sin incluir datos personales.</f:then><f:else>Búsqueda directa en contenidos publicados; asistencia inteligente solo ante consultas ambiguas.</f:else></f:if></span>
                 <label class="resource-search__assist">
                     <f:if condition="{scope} == 'transparencia'">
-                        <f:then><input type="checkbox" name="directOnly" checked="checked" /></f:then>
-                        <f:else><input type="checkbox" name="directOnly" /></f:else>
+                        <f:then><input type="checkbox" name="allowAssistance" /> Permitir orientación si la búsqueda es ambigua</f:then>
+                        <f:else><input type="checkbox" name="directOnly" /> Solo búsqueda directa</f:else>
                     </f:if>
-                    Solo búsqueda directa
                 </label>
             </div>
         </form>

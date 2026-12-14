@@ -123,7 +123,7 @@ Lista hasta 20 comunicados publicados cuyo reporte sigue siendo público. El ord
 
 ## `GET /cauce/api/reports/{publicCode}`
 
-Detalle de un reporte público: los mismos campos de la lista, más `history` (`from`, `to`, `actor`, `note`) e `intervention` (`summary`, `status`) o `null`. Un código pendiente o desconocido responde 404. La consulta es operativa por defecto. `?scenario=synthetic` permite abrir un caso simulado que esté publicado. Su ficha identifica la simulación y omite los enlaces a evidencias.
+Detalle de un reporte público: los mismos campos de la lista, más `history` (`from`, `to`, `actor`, `note`, `date`) e `intervention` (`summary`, `status`) o `null`. `date` es la fecha local de Perú del evento registrado (`AAAA-MM-DD` o `null`). Un código pendiente o desconocido responde 404. La consulta es operativa por defecto. `?scenario=synthetic` permite abrir un caso simulado que esté publicado. Su ficha identifica la simulación y omite los enlaces a evidencias.
 
 ## `GET /cauce/api/reports/{publicCode}/evidence/{role}`
 
@@ -155,7 +155,7 @@ La respuesta 200 usa el sobre de [ai.md](ai.md). Un éxito en vivo tiene `propos
 
 Lista documentos con `identifier`, `title`, `summary`, `simulated`, `fileUrl` y `findings` (`claim`, `page`, `quote`). `page` indica la página física del PDF, contando desde 1. Las citas verificadas se vinculan al archivo en FAL mediante su UID y huella. `simulated` identifica los datos de referencia del documento aunque las citas se hayan comprobado en el PDF.
 
-`resourceType` distingue `pdf`, `external` y `dataset`. `fileUrl` y las citas solo se ofrecen para un PDF verificable en FAL. Los conjuntos validados añaden `dataset` con fuente, cobertura, periodo, unidad, descarga original y agregados disponibles. `sourceUrl` conserva la referencia original.
+`resourceType` distingue `pdf`, `external` y `dataset`. `fileUrl` y las citas solo se ofrecen para un PDF verificable en FAL. Los conjuntos validados añaden `dataset` con fuente, cobertura, periodo, unidad, descarga original y agregados disponibles. Incluye el total territorial y la distribución provincial, con dimensiones adicionales cuando están documentadas. Los registros fuera del ámbito se cuentan en `outsideCoverage` y los identificadores ausentes o repetidos en `omitted`, cuando corresponda. `sourceUrl` conserva la referencia original.
 
 `GET /cauce/api/documents/{identifier}/file` devuelve el PDF original con `Content-Type: application/pdf`. La búsqueda documental puede devolver `documentIdentifier` y `page` para llevar a la lectura y, cuando corresponda, al fragmento de un PDF.
 

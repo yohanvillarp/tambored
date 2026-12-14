@@ -2,7 +2,6 @@
 <section class="section-band trans-sheet" data-trans-overview>
     <div class="wrap">
         <div class="trans-section-head">
-            <p class="trans-eyebrow">Registro de Participación</p>
             <h2><f:if condition="{data.header}"><f:then>{data.header}</f:then><f:else>Actividad registrada en Cauce</f:else></f:if></h2>
             <p><f:if condition="{data.subheader}"><f:then>{data.subheader}</f:then><f:else>Los reportes recibidos incluyen los casos que aún están en revisión. Un caso entra al registro público cuando lo aprueba Moderación.</f:else></f:if></p>
         </div>
@@ -13,18 +12,17 @@
         </dl>
         <p data-overview-status role="status">Cargando indicadores…</p>
         <p class="trans-note" data-overview-demo hidden></p>
-        <div class="trans-index">
+        <div class="trans-index trans-overview-index">
             <section>
                 <h3>Fuentes territoriales</h3>
-                <p>Conjuntos y referencias publicados por sus entidades responsables.</p>
+                <p class="trans-note">Cada conjunto conserva su propia unidad y periodo.</p>
                 <ul class="trans-index-list" data-overview-sources></ul>
             </section>
             <section>
                 <h3>Lecturas del repositorio</h3>
-                <p>Documentos con fecha de publicación registrada o disponibles para lectura en PDF.</p>
                 <ul class="trans-index-list" data-overview-documents></ul>
                 <f:for each="{transparencyTools}" as="tool">
-                    <f:if condition="{tool.documentRoom}"><a class="trans-link" data-trans-library-link href="{tool.link}">Abrir la biblioteca <span aria-hidden="true">↗</span></a></f:if>
+                    <f:if condition="{tool.documentRoom}"><span data-trans-library-link="{tool.link}" hidden></span></f:if>
                 </f:for>
             </section>
         </div>

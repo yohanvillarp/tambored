@@ -5,6 +5,11 @@
 <f:if condition="{page.pageRecord.uid} == 212 || {page.pageRecord.uid} == 221 || {page.pageRecord.uid} == 222 || {page.pageRecord.uid} == 231 || {page.pageRecord.uid} == 241">
     <f:variable name="isFunctionalInterior" value="1" />
 </f:if>
+<f:if condition="{site.identifier} == 'transparencia'">
+    <f:variable name="isFunctionalInterior" value="0" />
+    <f:variable name="pageHeadTheme" value="trans-page-head" />
+    <f:asset.css identifier="cauce-transparency" href="EXT:tambored_sitepackage/Resources/Public/Css/transparency.css" />
+</f:if>
 
 <main id="contenido-principal" class="{f:if(condition: isFunctionalInterior, then: 'interior-functional', else: 'interior-editorial')}">
     <f:if condition="{isFunctionalInterior}">
@@ -12,7 +17,7 @@
             <h1 class="sr-only">{page.pageRecord.title}</h1>
         </f:then>
         <f:else>
-            <header class="page-head">
+            <header class="page-head {pageHeadTheme}">
                 <div class="wrap page-head__inner">
                     <h1>{page.pageRecord.title}</h1>
                     <f:if condition="{page.pageRecord.subtitle}">

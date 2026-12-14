@@ -11,7 +11,15 @@ export interface TerritorialDataset {
   unit: string;
   coverage: string;
   downloadUrl: string;
+  importedOn: string;
+  total: number;
+  cutoffs?: string[];
   byProvince: Record<string, number>;
+  byCategory?: Record<string, number>;
+  byMonth?: Record<string, number>;
+  characteristics?: { label: string; count: number; recorded: number }[];
+  outsideCoverage?: number;
+  omitted?: number;
 }
 
 export interface PublishedDocument {
@@ -49,6 +57,11 @@ export const number = new Intl.NumberFormat('es-PE');
 export const date = (value: string | null) => value && /^\d{4}-\d{2}-\d{2}$/.test(value)
   ? new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value + 'T00:00:00Z'))
   : '';
+
+export function reveal(target: HTMLElement, focus = false): void {
+  target.scrollIntoView({ block: 'start', behavior: 'instant' });
+  if (focus) target.focus({ preventScroll: true });
+}
 
 export function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = ''): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);

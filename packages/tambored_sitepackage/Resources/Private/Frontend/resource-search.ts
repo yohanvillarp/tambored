@@ -256,7 +256,7 @@ export function initResourceSearch(): void {
       container.replaceChildren(...topics.map(topic => {
         const chip = document.createElement('button');
         chip.type = 'button';
-        chip.className = 'cta cta--outline';
+        chip.className = 'trans-topic';
         chip.textContent = topic;
         chip.addEventListener('click', () => { if (input) { input.value = topic; input.focus(); } });
         return chip;
@@ -289,7 +289,7 @@ export function initResourceSearch(): void {
             scope: form.dataset.resourceSearch,
             portalOnly: data.get('portalOnly') === 'current',
             query,
-            assisted: !data.has('directOnly'),
+            assisted: form.dataset.resourceSearch === 'transparencia' ? data.has('allowAssistance') : !data.has('directOnly'),
             visitMinutes: Number(data.get('visitMinutes') || 0),
             landOnly: data.has('landOnly'),
           }),

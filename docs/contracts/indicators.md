@@ -37,3 +37,5 @@ Los campos de primer nivel describen exclusivamente la actividad operativa. `rec
 `participationByOrigin` contiene el mismo cálculo para `operational` y `synthetic`. Para comprobar su total público, filtra `GET /cauce/api/reports/public` por la procedencia correspondiente. Los registros de prueba, referencias y reportes borrados quedan fuera de ambas series.
 
 `historicalBySource` cuenta los registros históricos importados por conjunto oficial. La biblioteca documental conserva los metadatos, cobertura, unidades y enlaces originales de cada fuente. Las unidades de conjuntos diferentes se presentan por separado.
+
+Las tablas territoriales de Transparencia usan los agregados de `dataset` en el contrato documental. OEFA cuenta áreas por identificador de unidad fiscalizable. INDECI cuenta códigos de emergencia. Ambos se restringen al departamento indicado en el extracto. MININTER suma las denuncias del agregado provincial y presenta las modalidades conservadas, sin deduplicación a nivel de denuncia ni serie mensual. Los conteos territoriales depurados pueden diferir del número de filas históricas importadas.

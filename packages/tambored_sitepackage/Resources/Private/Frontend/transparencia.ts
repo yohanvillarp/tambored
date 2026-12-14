@@ -1,6 +1,6 @@
 import { getPublicIndicators } from './public-indicators';
 import { CATEGORY_LABELS } from './public-report-data';
-import { date, getDocuments, link, node, number, type PublishedDocument } from './transparency-data';
+import { date, getDocuments, link, node, number, type PublishedDocument, type TerritorialDataset } from './transparency-data';
 import { initTransparencyCases } from './transparency-cases';
 import { initDocumentLibrary } from './transparency-library';
 
@@ -48,19 +48,26 @@ function initOverview(root: HTMLElement): void {
   }).catch(() => { status.textContent = 'Los indicadores están temporalmente fuera de servicio.'; });
   const sources = root.querySelector('[data-overview-sources]')!;
   const recent = root.querySelector('[data-overview-documents]')!;
-  const library = root.querySelector<HTMLAnchorElement>('[data-trans-library-link]')?.href;
+  const library = root.querySelector<HTMLElement>('[data-trans-library-link]')?.dataset.transLibraryLink;
   const row = (title: string, meta: string, anchor: HTMLAnchorElement | null) => {
     const item = node('li');
     item.append(node('small', meta), anchor ?? node('strong', title));
     return item;
   };
   void getDocuments().then(items => {
-    const sourcesFound = items.filter(doc => doc.dataset !== null);
+    const sourcesFound = items.flatMap(doc => doc.dataset ? [{ doc, dataset: doc.dataset }] : []);
     const recentFound = items.filter(doc => doc.resourceType !== 'dataset')
-      .sort((a, b) => (b.issuedOn ?? '').localeCompare(a.issuedOn ?? '')).slice(0, 3);
-    sources.replaceChildren(...(sourcesFound.length ? sourcesFound.map(doc => row(
-      doc.title, doc.dataset?.publisher ?? doc.issuer, documentLink(doc, library),
-    )) : [node('li', 'Aún no hay fuentes territoriales publicadas.')]));
+      .sort((a, b) => Number(a.simulated) - Number(b.simulated) || (b.issuedOn ?? '').localeCompare(a.issuedOn ?? '')).slice(0, 3);
+    sources.replaceChildren(...(sourcesFound.length ? sourcesFound.map(({ doc, dataset }) => {
+      const item = node('li');
+      const figure = node('p', '', 'trans-source-summary');
+      figure.append(node('strong', number.format(dataset.total)), node('span', dataset.unit));
+      const label = documentLink(doc, library);
+      if (label) label.textContent = dataset.publisher;
+      item.append(label ?? node('strong', dataset.publisher), figure,
+        node('small', dataset.cutoffs?.length ? `Corte: ${dataset.cutoffs.map(date).join(', ')}` : dataset.period));
+      return item;
+    }) : [node('li', 'Aún no hay fuentes territoriales publicadas.')]));
     recent.replaceChildren(...(recentFound.length ? recentFound.map(doc => row(
       doc.title, date(doc.issuedOn) || (doc.simulated ? 'Documento simulado' : 'Referencia externa'), documentLink(doc, library),
     )) : [node('li', 'Aún no hay documentos publicados.')]));
@@ -71,22 +78,94 @@ function initOverview(root: HTMLElement): void {
 
 function distribution(el: HTMLElement, rows: [string, number][]): void {
   const total = rows.reduce((sum, [, count]) => sum + count, 0);
+  if (!total) {
+    el.textContent = 'Sin casos públicos para esta selección.';
+    return;
+  }
+  const showPercentages = total >= 10;
   const list = node('ul', '', 'trans-bars');
   for (const [label, count] of rows) {
-    const ratio = total ? count / total * 100 : 0;
+    const ratio = count / total * 100;
     const row = node('li');
     const line = node('div');
-    line.append(node('span', label), node('strong', `${number.format(count)} · ${Math.round(ratio)} %`));
-    const track = node('span', '', 'trans-bars__track');
-    track.setAttribute('aria-hidden', 'true');
-    const fill = node('span');
-    fill.style.inlineSize = `${ratio}%`;
-    track.append(fill);
-    row.append(line, track);
+    line.append(node('span', label), node('strong', number.format(count) + (showPercentages ? ` · ${Math.round(ratio)} %` : '')));
+    row.append(line);
+    if (showPercentages) {
+      const track = node('span', '', 'trans-bars__track');
+      track.setAttribute('aria-hidden', 'true');
+      const fill = node('span');
+      fill.style.inlineSize = `${ratio}%`;
+      track.append(fill);
+      row.append(track);
+    }
     list.append(row);
   }
-  el.replaceChildren(node('p', total ? `Base: ${number.format(total)} casos públicos` : 'Sin casos públicos para esta selección.', 'trans-note'));
-  if (total) el.append(list);
+  const base = total === 1 ? '1 caso público' : `${number.format(total)} casos públicos`;
+  el.replaceChildren(node('p', showPercentages ? base : `${base}. Se muestran conteos por el tamaño del conjunto.`, 'trans-note'), list);
+}
+
+const month = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+function sourceTable(label: string, rows: [string, number | string][], unit: string): HTMLElement {
+  const table = node('table', '', 'trans-data-table');
+  table.append(node('caption', label));
+  const head = table.createTHead().insertRow();
+  for (const label of ['Detalle', unit]) {
+    const cell = node('th', label);
+    cell.scope = 'col';
+    head.append(cell);
+  }
+  const body = table.createTBody();
+  for (const [label, count] of rows) {
+    const row = body.insertRow();
+    const cell = node('th', label);
+    cell.scope = 'row';
+    row.append(cell, node('td', typeof count === 'number' ? number.format(count) : count));
+  }
+  return table;
+}
+
+function sourceAnalysis(doc: PublishedDocument, dataset: TerritorialDataset): HTMLElement {
+  const section = node('article', '', 'trans-source');
+  const heading = node('div', '', 'trans-source-heading');
+  const period = dataset.cutoffs?.length ? `Corte: ${dataset.cutoffs.map(date).join(', ')}` : dataset.period;
+  const caption = node('div');
+  caption.append(node('p', dataset.publisher, 'trans-eyebrow'), node('h4', doc.title),
+    node('p', `${dataset.coverage} · ${period}`, 'trans-note'));
+  const figure = node('p', '', 'trans-source-summary');
+  figure.append(node('strong', number.format(dataset.total)), node('span', dataset.unit));
+  heading.append(caption, figure);
+  section.append(heading);
+  const tables = node('div', '', 'trans-source-tables');
+  if (Object.keys(dataset.byProvince).length) {
+    tables.append(sourceTable('Distribución por provincia', Object.entries(dataset.byProvince), dataset.unit));
+  }
+  if (dataset.byCategory && Object.keys(dataset.byCategory).length) {
+    const categoryLabel = dataset.publisher === 'MININTER' ? 'Modalidades del agregado' : dataset.publisher === 'INDECI' ? 'Peligros registrados' : 'Categoría del inventario';
+    tables.append(sourceTable(categoryLabel, Object.entries(dataset.byCategory), dataset.unit));
+  }
+  if (dataset.characteristics?.length) {
+    tables.append(sourceTable('Características consignadas', dataset.characteristics.map(item => [
+      item.label, item.recorded ? `${number.format(item.count)} de ${number.format(item.recorded)}` : 'Sin dato',
+    ]), 'Respuestas afirmativas'));
+  }
+  if (dataset.byMonth && Object.keys(dataset.byMonth).length) {
+    tables.append(sourceTable('Meses con registros', Object.entries(dataset.byMonth)
+      .map(([value, count]) => [month.format(new Date(`${value}-01T00:00:00Z`)), count]), dataset.unit));
+  }
+  section.append(tables);
+  if (dataset.publisher === 'MININTER') {
+    section.append(node('p', 'El extracto contiene totales agregados. Su estructura no permite comprobar duplicados a nivel de denuncia ni reconstruir periodos mensuales.', 'trans-note'));
+  }
+  if (dataset.outsideCoverage || dataset.omitted) {
+    const notes = [];
+    if (dataset.outsideCoverage) notes.push(`${number.format(dataset.outsideCoverage)} ${dataset.outsideCoverage === 1 ? 'fila fuera' : 'filas fuera'} de Madre de Dios`);
+    if (dataset.omitted) notes.push(`${number.format(dataset.omitted)} ${dataset.omitted === 1 ? 'fila duplicada o sin identificador' : 'filas duplicadas o sin identificador'}`);
+    section.append(node('p', `Fuera del cálculo: ${notes.join('; ')}.`, 'trans-note'));
+  }
+  const original = link(doc.sourceUrl, 'Consultar fuente oficial ↗');
+  if (original) section.append(original);
+  return section;
 }
 
 function initIndicators(root: HTMLElement): void {
@@ -127,26 +206,9 @@ function initIndicators(root: HTMLElement): void {
     render();
   }).catch(() => { status.textContent = 'No se pudieron cargar los indicadores operativos.'; });
 
-  void Promise.all([publicData, getDocuments()]).then(([data, items]) => {
-    const datasets = items.filter(doc => doc.dataset);
-    historical.replaceChildren(...(datasets.length ? datasets.map(doc => {
-      const dataset = doc.dataset!;
-      const unit = dataset.unit;
-      const section = node('article', '', 'trans-source');
-      section.append(node('p', dataset.publisher, 'trans-eyebrow'), node('h4', doc.title),
-        node('p', `${dataset.coverage} · ${dataset.period}`, 'trans-note'));
-      if (dataset.historicalPrefix !== null) {
-        const count = data.historicalBySource[dataset.historicalPrefix] ?? 0;
-        section.append(node('p', `${number.format(count)} ${unit} en el extracto importado.`, 'trans-source__figure'));
-      } else if (Object.keys(dataset.byProvince).length) {
-        const list = node('dl', '', 'trans-source__series');
-        countRows(list, Object.entries(dataset.byProvince));
-        section.append(node('p', 'Unidad: denuncias registradas por provincia, según el extracto agregado.'), list);
-      }
-      const original = link(doc.sourceUrl, 'Consultar fuente oficial ↗');
-      if (original) section.append(original);
-      return section;
-    }) : [node('p', 'Aún no hay conjuntos oficiales publicados.')]));
+  void getDocuments().then(items => {
+    const datasets = items.flatMap(doc => doc.dataset ? [sourceAnalysis(doc, doc.dataset)] : []);
+    historical.replaceChildren(...(datasets.length ? datasets : [node('p', 'Aún no hay conjuntos oficiales publicados.')]));
   }).catch(() => { historical.textContent = 'No se pudieron consultar los conjuntos oficiales.'; });
 }
 

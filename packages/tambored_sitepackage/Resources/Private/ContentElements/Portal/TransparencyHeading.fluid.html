@@ -4,7 +4,6 @@
         <p class="trans-eyebrow">{settings.cauce.portalEyebrow}</p>
         <h1><f:if condition="{data.header}"><f:then>{data.header}</f:then><f:else>{settings.cauce.portalHeadline}</f:else></f:if></h1>
         <p class="trans-lead"><f:if condition="{data.bodytext}"><f:then>{data.bodytext}</f:then><f:else>{settings.cauce.portalLead}</f:else></f:if></p>
-        <p>Cauce es una organización independiente. Los registros de Participación y las fuentes de entidades públicas se identifican por separado.</p>
         <nav class="trans-links" aria-label="Herramientas de Transparencia">
             <f:for each="{transparencyTools}" as="tool">
                 <a class="trans-link" href="{tool.link}">{tool.title}<span aria-hidden="true"> ↗</span></a>

@@ -916,7 +916,7 @@ final class ReportWorkflow
             return [
                 'identifier' => $row['identifier'],
                 'title' => $row['title'],
-                'summary' => $summary,
+                'summary' => TerritorialDatasets::publicSummary((string)$summary, $dataset),
                 'simulated' => (int)$row['simulated'] === 1,
                 'fileUrl' => $file !== null ? '/cauce/api/documents/' . rawurlencode($row['identifier']) . '/file' : null,
                 'findings' => $findings,
@@ -1114,26 +1114,31 @@ final class ReportWorkflow
     }
 
     /**
-     * @return list<array{from: string, to: string, actor: string, note: string}>
+     * @return list<array<string, mixed>>
      */
     private function history(int $reportUid, bool $publicOnly = false): array
     {
         $query = $this->connectionPool->getQueryBuilderForTable('tx_caucereports_status_event');
-        $query->select('event.from_status', 'event.to_status', 'event.actor', 'event.note')
+        $query->select('event.from_status', 'event.to_status', 'event.actor', 'event.note', 'event.crdate')
             ->from('tx_caucereports_status_event', 'event')
             ->where($query->expr()->eq('event.report', $reportUid))->orderBy('event.uid', 'ASC');
         if ($publicOnly) {
             $query->andWhere($query->expr()->neq('event.actor', $query->createNamedParameter('moderator_edit')));
         } else {
-            $query->addSelect('event.crdate', 'event.citizen_message', 'event.backend_actor', 'account.username')
+            $query->addSelect('event.citizen_message', 'event.backend_actor', 'account.username')
                 ->leftJoin('event', 'be_users', 'account', $query->expr()->eq('event.backend_actor', $query->quoteIdentifier('account.uid')));
         }
-        return array_map(static function (array $row) use ($publicOnly): array {
+        $localTimezone = new \DateTimeZone('America/Lima');
+        return array_map(static function (array $row) use ($publicOnly, $localTimezone): array {
             $event = [
                 'from' => $row['from_status'], 'to' => $row['to_status'], 'actor' => $row['actor'],
                 'note' => !$publicOnly || $row['actor'] === 'editorial' ? (string)$row['note'] : '',
             ];
-            return $publicOnly ? $event : $event + [
+            if ($publicOnly) {
+                $date = (int)$row['crdate'];
+                return $event + ['date' => $date > 0 ? (new \DateTimeImmutable('@' . $date))->setTimezone($localTimezone)->format('Y-m-d') : null];
+            }
+            return $event + [
                 'createdAt' => (int)$row['crdate'],
                 'citizenMessage' => $row['citizen_message'], 'username' => $row['username'], 'backendActor' => (int)$row['backend_actor'],
             ];

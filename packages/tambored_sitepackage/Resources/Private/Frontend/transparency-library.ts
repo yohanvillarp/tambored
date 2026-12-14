@@ -1,8 +1,11 @@
-import { date, getDocuments, link, node, setOptions, type PublishedDocument } from './transparency-data';
+import { date, getDocuments, link, node, reveal, setOptions, type PublishedDocument } from './transparency-data';
 import { animateFeedbackReveal } from './motion';
 
 const formats: Record<string, string> = { dataset: 'Datos abiertos', pdf: 'PDF', external: 'Referencia externa' };
 const provenance = (document: PublishedDocument) => document.simulated ? 'Simulado · Cauce' : 'Fuente externa';
+const recordLabel = (doc: PublishedDocument) => !doc.simulated && doc.resourceType === 'external'
+  ? formats.external
+  : `${formats[doc.resourceType]} · ${provenance(doc)}`;
 const catalogFields: Record<string, (doc: PublishedDocument) => string> = {
   origin: provenance, issuer: doc => doc.issuer, topic: doc => doc.topic,
   year: doc => doc.issuedOn?.slice(0, 4) ?? '', format: doc => formats[doc.resourceType],
@@ -26,9 +29,20 @@ function pdfAt(doc: PublishedDocument, page?: number): string | null {
 function reading(doc: PublishedDocument, heading = 'h3', selection?: DocumentSelection): HTMLElement {
   const body = node('div', '', 'trans-reading');
   const title = heading === 'h4' ? node('h4', doc.title) : node('h3', doc.title);
-  body.append(node('p', `${provenance(doc)} · ${formats[doc.resourceType]}`, 'trans-eyebrow'), title);
-  const metadata = [doc.issuer, doc.topic, date(doc.issuedOn), doc.dataset?.period, doc.documentKind].filter(Boolean);
-  if (metadata.length) body.append(node('p', [...new Set(metadata)].join(' · '), 'trans-note'));
+  body.append(node('p', recordLabel(doc), 'trans-eyebrow'), title);
+  const metadata = node('dl', '', 'trans-document-meta');
+  for (const [label, value] of [
+    ['Entidad', doc.issuer], ['Tema', doc.topic], ['Tipo', doc.documentKind],
+    ['Periodo', doc.dataset?.period], ['Fecha', doc.dataset ? '' : date(doc.issuedOn)],
+    ['Corte', doc.dataset?.cutoffs?.map(date).join(', ')],
+  ]) {
+    if (value) {
+      const item = node('div');
+      item.append(node('dt', label), node('dd', value));
+      metadata.append(item);
+    }
+  }
+  if (metadata.childElementCount) body.append(metadata);
   if (doc.summary) body.append(node('p', doc.summary));
 
   const pdf = link(pdfAt(doc, selection?.page), selection?.page ? `Abrir PDF en la página ${selection.page} ↗` : 'Abrir archivo PDF ↗');
@@ -45,11 +59,12 @@ function reading(doc: PublishedDocument, heading = 'h3', selection?: DocumentSel
   }
 
   if (doc.findings.length && doc.fileUrl) {
+    const showingPage = selection?.page ?? doc.findings[0]?.page;
     const findings = node('ol', '', 'trans-findings');
     for (const finding of doc.findings) {
       if (!Number.isInteger(finding.page) || finding.page < 1 || !finding.quote) continue;
       const text = node('details');
-      text.open = selection?.page === finding.page;
+      text.open = showingPage === finding.page;
       text.append(node('summary', `Página ${finding.page} · ${finding.claim}`), node('blockquote', finding.quote));
       const pageLink = link(pdfAt(doc, finding.page), `Ver página ${finding.page} ↗`);
       if (pageLink) text.append(pageLink);
@@ -81,6 +96,7 @@ export function initDocumentLibrary(root: HTMLElement): void {
   const count = root.querySelector<HTMLElement>('[data-doc-count]')!;
   const query = root.querySelector<HTMLInputElement>('[data-doc-search]')!;
   const filters = [...root.querySelectorAll<HTMLSelectElement>('[data-doc-filter]')];
+  const filterCount = root.querySelector<HTMLElement>('[data-doc-filter-count]')!;
   const prev = root.querySelector<HTMLButtonElement>('[data-doc-prev]')!;
   const next = root.querySelector<HTMLButtonElement>('[data-doc-next]')!;
   const size = 6;
@@ -103,7 +119,11 @@ export function initDocumentLibrary(root: HTMLElement): void {
     const results = filtered();
     const pages = Math.max(1, Math.ceil(results.length / size));
     page = Math.min(page, pages);
-    count.textContent = results.length ? `${results.length} recursos · Página ${page} de ${pages}` : 'Sin resultados para estos filtros.';
+    count.textContent = results.length
+      ? `${results.length} ${results.length === 1 ? 'recurso' : 'recursos'} · Página ${page} de ${pages}`
+      : 'Sin resultados para estos filtros.';
+    const activeFilters = filters.filter(filter => filter.value).length;
+    filterCount.textContent = activeFilters ? `(${activeFilters})` : '';
     prev.disabled = page === 1;
     next.disabled = page === pages;
     list.replaceChildren(...results.slice((page - 1) * size, page * size).map(doc => {
@@ -112,7 +132,7 @@ export function initDocumentLibrary(root: HTMLElement): void {
       button.type = 'button';
       button.dataset.documentId = doc.identifier;
       button.setAttribute('aria-pressed', String(selected === doc.identifier));
-      button.append(node('span', `${formats[doc.resourceType]} · ${provenance(doc)}`, 'trans-eyebrow'), node('strong', doc.title));
+      button.append(node('span', recordLabel(doc), 'trans-eyebrow'), node('strong', doc.title));
       const meta = [doc.issuer, date(doc.issuedOn)].filter(Boolean).join(' · ');
       if (meta) button.append(node('small', meta));
       button.addEventListener('click', () => open({ identifier: doc.identifier }, true));
@@ -128,6 +148,7 @@ export function initDocumentLibrary(root: HTMLElement): void {
     const [labelA, labelB] = [node('label', 'Documento A'), node('label', 'Documento B')];
     const [sideA, sideB] = [node('select'), node('select')];
     const display = node('div', '', 'trans-comparison');
+    const relation = node('p', '', 'trans-note');
     const close = node('button', 'Volver a lectura', 'cta cta--outline');
     close.type = 'button';
     for (const item of docs) {
@@ -139,7 +160,11 @@ export function initDocumentLibrary(root: HTMLElement): void {
     const render = (changed?: HTMLSelectElement) => {
       const other = changed === sideA ? sideB : sideA;
       if (changed && changed.value === other.value) other.value = docs.find(item => item.identifier !== changed.value)!.identifier;
-      display.replaceChildren(...[sideA, sideB].map(select => reading(docs.find(item => item.identifier === select.value)!, 'h4')));
+      const pair = [sideA, sideB].map(select => docs.find(item => item.identifier === select.value)!);
+      relation.textContent = pair[0].resourceType === pair[1].resourceType
+        ? 'Contrasta el alcance, la procedencia y las referencias de cada fuente.'
+        : 'Los recursos tienen formatos diferentes. Contrasta su alcance antes de interpretar las cifras o citas.';
+      display.replaceChildren(...pair.map(item => reading(item, 'h4')));
     };
     labelA.append(sideA); labelB.append(sideB);
     options.append(labelA, labelB);
@@ -150,12 +175,12 @@ export function initDocumentLibrary(root: HTMLElement): void {
       detail.hidden = false;
       trigger.focus();
     });
-    comparePanel.replaceChildren(close, node('h3', 'Comparar documentos'), node('p', 'Revisa el alcance y las citas de cada fuente por separado antes de comparar sus hallazgos.', 'trans-note'), options, display);
+    comparePanel.replaceChildren(close, node('h3', 'Comparar documentos'), options, relation, display);
     render();
     close.focus();
   }
 
-  function open(selection: DocumentSelection, interactive: boolean) {
+  function open(selection: DocumentSelection, interactive: boolean, initial = false) {
     const doc = docs.find(item => item.identifier === selection.identifier);
     if (!doc) return;
     selected = doc.identifier;
@@ -167,11 +192,13 @@ export function initDocumentLibrary(root: HTMLElement): void {
     page = Math.floor(filtered().findIndex(item => item.identifier === selected) / size) + 1;
     renderList();
     opener = Array.from(list.querySelectorAll<HTMLButtonElement>('[data-document-id]')).find(button => button.dataset.documentId === selected);
-    const url = new URL(location.href);
-    url.searchParams.set('documento', selected);
-    if (selection.page) url.searchParams.set('pagina', String(selection.page)); else url.searchParams.delete('pagina');
-    url.hash = 'lectura-documental';
-    history.replaceState(null, '', url);
+    if (!initial) {
+      const url = new URL(location.href);
+      url.searchParams.set('documento', selected);
+      if (selection.page) url.searchParams.set('pagina', String(selection.page)); else url.searchParams.delete('pagina');
+      url.hash = 'lectura-documental';
+      history.replaceState(null, '', url);
+    }
     detail.hidden = false;
     comparePanel.hidden = true;
     const reader = reading(doc, 'h3', selection);
@@ -182,11 +209,10 @@ export function initDocumentLibrary(root: HTMLElement): void {
       reader.append(button);
     }
     detail.replaceChildren(reader);
-    root.dataset.mobileDetail = 'true';
-    if (interactive || matchMedia('(max-width: 760px)').matches) stage.scrollIntoView({ block: 'nearest' });
+    root.dataset.mobileDetail = initial ? 'preview' : 'true';
+    if (!initial && (interactive || matchMedia('(max-width: 760px)').matches || location.hash === '#lectura-documental')) reveal(stage, interactive);
     if (interactive) {
-      stage.focus({ preventScroll: true });
-      animateFeedbackReveal(detail);
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) animateFeedbackReveal(detail);
     }
   }
 
@@ -198,13 +224,17 @@ export function initDocumentLibrary(root: HTMLElement): void {
     else if (id) {
       root.dataset.mobileDetail = 'true';
       detail.replaceChildren(node('h3', 'Documento sin acceso público'), node('p', 'El recurso ya no está disponible en el catálogo.'));
+    } else {
+      const featured = docs.find(doc => !doc.simulated && doc.resourceType !== 'dataset'
+        && (doc.fileUrl || doc.sourceUrl)) ?? docs.find(doc => !doc.simulated) ?? docs[0];
+      if (featured) open({ identifier: featured.identifier }, false, true);
     }
   }
 
   root.querySelector('[data-doc-back]')!.addEventListener('click', () => {
     root.dataset.mobileDetail = 'false';
-    (opener ?? query).focus();
-    root.querySelector('[data-doc-browser]')?.scrollIntoView({ block: 'nearest' });
+    reveal(root.querySelector<HTMLElement>('[data-doc-browser]')!);
+    (opener?.isConnected ? opener : query).focus({ preventScroll: true });
   });
   for (const field of [query, ...filters]) field.addEventListener(field === query ? 'input' : 'change', () => {
     page = 1;
@@ -221,7 +251,9 @@ export function initDocumentLibrary(root: HTMLElement): void {
   });
   window.addEventListener('popstate', openFromUrl);
   void getDocuments().then(items => {
-    docs = items.sort((a, b) => a.title.localeCompare(b.title, 'es'));
+    docs = items.sort((a, b) => Number(a.simulated) - Number(b.simulated)
+      || Number(a.resourceType === 'dataset') - Number(b.resourceType === 'dataset')
+      || (b.issuedOn ?? '').localeCompare(a.issuedOn ?? '') || a.title.localeCompare(b.title, 'es'));
     filters.forEach(filter => {
       const get = catalogFields[filter.dataset.docFilter!];
       const values = Array.from(new Set(docs.map(get))).filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
@@ -232,6 +264,7 @@ export function initDocumentLibrary(root: HTMLElement): void {
       examples.dispatchEvent(new CustomEvent('cauce:document-topics', { detail: [...new Set(docs.map(doc => doc.topic).filter(Boolean))].slice(0, 3) }));
     }
     renderList();
+    if (!docs.length) detail.replaceChildren(node('h3', 'Biblioteca sin publicaciones'), node('p', 'Los documentos se mostrarán cuando se publiquen en el catálogo.'));
     openFromUrl();
   }).catch(() => { count.textContent = 'La biblioteca no está disponible. Recarga la página para intentarlo de nuevo.'; });
 }

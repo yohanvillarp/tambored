@@ -7,6 +7,7 @@ namespace Cauce\Reports\Service;
 use Cauce\Ai\Runtime\AiMode;
 use Cauce\Ai\Runtime\OperationService;
 use Cauce\Reports\Domain\PdfCitations;
+use Cauce\Reports\Domain\TerritorialDatasets;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Core\Environment;
@@ -527,6 +528,7 @@ final class PublishedResourceSearch
     {
         $baseUrl = rtrim((string)$this->sites->getSiteByIdentifier($portal)->getBase(), '/');
         $items = [];
+        $datasets = TerritorialDatasets::bySourceUrl();
         foreach ($this->catalog->liveRecords(EditorialCatalog::DOCUMENT) as $row) {
             $source = (string)$row['source_url'];
             $url = '';
@@ -551,7 +553,10 @@ final class PublishedResourceSearch
                 'title' => $row['title'],
                 'portal' => self::portalLabel($portal),
                 'category' => 'Documento',
-                'text' => self::cleanExcerpt(strip_tags((string)$row['summary']), 180),
+                'text' => self::cleanExcerpt(strip_tags(TerritorialDatasets::publicSummary(
+                    (string)$row['summary'],
+                    $row['simulated'] ? null : ($datasets[$source] ?? null),
+                )), 180),
                 'keywords' => $row['topic'] . ' ' . $row['issuer'],
                 'simulated' => (bool)$row['simulated'],
                 'url' => $url,

@@ -1,5 +1,5 @@
 <f:asset.css identifier="cauce-transparency" href="EXT:tambored_sitepackage/Resources/Public/Css/transparency.css" />
-<section id="lectura-documental" class="section-band trans-sheet">
+<section id="lectura-documental" class="section-band trans-sheet trans-library">
     <div class="wrap" data-trans-doc-room>
         <div class="trans-section-head">
             <p class="trans-eyebrow">Biblioteca territorial</p>
@@ -10,12 +10,17 @@
             <section data-doc-browser aria-label="Catálogo documental">
                 <div class="trans-controls trans-controls--sidebar">
                     <label>Filtrar el catálogo <input type="search" data-doc-search placeholder="Título, tema o hallazgo" /></label>
+                </div>
+                <details class="trans-facets" data-doc-facets>
+                    <summary>Más filtros <span data-doc-filter-count></span></summary>
+                    <div class="trans-controls trans-controls--sidebar trans-controls--facets">
                     <label>Procedencia <select data-doc-filter="origin"><option value="">Todas</option></select></label>
                     <label>Entidad <select data-doc-filter="issuer"><option value="">Todas</option></select></label>
                     <label>Temática <select data-doc-filter="topic"><option value="">Todas</option></select></label>
                     <label>Año de referencia <select data-doc-filter="year"><option value="">Todos</option></select></label>
                     <label>Tipo de recurso <select data-doc-filter="format"><option value="">Todos</option></select></label>
-                </div>
+                    </div>
+                </details>
                 <p data-doc-count role="status">Cargando el catálogo…</p>
                 <ul class="trans-records" data-doc-list></ul>
                 <div class="trans-pagination">
