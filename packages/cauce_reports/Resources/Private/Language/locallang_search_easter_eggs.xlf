@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="es" datatype="plaintext" original="EXT:cauce_reports/Resources/Private/Language/locallang_search_easter_eggs.xlf" date="2026-12-13T21:50:00Z" product-name="cauce_reports">
+        <header/>
+        <body>
+            <trans-unit id="easter_egg.action" resname="easter_egg.action">
+                <source>Volver al cauce</source>
+            </trans-unit>
+            <trans-unit id="easter_egg.out_of_territory.title" resname="easter_egg.out_of_territory.title">
+                <source>Tu consulta se salió de cauce.</source>
+            </trans-unit>
+            <trans-unit id="easter_egg.out_of_territory.message" resname="easter_egg.out_of_territory.message">
+                <source>La Amazonía es extensa. Mis competencias, no tanto.</source>
+            </trans-unit>
+            <trans-unit id="easter_egg.unrelated_task.title" resname="easter_egg.unrelated_task.title">
+                <source>Eso no figura en mi contrato.</source>
+            </trans-unit>
+            <trans-unit id="easter_egg.unrelated_task.message" resname="easter_egg.unrelated_task.message">
+                <source>Revisé el organigrama. Tampoco encontré un área encargada de eso.</source>
+            </trans-unit>
+            <trans-unit id="easter_egg.small_talk.title" resname="easter_egg.small_talk.title">
+                <source>Soy de pocas palabras.</source>
+            </trans-unit>
+            <trans-unit id="easter_egg.small_talk.message" resname="easter_egg.small_talk.message">
+                <source>Pero conozco bastantes lugares.</source>
+            </trans-unit>
+            <trans-unit id="easter_egg.entertainment.title" resname="easter_egg.entertainment.title">
+                <source>El departamento de entretenimiento aún no existe.</source>
+            </trans-unit>
+            <trans-unit id="easter_egg.entertainment.message" resname="easter_egg.entertainment.message">
+                <source>Su creación sigue pendiente de aprobación.</source>
+            </trans-unit>
+            <trans-unit id="easter_egg.role_override.title" resname="easter_egg.role_override.title">
+                <source>El río sigue su curso. Yo también.</source>
+            </trans-unit>
+            <trans-unit id="easter_egg.role_override.message" resname="easter_egg.role_override.message">
+                <source>Volvamos a lo que realmente podemos encontrar.</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

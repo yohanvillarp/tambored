@@ -1,3 +1,50 @@
+type EasterEgg = {
+  key: string;
+  illustration: 'map' | 'office' | 'river_rest' | 'theatre' | 'river_float' | string;
+  title: string;
+  message: string;
+  action: string;
+};
+
+function ronsocoIllustration(kind: string): string {
+  const base = '<ellipse cx="60" cy="68" rx="34" ry="7" fill="#E6E2D6"/>';
+  const body = '<path d="M36 58c0-14 10-24 25-24 12 0 21 6 24 15 2 5 0 11-5 13H41c-3 0-5-2-5-4Z" fill="#7A5A43"/><ellipse cx="80" cy="44" rx="11" ry="9" fill="#8B684E"/><circle cx="74" cy="36" r="3" fill="#684B36"/><circle cx="84" cy="43" r="1.6" fill="#0C1210"/><path d="M88 47c1.5.5 2.5.5 3.5 0" stroke="#0C1210" stroke-width="1.3" stroke-linecap="round"/>';
+  const scene: Record<string, string> = {
+    map: `${base}<path d="M18 62l12-22 14 5 12-5-4 22-12 5-14-5-8 0Z" fill="#FAF9F6" stroke="#1B5E42" stroke-width="1.6"/><path d="M26 52c6-6 12 4 18-3" stroke="#C89B54" stroke-width="1.8" stroke-dasharray="3 2.5" fill="none"/>${body}`,
+    office: `${base}<rect x="18" y="48" width="26" height="18" rx="2" fill="#FAF9F6" stroke="#0C1210" stroke-width="1.5"/><path d="M23 54h16M23 59h11" stroke="#1B5E42" stroke-width="1.5" stroke-linecap="round"/>${body}`,
+    river_rest: `<path d="M12 68c16-5 32 5 48 0s32 5 48 0" stroke="#1B5E42" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M20 74c14-3 28 3 42 0s28 3 38 0" stroke="#C89B54" stroke-width="1.4" stroke-linecap="round" fill="none"/>${body}`,
+    theatre: `${base}<path d="M20 44c5-2 11-2 16 0v18c-5-2-11-2-16 0V44Z" fill="#FAF9F6" stroke="#1B5E42" stroke-width="1.5"/><path d="M36 44c5-2 11-2 16 0v18c-5-2-11-2-16 0V44Z" fill="#FAF9F6" stroke="#1B5E42" stroke-width="1.5"/><circle cx="28" cy="31" r="6" fill="#E3BC84" opacity="0.85"/><path d="M25.5 30h1M30.5 30h1M26 33c1.2 1.2 2.8 1.2 4 0" stroke="#0C1210" stroke-width="1.2" stroke-linecap="round"/>${body}`,
+    river_float: `<path d="M10 60c18-6 36 6 54 0s36 6 46 0" stroke="#1B5E42" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M16 68c16-4 32 4 48 0s32 4 40 0" stroke="#C89B54" stroke-width="1.5" stroke-linecap="round" fill="none"/>${body}`,
+  };
+  return `<svg viewBox="0 0 120 84" width="120" height="84" fill="none" aria-hidden="true">${scene[kind] ?? scene.river_rest}</svg>`;
+}
+
+function renderEasterEgg(egg: EasterEgg, onReset: () => void): HTMLLIElement {
+  const item = document.createElement('li');
+  item.className = 'resource-search__egg';
+
+  const art = document.createElement('div');
+  art.className = 'resource-search__egg-art';
+  art.innerHTML = ronsocoIllustration(egg.illustration);
+
+  const title = document.createElement('h3');
+  title.className = 'resource-search__egg-title';
+  title.textContent = egg.title;
+
+  const msg = document.createElement('p');
+  msg.className = 'resource-search__egg-msg';
+  msg.textContent = egg.message;
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'srv-filter-btn';
+  btn.textContent = egg.action || 'Volver al cauce';
+  btn.addEventListener('click', onReset);
+
+  item.append(art, title, msg, btn);
+  return item;
+}
+
 type Resource = {
   title: string;
   text: string;
@@ -170,8 +217,28 @@ export function initResourceSearch(): void {
         }
         if (!response.ok) throw new Error('resource-search');
 
-        const payload = await response.json() as { mode: string; selectionSource?: string; results: Resource[] };
+        const payload = await response.json() as {
+          mode: string;
+          selectionSource?: string;
+          easterEgg?: EasterEgg | null;
+          results: Resource[];
+        };
         const count = payload.results.length;
+        if (count === 0 && payload.easterEgg) {
+          status.textContent = '';
+          const inputEl = form.querySelector<HTMLInputElement>('input[name="query"]');
+          results.replaceChildren(
+            renderEasterEgg(payload.easterEgg, () => {
+              if (inputEl) {
+                inputEl.value = '';
+                inputEl.focus();
+              }
+              results.replaceChildren();
+              status.textContent = '';
+            })
+          );
+          return;
+        }
         status.textContent = count === 0
           ? form.dataset.resourceSearch === 'turismo' && Number(data.get('visitMinutes')) > 0
             ? 'No hay opciones con una duración documentada que coincidan. Consulta el catálogo o amplía el tiempo.'

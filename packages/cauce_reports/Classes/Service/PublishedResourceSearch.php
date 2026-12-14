@@ -37,6 +37,7 @@ final class PublishedResourceSearch
         private readonly LogManager $logging,
         #[Autowire(service: 'cache.hash')]
         private readonly FrontendInterface $cache,
+        private readonly SearchEasterEgg $easterEggs,
     ) {}
 
     public function search(string $scope, string $query, bool $assisted, int $visitMinutes = 0, bool $landOnly = false): array
@@ -59,10 +60,15 @@ final class PublishedResourceSearch
         $selection = $ranking['manual'];
         $pool = [];
         $source = 'direct';
+        $easterEgg = $scope === 'cauce' && !$ranking['direct'] ? $this->easterEggs->match($query) : null;
+        if ($easterEgg !== null) {
+            $selection = [];
+        }
         $reason = match (true) {
             $terms === [] => 'empty_query',
             !$assisted => 'direct_requested',
             self::isPromptInjection($query) => 'unsafe_instructions',
+            $easterEgg !== null => 'off_purpose',
             $resources === [] => 'no_candidates',
             $ranking['direct'] => 'title_match',
             default => 'needs_intent',
@@ -125,6 +131,7 @@ final class PublishedResourceSearch
             'mode' => $providerSelected ? 'live' : ($source === 'test' ? 'test' : 'manual'),
             'selectionSource' => $source,
             'assistedUnavailable' => $assistanceNeeded && $source === 'direct',
+            'easterEgg' => $selection === [] ? $easterEgg : null,
             'results' => array_map(static function (array $resource): array {
                 unset($resource['keywords'], $resource['index'], $resource['accessType']);
                 return $resource;
